@@ -121,6 +121,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null && pronto) web.evaluateJavascript("window.__voltou&&window.__voltou()", null);
+    }
+
+    @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
