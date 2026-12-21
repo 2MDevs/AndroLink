@@ -66,11 +66,17 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .pop .ord button.on{background:var(--ac);color:#111}
 .pop .del{background:transparent;color:var(--bad);border:1px solid #ff5a5f55;width:100%}
 #center{position:absolute;right:10px;bottom:10px;z-index:500;display:none;background:var(--pn);box-shadow:0 2px 8px #0009}
+#attr{position:absolute;left:8px;bottom:8px;z-index:500;display:flex;align-items:center;gap:6px}
+#attr button{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;background:#1b1e23cc;color:#9aa1ab;font:700 14px Barlow,sans-serif;border:1px solid #2e333b}
+#attr span{display:none;background:#1b1e23ee;color:#cfd3d8;font-size:12px;padding:4px 8px;border-radius:8px}
+#attr.on span{display:block}
+#attr a{color:#ffcc00}
 #hint{position:absolute;left:10px;right:10px;top:10px;z-index:500;background:var(--ac);color:#111;border-radius:12px;padding:10px 12px;font-weight:600;display:none}
 </style>
 <div id="mapwrap">
   <div id="map"></div>
   <div id="hint"></div>
+  <div id="attr"><button id="attrb" aria-label="Créditos do mapa" aria-expanded="false">!</button><span>Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a> · Rotas OSRM</span></div>
   <button class="ic" id="center" aria-label="Centralizar"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
 
@@ -192,12 +198,13 @@ function bearing(a,b){const y=Math.sin(rad(b[1]-a[1]))*Math.cos(rad(b[0]));const
 const hasL=!!window.L;
 let map,stopsLayer,routeLine,meMk,follow=true;
 if(hasL){
- map=L.map('map',{zoomControl:false}).setView([-23.55,-46.63],13);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+ map=L.map('map',{zoomControl:false,attributionControl:false}).setView([-23.55,-46.63],13);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd'}).addTo(map);
  stopsLayer=L.layerGroup().addTo(map);
  map.on('dragstart',()=>{if(view==='nav'){follow=false;$('#center').style.display='inline-flex'}});
  map.on('click',e=>{if(pendente){addStop(pendente,e.latlng.lat,e.latlng.lng);pendente=null;hint('')}});
 }
+$('#attrb').onclick=()=>{const a=$('#attr');a.classList.toggle('on');$('#attrb').setAttribute('aria-expanded',a.classList.contains('on'))};
 $('#center').onclick=()=>{follow=true;$('#center').style.display='none';if(myPos&&map)map.setView(myPos,17)};
 const pinIcon=(n,ok,at)=>L.divIcon({className:'',iconSize:[36,36],iconAnchor:[4,36],popupAnchor:[14,-34],html:`<div class="pin${ok?' ok':''}${at?' at':''}"><span>${ok?'✓':n}</span></div>`});
 
