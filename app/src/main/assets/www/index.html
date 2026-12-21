@@ -219,6 +219,13 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .bar{height:8px;border-radius:9px;background:var(--pn2);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--ac)}
 label{display:block;font-weight:600;margin:14px 0 6px}
+.wab{background:#1f8f4e;color:#fff;font-weight:600}
+.st .tel{color:#5fd38d;font-size:13px;display:block}
+.chip .w{width:8px;height:8px;border-radius:50%;background:#5fd38d;display:inline-block}
+.glist button{width:100%;justify-content:flex-start;text-align:left;margin-top:8px;background:var(--pn2);line-height:1.2;padding:10px 12px;min-height:54px}
+.glist button small{display:block;color:var(--mu);font-size:13px}
+.glist .num{width:30px;height:30px;border-radius:50%;background:var(--ac);color:#111;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif;flex:none}
+#nwa{min-height:58px;width:58px;padding:0;flex:none}
 .dlg{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:flex-end;justify-content:center;padding:16px}
 .dlg.on{display:flex}
 .dlg .card{width:100%;max-width:480px}
@@ -280,10 +287,17 @@ label{display:block;font-weight:600;margin:14px 0 6px}
   <div class="nnext"><i id="nnum">1</i><div><b id="nname">—</b><small id="nend"></small></div></div>
   <div class="row">
     <button class="ghost" id="nskip" style="min-height:58px">Pular</button>
+    <button class="wab" id="nwa" aria-label="Mensagem no WhatsApp"></button>
     <button class="pri" id="ndone"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Entregue</button>
   </div>
 </div>
 
+<div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Cliente</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
+ <label for="cnome">Nome do cliente (opcional)</label><input id="cnome" autocomplete="off" placeholder="Ex.: João">
+ <label for="ctel">WhatsApp do cliente</label><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
+ <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div>
+ <button class="wab" id="cW" style="width:100%;margin-top:8px"></button></div></div>
+<div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 
@@ -312,7 +326,9 @@ const I={
  plus:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
  vol:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8"/></svg>',
  mute:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>',
- pin:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'
+ pin:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ wa:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.3 4.2 4.6 4.8l1.1-1.1 1.6.8-.5 1.5c-3.6.2-7-3.2-6.9-6.9l1.5-.5.8 1.6z" stroke-width="1.4"/></svg>',
+ tel:'<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'
 };
 function ask(t,m,yes='Confirmar'){return new Promise(r=>{$('#dlgT').textContent=t;$('#dlgM').textContent=m;$('#dlgY').textContent=yes;$('#dlg').classList.add('on');
  const done=v=>{$('#dlg').classList.remove('on');$('#dlgY').onclick=$('#dlgN').onclick=null;r(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false)})}
@@ -385,7 +401,8 @@ let view='home',cur=null,pendente=null;
 const P=()=>db.percursos.find(p=>p.id===cur);
 function novoPercurso(){const n=db.percursos.filter(p=>hoje(p.criado)).length+1;
  const p={id:uid(),nome:'Percurso '+n,notas:5,criado:Date.now(),status:'aberto',paradas:[]};db.percursos.unshift(p);save();return p}
-function addStop(rua,lat,lon,end){const p=P();p.paradas.push({id:uid(),rua,end:end||'',lat,lon,entregue:false});save();expandido=false;renderEdit(true);
+let telPend='';
+function addStop(rua,lat,lon,end){const p=P();const st={id:uid(),rua,end:end||'',lat,lon,entregue:false};if(telPend){st.tel=telPend;telPend=''}p.paradas.push(st);save();expandido=false;renderEdit(true);
  toast(`✓ <b>${esc(rua)}</b> adicionada`)}
 function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(to,0,s);save()}
 
@@ -454,16 +471,17 @@ function drawStops(p,editable,fit){if(!map)return;stopsLayer.clearLayers();const
   else m.bindPopup(`<b>${i+1}. ${esc(s.rua)}</b>${s.hora?'<br>Entregue às '+hora(s.hora):''}`)});
  if(fit){if(pts.length>1)map.fitBounds(pts,{paddingTopLeft:[40,150],paddingBottomRight:[40,260],maxZoom:16});else if(pts.length)map.setView(pts[0],16);else if(myPos)map.setView(myPos,15)}}
 function popEl(p,i){const d=document.createElement('div');d.className='pop';const s=p.paradas[i];
- d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="del">Remover rua</button>`;
+ d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="wab cli" style="width:100%;margin-bottom:6px">${I.wa}${s.tel?'Cliente: '+esc(fmtTel(s.tel)):'Adicionar WhatsApp do cliente'}</button><button class="del">Remover rua</button>`;
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('cli')){map.closePopup();cliente(p,i);return}
   if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){p.paradas.splice(i,1);save();toast('Rua removida')}
   map.closePopup();renderEdit()});return d}
 function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2300)}
 function renderEdit(fit){const p=P();if(!p)return show('home');
  const n=p.paradas.length,done=p.paradas.filter(s=>s.entregue).length;
  $('#ettl').textContent=p.nome;$('#ecnt').textContent=n+(n===1?' rua':' ruas');$('#ecnt').classList.toggle('dim',!n);
- const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx">${esc(s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.end)}</small></div>${s.entregue?'':`<div class="bt"><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
- const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.rua)}</button>`).join('');
+ const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.end)}</small>${s.tel?`<span class="tel">${esc((s.cliente?s.cliente+' · ':'')+fmtTel(s.tel))}${s.loc?' · 📍 localização do cliente':''}</span>`:''}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente e WhatsApp" style="color:#5fd38d">${I.wa}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
+ const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.rua)}${s.tel?'<span class="w"></span>':''}</button>`).join('');
  $('#ebot').innerHTML=`<button class="grip" id="grip" aria-label="${expandido?'Recolher lista':'Abrir lista de ruas'}" aria-expanded="${expandido}"><span></span></button>
  <div class="erow"><div class="enotas"><button id="nm" aria-label="Menos notas">−</button><b>${p.notas}</b><button id="np" aria-label="Mais notas">+</button></div><div class="lab">notas<br>saindo da loja</div><div class="ecount"><b>${n}</b><span class="lab">${n===1?'rua adicionada':'ruas adicionadas'}</span></div></div>
  ${p.status==='andamento'?`<div class="bar"><i style="width:${n?done/n*100:0}%"></i></div><div class="lab" style="margin-top:4px">${done} de ${n} entregues</div>`:''}
@@ -475,7 +493,9 @@ function renderEdit(fit){const p=P();if(!p)return show('home');
  $('#np').onclick=()=>{p.notas++;save();renderEdit()};
  $('#ebot').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const s=p.paradas[+b.dataset.c];if(map&&s)map.setView([s.lat,s.lon],17)});
  $('#ebot').querySelectorAll('.bt button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+  if(b.dataset.a==='w')return cliente(p,i);
   if(b.dataset.a==='u')moveStop(p,i,i-1);else if(b.dataset.a==='d')moveStop(p,i,i+1);else{p.paradas.splice(i,1);save()}renderEdit()});
+ $('#ebot').querySelectorAll('[data-cli]').forEach(t=>t.onclick=()=>{const i=+t.dataset.cli;if(!p.paradas[i].entregue)cliente(p,i)});
  $('#start').onclick=iniciar;
  if($('#close'))$('#close').onclick=async()=>{if(await ask('Encerrar percurso?','As ruas não entregues ficam marcadas como pendentes no histórico.','Encerrar'))finalizar(false)};
  if($('#rm'))$('#rm').onclick=async()=>{if(await ask('Apagar percurso?','Isso remove o percurso e o histórico dele.','Apagar')){db.percursos=db.percursos.filter(x=>x.id!==p.id);save();cur=null;show('home')}};
@@ -550,12 +570,64 @@ $('#cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
  box.innerHTML='<p class="mu">Carregando leitor… (só demora na primeira vez)</p>';
  try{await loadTess();const img=await prep(f);
   const {data}=await Tesseract.recognize(img,'por',{logger:m=>{if(m.status==='recognizing text')box.innerHTML=`<p class="mu">Lendo a nota… ${Math.round(m.progress*100)}%</p>`}});
-  const {ruas,bairro}=extrair(data.text||'');
-  box.innerHTML=`<div class="mu sm" style="margin-top:10px">${ruas.length?'Toque na rua identificada:':'Não achei uma rua na foto. Confira o texto lido:'}</div><div class="chips">${ruas.map((r,i)=>`<button data-i="${i}">${esc(r)}</button>`).join('')}</div>
+  const {ruas,bairro}=extrair(data.text||'');const tels=acharTel(data.text||'');telPend=tels[0]||'';
+  box.innerHTML=`<div class="mu sm" style="margin-top:10px">${ruas.length?'Toque na rua identificada:':'Não achei uma rua na foto. Confira o texto lido:'}</div><div class="chips">${ruas.map((r,i)=>`<button data-i="${i}">${esc(r)}</button>`).join('')}</div>${tels.length?`<div class="mu sm">WhatsApp do cliente encontrado: <b style="color:#1f8f4e">${esc(fmtTel(tels[0]))}</b> (vai junto com a rua)</div>`:''}
   <details${ruas.length?'':' open'}><summary class="mu sm">Texto lido</summary><textarea id="ocrt" rows="4" style="margin-top:6px">${esc(data.text)}</textarea><div class="mu sm">Selecione/copie um trecho e cole na busca.</div></details>`;
   box.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{const r=ruas[+b.dataset.i];$('#addr').value=r;box.innerHTML='';buscar(bairro?r+', '+bairro:r)});
   if(ruas.length===1){$('#addr').value=ruas[0]}}
  catch(err){box.innerHTML='<p class="mu">Não consegui ler a foto agora (precisa de internet na primeira vez). Digite a rua.</p>'}};
+
+/* ---------- cliente e WhatsApp ---------- */
+const soDig=t=>String(t||'').replace(/\D/g,'');
+function normTel(t){let d=soDig(t);if(d.startsWith('0'))d=d.replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return d.length>=12&&d.length<=13?d:''}
+function fmtTel(d){d=soDig(d);if(d.startsWith('55')&&d.length>=12)d=d.slice(2);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d}
+function acharTel(txt){const out=[];(txt.match(/(?:\+?55[\s.-]?)?\(?\b\d{2}\)?[\s.-]?9?\s?\d{4}[\s.-]?\d{4}\b/g)||[]).forEach(m=>{if(/cep/i.test(txt.slice(Math.max(0,txt.indexOf(m)-6),txt.indexOf(m))))return;const n=normTel(m);if(n&&!out.includes(n))out.push(n)});return out}
+const saudacao=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
+const MSG_PADRAO='{saudacao}! Aqui é o entregador {loja}. Estou a caminho com o seu pedido. Pode me mandar sua localização aqui pelo WhatsApp? Assim chego mais rápido. 📍';
+function mensagem(s){const loja=cfg.loja?('da '+cfg.loja):'do seu pedido';
+ return (cfg.msg||MSG_PADRAO).replace(/\{saudacao\}/gi,saudacao()).replace(/\{loja\}/gi,loja).replace(/\{cliente\}/gi,s.cliente||'').replace(/\{rua\}/gi,s.rua||'').replace(/\s+([!.,?])/g,'$1').replace(/\s{2,}/g,' ').trim()}
+function abrirUrl(u){try{if(AN&&AN.abrir){AN.abrir(u);return}}catch(e){}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function enviarWa(s){const n=normTel(s.tel);if(!n)return false;abrirUrl(`https://wa.me/${n}?text=${encodeURIComponent(mensagem(s))}`);s.pediu=Date.now();save();return true}
+function cliente(p,i){const s=p.paradas[i];if(!s)return;
+ $('#cT').textContent=`${i+1}. ${s.rua}`;$('#cR').textContent=s.loc?'📍 Endereço atualizado pela localização do cliente':'Salve o número para pedir a localização pelo WhatsApp.';
+ $('#cnome').value=s.cliente||'';$('#ctel').value=s.tel?fmtTel(s.tel):'';
+ const upd=()=>{$('#cW').innerHTML=I.wa+(normTel($('#ctel').value)?'Pedir localização no WhatsApp':'Digite o número para enviar');$('#cW').disabled=!normTel($('#ctel').value)};upd();$('#ctel').oninput=upd;
+ const salvar=()=>{const t=normTel($('#ctel').value);s.tel=t||'';s.cliente=$('#cnome').value.trim();save();return t};
+ const fecha=()=>{$('#cdlg').classList.remove('on');if(view==='edit')renderEdit()};
+ $('#cN').onclick=fecha;
+ $('#cS').onclick=()=>{const raw=$('#ctel').value.trim();const t=salvar();if(raw&&!t){toast('Número inválido: use DDD + número');return}fecha();if(t)toast('WhatsApp do cliente salvo')};
+ $('#cW').onclick=()=>{if(!salvar())return;fecha();enviarWa(s)};
+ $('#cdlg').classList.add('on');setTimeout(()=>{if(!s.tel)$('#ctel').focus()},150)}
+$('#nwa').innerHTML=I.wa;
+$('#nwa').onclick=()=>{const p=P();if(!nav||!p)return;const s=p.paradas[nav.idx];if(!s)return;if(s.tel)enviarWa(s);else cliente(p,nav.idx)};
+
+/* ---------- localização vinda do WhatsApp (Abrir com > Percurso) ---------- */
+function parseGeo(raw){let t=String(raw||'');try{t=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){}
+ const m=t.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);const lab=(t.match(/\(([^)]+)\)/)||[])[1]||'';
+ if(m)return{lat:+m[1],lon:+m[2],label:lab.trim()};
+ const q=(t.match(/[?&](?:q|daddr|destination)=([^&]+)/)||[])[1];if(q&&!/^-?\d/.test(q))return{q:q.trim()};
+ if(t&&!/^(geo|google\.navigation|https?):/i.test(t.trim()))return{q:t.trim()};return null}
+async function nomeDoPonto(lat,lon){try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);const j=await r.json();const p=(j.features||[])[0]?.properties||{};
+ return{rua:[p.street||p.name,p.housenumber].filter(Boolean).join(', '),end:[p.district||p.locality,p.city].filter(Boolean).join(' · ')}}catch(e){return{rua:'',end:''}}}
+function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||db.percursos.find(p=>p.status==='aberto')}
+window.__geoIntent=raw=>{const g=parseGeo(raw);if(!g){toast('Não reconheci essa localização');return}
+ if(g.q&&g.lat==null){let p=percursoAberto();if(!p)p=novoPercurso();cur=p.id;expandido=false;if(nav)$('#nexit').click();show('edit');$('#addr').value=g.q;buscar(g.q);return}
+ const p=percursoAberto();const L=$('#gL');
+ $('#gM').textContent=g.label?g.label:`${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`;
+ const pend=p?p.paradas.map((s,i)=>({s,i})).filter(x=>!x.s.entregue):[];
+ L.innerHTML=(p?`<div class="lab" style="margin-top:10px">Atualizar o pino de qual entrega do ${esc(p.nome)}?</div>`:'')+
+  pend.map(({s,i})=>`<button data-i="${i}"><span class="num">${i+1}</span><span>${esc(s.rua)}<small>${esc(s.cliente||fmtTel(s.tel)||s.end||'')}</small></span></button>`).join('')+
+  `<button data-n="1">${I.plus}<span>${p?'Adicionar como nova rua':'Criar percurso com este endereço'}</span></button>`;
+ const aplicar=async(i)=>{$('#gdlg').classList.remove('on');let pp=p||novoPercurso();cur=pp.id;const nm=await nomeDoPonto(g.lat,g.lon);
+  if(i==null){addStopTo(pp,nm.rua||g.label||'Localização do cliente',g.lat,g.lon,nm.end);toast('Localização adicionada')}
+  else{const s=pp.paradas[i];s.lat=g.lat;s.lon=g.lon;s.loc=Date.now();if(nm.end)s.end=nm.end;save();toast(`📍 <b>${esc(s.rua)}</b> atualizada`);
+   if(nav&&nav.idx===i){say('Endereço atualizado com a localização do cliente.',true);drawStops(pp,false,false);glStops();rotear(false);return}}
+  if(nav){glStops();return}expandido=false;show('edit')};
+ L.querySelectorAll('button').forEach(b=>b.onclick=()=>aplicar(b.dataset.n?null:+b.dataset.i));
+ $('#gN').onclick=()=>$('#gdlg').classList.remove('on');
+ $('#gdlg').classList.add('on')};
+function addStopTo(p,rua,lat,lon,end){if(p.id!==cur)cur=p.id;p.paradas.push({id:uid(),rua,end:end||'',lat,lon,entregue:false,loc:Date.now()});save()}
+setTimeout(()=>{try{const r=AN&&AN.pendente&&AN.pendente();if(r)window.__geoIntent(r)}catch(e){}},600);
 
 /* ---------- rota (OSRM) ---------- */
 let nav=null,wake=null;
@@ -719,6 +791,8 @@ function renderDetail(){const p=P();if(!p)return show('home');title(`<b>${esc(p.
 /* ---------- configurações ---------- */
 function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  $('#sheet').innerHTML=`
+ <div class="card"><label for="loja" style="margin-top:0">Nome do local (vai na mensagem ao cliente)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}">
+ <label for="msg">Mensagem do WhatsApp</label><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
  <div class="card"><label for="cid" style="margin-top:0">Cidade padrão das buscas</label><input id="cid" placeholder="Ex.: Campinas, SP" value="${esc(cfg.cidade)}"><div class="mu sm" style="margin-top:6px">Ajuda a achar a rua certa quando você digita só o nome.</div></div>
  ${AN?`<div class="card"><label style="margin-top:0">Voz do locutor</label><div class="mu sm">Usa o mecanismo de voz do Android. Para a voz mais natural, escolha "Google" e instale "Português (Brasil)" em alta qualidade.</div><button id="ttsset" style="margin-top:10px;width:100%">Abrir ajustes de voz do Android</button>
  <label for="rate">Velocidade da fala: <span id="rv">${cfg.rate.toFixed(2)}</span></label><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="${cfg.rate}" style="padding:0">
@@ -730,6 +804,9 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  <div class="card"><label style="margin-top:0;display:flex;align-items:center;gap:10px"><input type="checkbox" id="sim" style="width:24px;min-height:24px"${cfg.sim?' checked':''}>Modo simulação</label><div class="mu sm">Ao iniciar um percurso, o app "dirige sozinho" pela rota para você testar a voz sem sair da loja.</div></div>
  <button class="ghost big" id="wipe" style="color:var(--bad)">Apagar todos os dados</button>`;
  $('#cid').oninput=e=>{cfg.cidade=e.target.value.trim();save()};
+ const prev=()=>$('#msgprev').textContent='Exemplo: '+mensagem({rua:'Rua das Flores, 120',cliente:'João'});prev();
+ $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev()};
+ $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
  if($('#voz'))$('#voz').onchange=e=>{cfg.voz=e.target.value;save()};
  if($('#ttsset'))$('#ttsset').onclick=()=>{try{AN.openTtsSettings()}catch(e){}};
  $('#rate').oninput=e=>{cfg.rate=+e.target.value;$('#rv').textContent=cfg.rate.toFixed(2);save()};
@@ -742,7 +819,7 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
 if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm';n.textContent='Mapa indisponível sem internet.';$('#sheet').prepend(n)},0);
 // percurso em rota que ficou aberto: oferece retomar
 show('home');
-window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

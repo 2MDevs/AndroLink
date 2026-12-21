@@ -38,6 +38,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private Uri fotoUri;
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCb;
+    private String pendente = null;
+    private boolean pronto = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -64,6 +66,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
+            @Override
+            public void onPageFinished(WebView v, String url) { pronto = true; entregar(); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -110,9 +114,35 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         });
 
         web.addJavascriptInterface(new Ponte(), "AndroidTTS");
+        lerIntent(getIntent());
         if (b != null) web.restoreState(b); else web.loadUrl(HOME);
         if (!temLocal())
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        lerIntent(i);
+        entregar();
+    }
+
+    private void lerIntent(Intent i) {
+        if (i == null) return;
+        String a = i.getAction();
+        if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) pendente = i.getData().toString();
+        else if (Intent.ACTION_SEND.equals(a)) {
+            CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if (t != null) pendente = t.toString();
+        }
+    }
+
+    private void entregar() {
+        if (!pronto || pendente == null) return;
+        final String p = pendente;
+        pendente = null;
+        web.evaluateJavascript("window.__geoIntent&&window.__geoIntent(" + org.json.JSONObject.quote(p) + ")", null);
     }
 
     private boolean temLocal() {
@@ -174,6 +204,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             tts.speak(texto, urgente ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "p" + System.nanoTime());
         }
         @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+        @JavascriptInterface public String pendente() { String p = pendente; pendente = null; return p; }
+        @JavascriptInterface public void abrir(final String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { android.widget.Toast.makeText(MainActivity.this, "WhatsApp não encontrado", android.widget.Toast.LENGTH_SHORT).show(); }
+            });
+        }
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
