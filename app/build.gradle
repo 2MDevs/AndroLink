@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.hummm.percurso'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.hummm.percurso'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+    signingConfigs {
+        fixo { storeFile file('percurso.keystore'); storePassword 'android'; keyAlias 'percurso'; keyPassword 'android' }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixo }
+        release { minifyEnabled false; signingConfig signingConfigs.fixo }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0'; implementation 'androidx.core:core:1.13.1' }
