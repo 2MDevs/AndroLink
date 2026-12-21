@@ -76,7 +76,7 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 <div id="mapwrap">
   <div id="map"></div>
   <div id="hint"></div>
-  <div id="attr"><button id="attrb" aria-label="Créditos do mapa" aria-expanded="false">!</button><span>Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a> · Rotas OSRM</span></div>
+  <div id="attr"><button id="attrb" aria-label="Créditos do mapa" aria-expanded="false">!</button><span id="cred">Mapa © OpenStreetMap · Rotas OSRM</span></div>
   <button class="ic" id="center" aria-label="Centralizar"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
 
@@ -199,7 +199,14 @@ const hasL=!!window.L;
 let map,stopsLayer,routeLine,meMk,follow=true;
 if(hasL){
  map=L.map('map',{zoomControl:false,attributionControl:false}).setView([-23.55,-46.63],13);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd'}).addTo(map);
+ const FONTES=[
+  {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',op:{maxZoom:19},cred:'Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',op:{maxZoom:19},cred:'Mapa © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}];
+ let fonte=0,camada=null,erros=0,oks=0;
+ const usaFonte=i=>{fonte=i;erros=0;oks=0;if(camada)camada.remove();const f=FONTES[i];camada=L.tileLayer(f.url,f.op).addTo(map);camada.bringToBack&&camada.bringToBack();
+  camada.on('tileload',()=>oks++);camada.on('tileerror',()=>{erros++;if(erros>=4&&oks===0&&fonte<FONTES.length-1)usaFonte(fonte+1)});
+  const c=document.getElementById('cred');if(c)c.innerHTML=f.cred+' · Rotas OSRM'};
+ usaFonte(Math.min(+cfg.mapa||0,FONTES.length-1));window.__usaFonte=usaFonte;
  stopsLayer=L.layerGroup().addTo(map);
  map.on('dragstart',()=>{if(view==='nav'){follow=false;$('#center').style.display='inline-flex'}});
  map.on('click',e=>{if(pendente){addStop(pendente,e.latlng.lat,e.latlng.lng);pendente=null;hint('')}});
@@ -487,6 +494,7 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  <label for="rate">Velocidade da fala: <span id="rv">${cfg.rate.toFixed(2)}</span></label><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="${cfg.rate}" style="padding:0">
  <button class="pri" id="tv" style="margin-top:10px;width:100%">${I.vol}Testar voz</button>
  <div class="mu sm" style="margin-top:8px">${voices.length?voices.length+' vozes em português encontradas.':'Nenhuma voz em português encontrada.'} Para a voz mais natural no Android: Configurações › Sistema › Idiomas › Saída de conversão de texto em voz › Mecanismo do Google › instale "Português (Brasil)" e escolha a voz de alta qualidade.</div></div>`}
+ <div class="card"><label for="mapa" style="margin-top:0">Fornecedor do mapa</label><select id="mapa"><option value="0"${(+cfg.mapa||0)===0?' selected':''}>OpenStreetMap</option><option value="1"${+cfg.mapa===1?' selected':''}>Esri (alternativo)</option></select><div class="mu sm" style="margin-top:6px">Ambos gratuitos e sem chave. Troque se o mapa aparecer em branco.</div></div>
  <div class="card"><label style="margin-top:0;display:flex;align-items:center;gap:10px"><input type="checkbox" id="sim" style="width:24px;min-height:24px"${cfg.sim?' checked':''}>Modo simulação</label><div class="mu sm">Ao iniciar um percurso, o app "dirige sozinho" pela rota para você testar a voz sem sair da loja.</div></div>
  <button class="ghost big" id="wipe" style="color:var(--bad)">Apagar todos os dados</button>`;
  $('#cid').oninput=e=>{cfg.cidade=e.target.value.trim();save()};
@@ -494,6 +502,7 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  if($('#ttsset'))$('#ttsset').onclick=()=>{try{AN.openTtsSettings()}catch(e){}};
  $('#rate').oninput=e=>{cfg.rate=+e.target.value;$('#rv').textContent=cfg.rate.toFixed(2);save()};
  $('#tv').onclick=()=>{const m=cfg.mute;cfg.mute=false;say('Em 300 metros, vire à direita na Rua das Flores. E logo depois, vire à esquerda.',true);cfg.mute=m};
+ $('#mapa').onchange=e=>{cfg.mapa=+e.target.value;save();window.__usaFonte&&window.__usaFonte(cfg.mapa)};
  $('#sim').onchange=e=>{cfg.sim=e.target.checked;save()};
  $('#wipe').onclick=async()=>{if(await ask('Apagar tudo?','Todos os percursos e o histórico serão removidos deste aparelho.','Apagar tudo')){db.percursos=[];save();cur=null;show('home')}}}
 
