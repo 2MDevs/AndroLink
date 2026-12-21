@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="robo_desc">Quando um cliente do percurso manda a localização no WhatsApp, o Percurso abre a conversa, toca na localização e traz o ponto para o mapa sozinho. Ele não envia mensagens e só age logo depois do aviso de localização.</string>
+</resources>

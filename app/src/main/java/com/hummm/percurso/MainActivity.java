@@ -41,6 +41,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         return true;
     }
 
+    static void roboAviso(final org.json.JSONObject cli) {
+        final MainActivity a = atual == null ? null : atual.get();
+        if (a == null || !a.pronto) return;
+        a.runOnUiThread(() -> a.web.evaluateJavascript("window.__locRobo&&window.__locRobo(" + org.json.JSONObject.quote(cli.toString()) + ")", null));
+    }
+
     void abrirConversa(String cliJson) {
         try {
             org.json.JSONObject c = new org.json.JSONObject(cliJson);
@@ -179,7 +185,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (cli != null) { esperaCli = cli; abrirConversa(cli); }
             return;
         }
-        if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) pendente = i.getData().toString();
+        if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) {
+            if (Robo.job != null) { esperaCli = Robo.job.cli; Robo.concluir(this); }
+            pendente = i.getData().toString();
+        }
         else if (Intent.ACTION_SEND.equals(a)) {
             CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
             if (t != null) pendente = t.toString();
@@ -269,6 +278,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
                 catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
             });
+        }
+        @JavascriptInterface public boolean roboAtivo() { return Robo.ativo(); }
+        @JavascriptInterface public String roboLog() { return getSharedPreferences("percurso", MODE_PRIVATE).getString("robo_log", ""); }
+        @JavascriptInterface public void abrirAcessibilidade() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {} });
+        }
+        @JavascriptInterface public void abrirInfoApp() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {} });
         }
         @JavascriptInterface public void abrirChat(final String cliJson) { runOnUiThread(() -> abrirConversa(cliJson)); }
         @JavascriptInterface public String pendente() { String p = pendente; pendente = null; return p; }

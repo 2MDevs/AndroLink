@@ -67,8 +67,14 @@ public class AvisoNotif extends NotificationListenerService {
             if (n.contentIntent != null) CONVERSAS.put(chave, n.contentIntent);
 
             cli.put("chave", chave);
+            if (Robo.ativo()) {
+                String tel = cli.optString("tel").replaceAll("\\D", "");
+                MainActivity.roboAviso(cli);
+                Robo.iniciar(this, cli.toString(), chave, n.contentIntent, tel);
+                return;
+            }
             if (MainActivity.emPrimeiroPlano(cli)) return;
-            avisar(cli, chave);
+            alerta(this, cli, chave);
         } catch (Exception ignored) {}
     }
 
@@ -89,22 +95,22 @@ public class AvisoNotif extends NotificationListenerService {
         return null;
     }
 
-    private void avisar(JSONObject cli, String chave) {
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    static void alerta(Context ctx, JSONObject cli, String chave) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CANAL) == null) {
             NotificationChannel ch = new NotificationChannel(CANAL, "Localização do cliente", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("Avisa quando um cliente do percurso manda a localização no WhatsApp");
             nm.createNotificationChannel(ch);
         }
-        Intent it = new Intent(this, MainActivity.class)
+        Intent it = new Intent(ctx, MainActivity.class)
                 .setAction(MainActivity.ACAO_LOC)
                 .putExtra("cli", cli.toString())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(this, chave.hashCode(), it,
+        PendingIntent pi = PendingIntent.getActivity(ctx, chave.hashCode(), it,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String quem = cli.optString("nome");
         if (quem.isEmpty()) quem = "Cliente da entrega " + (cli.optInt("idx") + 1);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CANAL)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL)
                 .setSmallIcon(android.R.drawable.ic_dialog_map)
                 .setContentTitle("📍 " + quem + " mandou a localização")
                 .setContentText(cli.optString("rua") + " · toque para abrir a conversa")

@@ -646,6 +646,7 @@ function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||d
 let aguardaLoc=null;
 function acharParada(o){const pp=db.percursos.find(x=>x.id===o.pid);if(!pp)return null;let i=pp.paradas.findIndex(s=>s.id===o.id);if(i<0)i=o.idx;const s=pp.paradas[i];return s&&!s.entregue?{pp,i,s}:null}
 window.__esperaLoc=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};toast(`Toque na localização de <b>${esc(o.nome||o.rua)}</b> e escolha Percurso`)}catch(e){}};
+window.__locRobo=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};say(`${o.nome||'O cliente'} mandou a localização. Buscando no WhatsApp.`,false)}catch(e){}};
 window.__locCliente=async json=>{let o;try{o=JSON.parse(json)}catch(e){return}const x=acharParada(o);if(!x)return;
  say(`${o.nome||'O cliente'} mandou a localização.`,false);
  if(await ask(`📍 ${o.nome||'Cliente'} mandou a localização`,`${x.i+1}. ${x.s.rua}. Abra a conversa, toque na localização e escolha Percurso: o pino dessa entrega se atualiza sozinho.`,'Abrir conversa')){aguardaLoc={...o,t:Date.now()};try{AN.abrirChat(json)}catch(e){}}};
@@ -838,7 +839,11 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  <div class="card"><label for="loja" style="margin-top:0">Nome do local (vai na mensagem ao cliente)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}">
  <label for="msg">Mensagem do WhatsApp</label><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
 ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de localização do cliente</label><div class="mu sm">O app lê as notificações do WhatsApp. Quando um cliente do percurso manda a localização, ele avisa e abre a conversa com um toque. Nada é enviado, só lido.</div>
- <div id="nst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="nativ" style="width:100%;margin-top:10px"></button></div>`:''}
+ <div id="nst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="nativ" style="width:100%;margin-top:10px"></button></div>
+ <div class="card"><label style="margin-top:0">Robô automático</label><div class="mu sm">Com o aviso ligado, o robô abre a conversa sozinho, toca na localização e manda pro Percurso, sem você tocar em nada. Usa a Acessibilidade do Android. Só funciona com a tela desbloqueada e não envia mensagens.</div>
+ <div id="rst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="rativ" style="width:100%;margin-top:10px"></button>
+ <div class="mu sm" style="margin-top:8px">Se o Android disser "configuração restrita": abra <a href="#" id="rinfo" style="color:var(--ac)">Informações do app</a>, toque nos 3 pontinhos › "Permitir configurações restritas" e tente de novo.</div>
+ <details style="margin-top:10px"><summary class="sm" style="color:var(--ac)">Relatório do robô</summary><textarea id="rlog" rows="6" readonly style="margin-top:6px;font-size:12px"></textarea><button id="rcopy" style="width:100%;margin-top:6px">Copiar relatório</button></details></div>`:''}
  <div class="card"><label for="cid" style="margin-top:0">Cidade padrão das buscas</label><input id="cid" placeholder="Ex.: Campinas, SP" value="${esc(cfg.cidade)}"><div class="mu sm" style="margin-top:6px">Ajuda a achar a rua certa quando você digita só o nome.</div></div>
  ${AN?`<div class="card"><label style="margin-top:0">Voz do locutor</label><div class="mu sm">Usa o mecanismo de voz do Android. Para a voz mais natural, escolha "Google" e instale "Português (Brasil)" em alta qualidade.</div><button id="ttsset" style="margin-top:10px;width:100%">Abrir ajustes de voz do Android</button>
  <label for="rate">Velocidade da fala: <span id="rv">${cfg.rate.toFixed(2)}</span></label><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="${cfg.rate}" style="padding:0">
@@ -851,7 +856,12 @@ ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de loca
  <button class="ghost big" id="wipe" style="color:var(--bad)">Apagar todos os dados</button>`;
  $('#cid').oninput=e=>{cfg.cidade=e.target.value.trim();save()};
  const nupd=()=>{if(!$('#nst'))return;let on=false;try{on=AN.notifAtivo()}catch(e){}$('#nst').textContent=on?'✓ Ativado':'Desativado';$('#nst').style.color=on?'#5fd38d':'var(--mu)';$('#nativ').textContent=on?'Abrir ajuste de notificações':'Ativar: liberar acesso às notificações'};
- nupd();if($('#nativ'))$('#nativ').onclick=()=>{try{AN.abrirNotifConfig()}catch(e){}};window.__cfgUpd=nupd;
+ const rupd=()=>{if(!$('#rst'))return;let on=false;try{on=AN.roboAtivo()}catch(e){}$('#rst').textContent=on?'✓ Ativado':'Desativado';$('#rst').style.color=on?'#5fd38d':'var(--mu)';$('#rativ').textContent=on?'Abrir ajuste de acessibilidade':'Ativar: Acessibilidade › Percurso';try{$('#rlog').value=AN.roboLog()||'Sem registros ainda.'}catch(e){}};
+ nupd();rupd();if($('#nativ'))$('#nativ').onclick=()=>{try{AN.abrirNotifConfig()}catch(e){}};
+ if($('#rativ'))$('#rativ').onclick=()=>{try{AN.abrirAcessibilidade()}catch(e){}};
+ if($('#rinfo'))$('#rinfo').onclick=e=>{e.preventDefault();try{AN.abrirInfoApp()}catch(x){}};
+ if($('#rcopy'))$('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rlog').value);toast('Relatório copiado')}catch(e){$('#rlog').select();document.execCommand('copy');toast('Relatório copiado')}};
+ window.__cfgUpd=()=>{nupd();rupd()};
  const prev=()=>$('#msgprev').textContent='Exemplo: '+mensagem({rua:'Rua das Flores, 120',cliente:'João'});prev();
  $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev()};
  $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
