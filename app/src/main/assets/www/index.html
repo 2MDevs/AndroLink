@@ -224,6 +224,55 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .dlg .card{width:100%;max-width:480px}
 .row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}
 </style>
+<style>
+[data-v=home] #top{display:none}
+[data-v=home] #sheet{padding:0 0 28px}
+.hero{position:relative;padding:calc(18px + env(safe-area-inset-top)) 16px 18px;overflow:hidden}
+.hero .mapbg{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
+.hero .fade{position:absolute;inset:0;background:linear-gradient(180deg,#12141700,var(--bg) 92%)}
+.hr{position:relative;display:flex;align-items:center;justify-content:space-between}
+.logo{font:700 34px/1 "Barlow Condensed",sans-serif}.logo b{color:var(--ac)}
+.date{position:relative;color:var(--mu);font-size:14px;margin-top:4px}
+.kp{position:relative;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:16px}
+.k{background:#1b1e23e6;border:1px solid var(--ln);border-radius:16px;padding:10px 12px}
+.k b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+.k span{font-size:13px;color:var(--mu)}
+.k.big{background:var(--ac);color:#111;border:0}.k.big span{color:#3a3000}
+.hw{padding:0 16px}
+.cta{width:100%;min-height:60px;border-radius:18px;font-size:20px;box-shadow:0 6px 20px #ffcc0026}
+.live{margin-top:14px;border-radius:18px;background:var(--pn);border:2px solid var(--ac);padding:14px}
+.live.mont{border-color:var(--ln)}
+.tagl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#111;background:var(--ac);border-radius:99px;padding:2px 10px}
+.tagl i{width:7px;height:7px;border-radius:50%;background:#111;display:block}
+.mont .tagl{background:var(--pn2);color:#fff}.mont .tagl i{background:#fff}
+.lt{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:8px}
+.lt h3{font-size:26px}
+.lt .nx{font-size:14px;color:var(--mu);margin-top:4px}.lt .nx b{color:#fff;font-weight:600}
+.pr{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--ac);text-align:right;flex:none}.pr small{display:block;font:500 12px Barlow,sans-serif;color:var(--mu)}
+.live .bar{margin:12px 0}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dots span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif;background:var(--pn2)}
+.dots .ok{background:#59606b}.dots .at{background:var(--ac);color:#111;outline:3px solid #ffcc0055}
+.cont{width:100%;min-height:50px;background:#fff;color:#111;font-weight:700}
+.mont .cont{background:var(--pn2);color:#fff}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:22px 0 8px}
+.sh h4{margin:0;font:700 21px "Barlow Condensed",sans-serif;color:#cfd3d8}
+.sh button{background:transparent;color:var(--ac);font-weight:600;font-size:14px;min-height:36px;padding:0 4px}
+.hsrch{display:flex;align-items:center;gap:8px;background:var(--pn2);border-radius:14px;padding:0 12px;color:var(--mu)}
+.hsrch input{border:0;background:transparent;padding:0;min-height:46px}
+.day{font-size:13px;color:var(--mu);margin:14px 0 6px;font-weight:600;text-transform:uppercase}
+.hc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:10px 12px;margin-bottom:8px;min-height:72px}
+.mini{width:52px;height:52px;border-radius:12px;flex:none;overflow:hidden;background:#e9e5de}
+.hc .tx{flex:1;min-width:0}
+.hc .n{font:700 20px/1.05 "Barlow Condensed",sans-serif}
+.hc .m{font-size:13px;color:var(--mu)}
+.hc .r{text-align:right;font-size:13px;color:var(--mu);flex:none}.hc .r b{display:block;color:#fff;font:700 18px "Barlow Condensed",sans-serif}
+.empty{margin-top:14px;border:1px dashed var(--ln);border-radius:18px;padding:20px 14px;text-align:center;color:var(--mu)}
+.empty h3{font-size:23px;color:#fff}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stp{background:var(--pn);border-radius:14px;padding:12px 6px;font-size:13px;color:#cfd3d8;line-height:1.25}
+.stp b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#111;margin:0 auto 6px;font:700 17px "Barlow Condensed",sans-serif}
+</style>
 <main id="sheet"></main>
 
 <div id="navbot">
@@ -307,6 +356,7 @@ function gotPos(lat,lon,head,speed){const p=[lat,lon],now=Date.now();
  if(head!=null&&!isNaN(head))myHead=head;else if(lastPos&&hav(lastPos,p)>6)myHead=bearing(lastPos,p);
  const primeiro=!myPos;if(!lastPos||hav(lastPos,p)>6)lastPos=p;myPos=p;setMe();
  if(primeiro&&map&&view==='edit'&&P()&&!P().paradas.length)map.setView(p,15);
+ if(primeiro&&view==='home'&&db.percursos.some(x=>x.status==='andamento'))renderHome();
  if(view==='nav')navTick()}
 if('geolocation' in navigator){navigator.geolocation.watchPosition(
  g=>{if(cfg.sim&&nav)return;gotPos(g.coords.latitude,g.coords.longitude,(g.coords.speed||0)>1?g.coords.heading:null,g.coords.speed)},
@@ -348,24 +398,51 @@ $('#gear').onclick=()=>show('cfg');
 const title=h=>$('#ttl').innerHTML=h;
 
 /* ---------- HOME ---------- */
-let busca='';
+let busca='',todos=false;
+const MAPBG='<svg class="mapbg" viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true"><g stroke="#fff" stroke-width="6" fill="none"><path d="M0 60H390M0 150H390M0 240H390M70 0V300M180 0V300M300 0V300"/></g><path d="M-10 300L400 20" stroke="#ffcc00" stroke-width="10"/><g fill="#ffcc00"><circle cx="70" cy="60" r="9"/><circle cx="180" cy="150" r="9"/><circle cx="300" cy="240" r="9"/></g></svg><div class="fade"></div>';
+function mini(p){const pts=p.paradas.filter(s=>s.lat!=null);let la=pts.map(s=>s.lat),lo=pts.map(s=>s.lon);
+ const a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo),sp=Math.max(a1-a0,o1-o0)||1;
+ const xy=s=>[10+((s.lon-o0)/sp)*32+(32-(o1-o0)/sp*32)/2,42-((s.lat-a0)/sp)*32-(32-(a1-a0)/sp*32)/2].map(v=>v.toFixed(1));
+ const P2=pts.map(xy);
+ return `<svg class="mini" viewBox="0 0 52 52" aria-hidden="true"><g stroke="#fff" stroke-width="4"><path d="M0 18H52M0 34H52M18 0V52M36 0V52"/></g>${P2.length>1?`<polyline points="${P2.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#4c8dff" stroke-width="2"/>`:''}${P2.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#ffcc00" stroke="#111" stroke-width="2"/>`).join('')}</svg>`}
+function diaLabel(t){const d=new Date(t),h=new Date();const ont=new Date();ont.setDate(h.getDate()-1);
+ if(d.toDateString()===h.toDateString())return'Hoje';if(d.toDateString()===ont.toDateString())return'Ontem';
+ return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
 function renderHome(){title('<b>Per</b>curso');
  const hj=db.percursos.filter(p=>hoje(p.criado));
  const ent=hj.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0);
  const ativos=db.percursos.filter(p=>p.status!=='finalizado');
  const q=busca.trim().toLowerCase();
- const fin=db.percursos.filter(p=>p.status==='finalizado'&&(!q||p.nome.toLowerCase().includes(q)||p.paradas.some(s=>s.rua.toLowerCase().includes(q))));
- const card=p=>{const d=p.paradas.filter(s=>s.entregue).length;return `<button class="pc" data-id="${p.id}"><div><div class="n">${esc(p.nome)}</div><div class="mu sm">${dia(p.criado)} · ${p.notas} notas · ${d}/${p.paradas.length} ruas${p.fim?' · '+hora(p.inicio)+'–'+hora(p.fim):''}</div></div><span class="tag ${p.status==='andamento'?'and':''}">${{aberto:'Montando',andamento:'Em rota',finalizado:'Fechado'}[p.status]}</span></button>`};
- $('#sheet').innerHTML=`
- <div class="stat"><div><b>${hj.length}</b><span class="mu sm">percursos hoje</span></div><div><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span class="mu sm">notas hoje</span></div><div><b>${ent}</b><span class="mu sm">entregues</span></div></div>
- <button class="pri big" id="novo">${I.plus}Novo percurso</button>
- ${ativos.length?`<div class="sec">Em aberto</div>${ativos.map(card).join('')}`:''}
- <div class="sec">Percursos fechados</div>
- <input id="busca" placeholder="Buscar por rua ou percurso" value="${esc(busca)}" style="margin-bottom:8px">
- <div id="finl">${fin.map(card).join('')||'<p class="mu">Nenhum percurso fechado ainda.</p>'}</div>`;
- $('#novo').onclick=()=>{unlockVoice();cur=novoPercurso().id;show('edit')};
- $('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');b.focus();b.setSelectionRange(c,c)};
- $('#sheet').querySelectorAll('.pc').forEach(b=>b.onclick=()=>{cur=b.dataset.id;const p=P();show(p.status==='finalizado'?'detail':'edit')});
+ let fin=db.percursos.filter(p=>p.status==='finalizado'&&(!q||p.nome.toLowerCase().includes(q)||p.paradas.some(s=>s.rua.toLowerCase().includes(q))));
+ const total=fin.length;if(!todos&&!q)fin=fin.slice(0,6);
+ const dataTxt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ const liveCard=p=>{const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,ix=p.paradas.findIndex(s=>!s.entregue),nx=p.paradas[ix];
+  const rota=p.status==='andamento',dist=nx&&myPos&&nx.lat!=null?' · '+km(hav(myPos,[nx.lat,nx.lon])):'';
+  return `<div class="live${rota?'':' mont'}"><span class="tagl"><i></i>${rota?'EM ROTA AGORA':'MONTANDO'}</span>
+  <div class="lt"><div style="min-width:0"><h3>${esc(p.nome)}</h3><div class="nx">${nx?`Próxima: <b>${esc(nx.rua)}</b>${dist}`:(n?'Todas entregues':'Nenhuma rua ainda')}</div></div><div class="pr">${d}/${n}<small>entregues</small></div></div>
+  <div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
+  ${n?`<div class="dots">${p.paradas.map((s,i)=>`<span class="${s.entregue?'ok':i===ix&&rota?'at':''}">${s.entregue?'✓':i+1}</span>`).join('')}</div>`:''}
+  <button class="cont" data-go="${p.id}" data-nav="${rota&&nx?1:''}">${rota&&nx?I.play+'Continuar navegação':'Continuar montando'}</button></div>`};
+ let lastDay='';
+ const hist=fin.map(p=>{const dl=diaLabel(p.criado);const head=dl!==lastDay?`<div class="day">${esc(dl)}</div>`:'';lastDay=dl;
+  const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,min=p.fim&&p.inicio?Math.max(1,Math.round((p.fim-p.inicio)/60000)):0;
+  return head+`<button class="hc" data-id="${p.id}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${hora(p.inicio)}–${hora(p.fim)}</div></div><div class="r"><b>${min} min</b>${d}/${n}${d===n?' ✓':''}</div></button>`}).join('');
+ const vazio=!ativos.length&&!hj.length;
+ $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><b>Per</b>curso</div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
+ <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
+ <div class="kp"><div class="k big"><b>${ent}</b><span>entregas hoje</span></div><div class="k"><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span>notas</span></div><div class="k"><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>
+ <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
+ ${ativos.map(liveCard).join('')}
+ ${vazio?`<div class="empty"><h3>Pronto pra ${db.percursos.length?'próxima':'primeira'} saída?</h3><div class="sm" style="margin-top:4px">Monte o percurso em 3 passos</div><div class="steps"><div class="stp"><b>1</b>Informe as notas</div><div class="stp"><b>2</b>Busque ou fotografe as ruas</div><div class="stp"><b>3</b>Inicie e siga a voz</div></div></div>`:''}
+ <div class="sh"><h4>Histórico</h4>${total>6&&!q?`<button id="todos">${todos?'Mostrar menos':'Ver todos ('+total+')'}</button>`:''}</div>
+ ${total||q?`<label class="hsrch">${I.srch}<input id="busca" placeholder="Buscar por rua ou percurso" value="${esc(busca)}" aria-label="Buscar no histórico"></label>`:''}
+ <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Os percursos fechados aparecem aqui.'}</p>`}</div></div>`;
+ $('#novo').onclick=()=>{unlockVoice();cur=novoPercurso().id;expandido=false;show('edit')};
+ $('#hgear').onclick=()=>show('cfg');
+ if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
+ if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
+ $('#sheet').querySelectorAll('.cont').forEach(b=>b.onclick=()=>{cur=b.dataset.go;expandido=false;if(b.dataset.nav)iniciar();else show('edit')});
+ $('#sheet').querySelectorAll('.hc').forEach(b=>b.onclick=()=>{cur=b.dataset.id;show('detail')});
  if(stopsLayer)stopsLayer.clearLayers();if(routeLine){routeLine.remove();routeLine=null}}
 
 /* ---------- EDITOR ---------- */
