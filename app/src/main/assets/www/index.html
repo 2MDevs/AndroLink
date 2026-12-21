@@ -315,7 +315,10 @@ const KEY='percurso.dados.v1',CFG='percurso.cfg.v1';
 const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k))||{})}catch(e){return d}};
 let db=load(KEY,{percursos:[]});
 let cfg=load(CFG,{cidade:'',voz:'',rate:1.05,mute:false,sim:false});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}syncClientes()};
+function syncClientes(){try{const A=window.AndroidTTS;if(!A||!A.clientes)return;const L=[];
+ db.percursos.filter(p=>p.status!=='finalizado').forEach(p=>p.paradas.forEach((s,i)=>{if(!s.entregue&&(s.tel||s.cliente))L.push({pid:p.id,idx:i,id:s.id,tel:s.tel||'',nome:s.cliente||'',rua:s.rua})}));
+ A.clientes(JSON.stringify(L))}catch(e){}}
 const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
 const dia=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
 const hoje=t=>new Date(t).toDateString()===new Date().toDateString();
@@ -627,7 +630,7 @@ function telaFila(){const p=filaP(),n=fila.idx.length,k=fila.pos;
  $('#fdlg').classList.add('on')}
 function fimFila(tudo){$('#fdlg').classList.remove('on');if(!fila)return;const d=fila.depois,n=fila.pos;fila=null;
  if(n)toast(tudo?'✓ Todos os clientes avisados':`${n} ${n===1?'cliente avisado':'clientes avisados'}`);if(view==='edit')renderEdit();if(d)d()}
-function voltouProApp(){if(fila&&fila.aguardando){fila.aguardando=false;setTimeout(telaFila,250)}}
+function voltouProApp(){if(view==='cfg'&&window.__cfgUpd)window.__cfgUpd();if(fila&&fila.aguardando){fila.aguardando=false;setTimeout(telaFila,250)}}
 window.__voltou=voltouProApp;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')voltouProApp()});
 
@@ -640,7 +643,18 @@ function parseGeo(raw){let t=String(raw||'');try{t=decodeURIComponent(t.replace(
 async function nomeDoPonto(lat,lon){try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);const j=await r.json();const p=(j.features||[])[0]?.properties||{};
  return{rua:[p.street||p.name,p.housenumber].filter(Boolean).join(', '),end:[p.district||p.locality,p.city].filter(Boolean).join(' · ')}}catch(e){return{rua:'',end:''}}}
 function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||db.percursos.find(p=>p.status==='aberto')}
+let aguardaLoc=null;
+function acharParada(o){const pp=db.percursos.find(x=>x.id===o.pid);if(!pp)return null;let i=pp.paradas.findIndex(s=>s.id===o.id);if(i<0)i=o.idx;const s=pp.paradas[i];return s&&!s.entregue?{pp,i,s}:null}
+window.__esperaLoc=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};toast(`Toque na localização de <b>${esc(o.nome||o.rua)}</b> e escolha Percurso`)}catch(e){}};
+window.__locCliente=async json=>{let o;try{o=JSON.parse(json)}catch(e){return}const x=acharParada(o);if(!x)return;
+ say(`${o.nome||'O cliente'} mandou a localização.`,false);
+ if(await ask(`📍 ${o.nome||'Cliente'} mandou a localização`,`${x.i+1}. ${x.s.rua}. Abra a conversa, toque na localização e escolha Percurso: o pino dessa entrega se atualiza sozinho.`,'Abrir conversa')){aguardaLoc={...o,t:Date.now()};try{AN.abrirChat(json)}catch(e){}}};
+async function atualizaParada(pp,i,g){const s=pp.paradas[i];const nm=await nomeDoPonto(g.lat,g.lon);s.lat=g.lat;s.lon=g.lon;s.loc=Date.now();if(nm.end)s.end=nm.end;save();cur=pp.id;
+ toast(`📍 <b>${esc(s.rua)}</b> atualizada com a localização do cliente`);
+ if(nav&&nav.idx===i){say('Endereço atualizado com a localização do cliente.',true);drawStops(pp,false,false);glStops();rotear(false);return}
+ if(nav){glStops();return}expandido=false;show('edit')}
 window.__geoIntent=raw=>{const g=parseGeo(raw);if(!g){toast('Não reconheci essa localização');return}
+ if(aguardaLoc&&g.lat!=null&&Date.now()-aguardaLoc.t<20*60000){const x=acharParada(aguardaLoc);aguardaLoc=null;if(x){atualizaParada(x.pp,x.i,g);return}}
  if(g.q&&g.lat==null){let p=percursoAberto();if(!p)p=novoPercurso();cur=p.id;expandido=false;if(nav)$('#nexit').click();show('edit');$('#addr').value=g.q;buscar(g.q);return}
  const p=percursoAberto();const L=$('#gL');
  $('#gM').textContent=g.label?g.label:`${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`;
@@ -823,6 +837,8 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  $('#sheet').innerHTML=`
  <div class="card"><label for="loja" style="margin-top:0">Nome do local (vai na mensagem ao cliente)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}">
  <label for="msg">Mensagem do WhatsApp</label><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
+${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de localização do cliente</label><div class="mu sm">O app lê as notificações do WhatsApp. Quando um cliente do percurso manda a localização, ele avisa e abre a conversa com um toque. Nada é enviado, só lido.</div>
+ <div id="nst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="nativ" style="width:100%;margin-top:10px"></button></div>`:''}
  <div class="card"><label for="cid" style="margin-top:0">Cidade padrão das buscas</label><input id="cid" placeholder="Ex.: Campinas, SP" value="${esc(cfg.cidade)}"><div class="mu sm" style="margin-top:6px">Ajuda a achar a rua certa quando você digita só o nome.</div></div>
  ${AN?`<div class="card"><label style="margin-top:0">Voz do locutor</label><div class="mu sm">Usa o mecanismo de voz do Android. Para a voz mais natural, escolha "Google" e instale "Português (Brasil)" em alta qualidade.</div><button id="ttsset" style="margin-top:10px;width:100%">Abrir ajustes de voz do Android</button>
  <label for="rate">Velocidade da fala: <span id="rv">${cfg.rate.toFixed(2)}</span></label><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="${cfg.rate}" style="padding:0">
@@ -834,6 +850,8 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  <div class="card"><label style="margin-top:0;display:flex;align-items:center;gap:10px"><input type="checkbox" id="sim" style="width:24px;min-height:24px"${cfg.sim?' checked':''}>Modo simulação</label><div class="mu sm">Ao iniciar um percurso, o app "dirige sozinho" pela rota para você testar a voz sem sair da loja.</div></div>
  <button class="ghost big" id="wipe" style="color:var(--bad)">Apagar todos os dados</button>`;
  $('#cid').oninput=e=>{cfg.cidade=e.target.value.trim();save()};
+ const nupd=()=>{if(!$('#nst'))return;let on=false;try{on=AN.notifAtivo()}catch(e){}$('#nst').textContent=on?'✓ Ativado':'Desativado';$('#nst').style.color=on?'#5fd38d':'var(--mu)';$('#nativ').textContent=on?'Abrir ajuste de notificações':'Ativar: liberar acesso às notificações'};
+ nupd();if($('#nativ'))$('#nativ').onclick=()=>{try{AN.abrirNotifConfig()}catch(e){}};window.__cfgUpd=nupd;
  const prev=()=>$('#msgprev').textContent='Exemplo: '+mensagem({rua:'Rua das Flores, 120',cliente:'João'});prev();
  $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev()};
  $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
@@ -848,6 +866,7 @@ function renderCfg(){title('<b>Ajustes</b>');loadVoices();
 /* ---------- início ---------- */
 if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm';n.textContent='Mapa indisponível sem internet.';$('#sheet').prepend(n)},0);
 // percurso em rota que ficou aberto: oferece retomar
+syncClientes();
 show('home');
 window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

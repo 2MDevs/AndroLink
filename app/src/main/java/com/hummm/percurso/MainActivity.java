@@ -28,6 +28,38 @@ import java.io.File;
 import java.util.Locale;
 
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
+    static final String ACAO_LOC = "com.hummm.percurso.LOC";
+    private static java.lang.ref.WeakReference<MainActivity> atual;
+    private static boolean visivel = false;
+    private String esperaCli = null;
+
+    /** Chamado pelo leitor de notificações: se o app está aberto, mostra o aviso dentro dele. */
+    static boolean emPrimeiroPlano(final org.json.JSONObject cli) {
+        final MainActivity a = atual == null ? null : atual.get();
+        if (a == null || !visivel || !a.pronto) return false;
+        a.runOnUiThread(() -> a.web.evaluateJavascript("window.__locCliente&&window.__locCliente(" + org.json.JSONObject.quote(cli.toString()) + ")", null));
+        return true;
+    }
+
+    void abrirConversa(String cliJson) {
+        try {
+            org.json.JSONObject c = new org.json.JSONObject(cliJson);
+            String tel = c.optString("tel").replaceAll("\\D", "");
+            android.app.PendingIntent pi = AvisoNotif.CONVERSAS.get(c.optString("chave"));
+            if (pi != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                        o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                        pi.send(this, 0, null, null, null, null, o.toBundle());
+                    } else pi.send();
+                    return;
+                } catch (Exception ignored) {}
+            }
+            if (!tel.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + tel)));
+        } catch (Exception ignored) {}
+    }
+
     private static final String HOME = "https://appassets.androidplatform.net/assets/www/index.html";
     private static final int REQ_LOC = 10, REQ_FILE = 11;
 
@@ -44,6 +76,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        atual = new java.lang.ref.WeakReference<>(this);
         tts = new TextToSpeech(this, this);
         web = new WebView(this);
         setContentView(web);
@@ -121,8 +154,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override
+    protected void onPause() { super.onPause(); visivel = false; }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        visivel = true;
         if (web != null && pronto) web.evaluateJavascript("window.__voltou&&window.__voltou()", null);
     }
 
@@ -137,6 +174,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void lerIntent(Intent i) {
         if (i == null) return;
         String a = i.getAction();
+        if (ACAO_LOC.equals(a)) {
+            String cli = i.getStringExtra("cli");
+            if (cli != null) { esperaCli = cli; abrirConversa(cli); }
+            return;
+        }
         if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) pendente = i.getData().toString();
         else if (Intent.ACTION_SEND.equals(a)) {
             CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -145,6 +187,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void entregar() {
+        if (pronto && esperaCli != null) {
+            final String c = esperaCli; esperaCli = null;
+            web.evaluateJavascript("window.__esperaLoc&&window.__esperaLoc(" + org.json.JSONObject.quote(c) + ")", null);
+        }
         if (!pronto || pendente == null) return;
         final String p = pendente;
         pendente = null;
@@ -210,6 +256,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             tts.speak(texto, urgente ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "p" + System.nanoTime());
         }
         @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+        @JavascriptInterface public void clientes(String json) {
+            getSharedPreferences("percurso", MODE_PRIVATE).edit().putString("clientes", json).apply();
+        }
+        @JavascriptInterface public boolean notifAtivo() {
+            return androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(MainActivity.this).contains(getPackageName());
+        }
+        @JavascriptInterface public void abrirNotifConfig() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 12);
+                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+                catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
+            });
+        }
+        @JavascriptInterface public void abrirChat(final String cliJson) { runOnUiThread(() -> abrirConversa(cliJson)); }
         @JavascriptInterface public String pendente() { String p = pendente; pendente = null; return p; }
         @JavascriptInterface public void abrir(final String url) {
             runOnUiThread(() -> {
