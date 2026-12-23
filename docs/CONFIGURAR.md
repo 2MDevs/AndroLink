@@ -86,3 +86,10 @@ App da Meta → **WhatsApp → Configuração** → Webhook → **Editar**:
 - Recarga manual (até a cobrança pela Play Store): Firebase → Firestore → `usuarios` → documento do usuário → campo `creditos`.
 - Conta sem limite (a sua): crie o campo `ilimitado` = `true` (booleano).
 - Limite de segurança: 150 envios por usuário por dia.
+
+## Recarga pela InfinitePay
+
+- Já vem configurada com a InfiniteTag `losmonteiro` (pública, sem senha). Para trocar, crie a variável `INFINITEPAY_HANDLE` no GitHub.
+- Pacotes: R$ 5 = 50, R$ 10 = 100, R$ 20 = 200, R$ 50 = 500 créditos (R$ 0,10 por crédito). Ficam em `servidor/functions/whatsapp.js` (PACOTES) e em `index.html` (PACOTES).
+- O servidor só credita depois de confirmar o pagamento na própria InfinitePay (`payment_check`), uma única vez por pedido.
+- Vale para o APK distribuído por fora. Na versão da Play Store, a regra do Google vale para venda de créditos.

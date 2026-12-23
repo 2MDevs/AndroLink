@@ -25,6 +25,8 @@ const WA_CONFIRMAR = defineString('WA_CONFIRMAR', { default: 'Recebido! Já esto
 const LIMITE_DIA = defineInt('LIMITE_DIA', { default: 150 });
 const CREDITOS_TESTE = defineInt('CREDITOS_TESTE', { default: 20 });
 const GRAPH = 'https://graph.facebook.com/v21.0';
+const IP_HANDLE = defineString('INFINITEPAY_HANDLE', { default: 'losmonteiro' });
+const IP_API = 'https://api.checkout.infinitepay.io';
 const VALIDADE_CONTATO_MS = 12 * 3600 * 1000;
 
 async function graph(caminho, corpo) {
@@ -162,4 +164,75 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
     logger.error('webhook', e);
   }
   res.sendStatus(200);
+});
+
+
+// ================= Recarga de créditos pela InfinitePay =================
+const urlFuncao = (nome) => `https://${REGIAO}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/${nome}`;
+
+async function ipPost(caminho, corpo) {
+  const r = await fetch(`${IP_API}/${caminho}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, j };
+}
+
+// App pede um link de pagamento para um pacote
+exports.criarRecarga = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login para recarregar.');
+  const pac = W.pacote(req.data && req.data.reais);
+  if (!pac) throw new HttpsError('invalid-argument', 'Pacote inválido.');
+  const ref = db.collection('recargas').doc();
+  const pedido = ref.id;
+  await ref.set({ uid: req.auth.uid, ...pac, status: 'pendente', criado: FV.serverTimestamp() });
+  const { ok, j } = await ipPost('links', W.corpoLink({
+    handle: IP_HANDLE.value(), pedido, centavos: pac.centavos, creditos: pac.creditos,
+    webhook: urlFuncao('infinitepayWebhook'), retorno: urlFuncao('infinitepayRetorno'),
+    cliente: { email: req.auth.token.email },
+  }));
+  const url = j.url || j.link || (j.data && j.data.url);
+  if (!ok || !url) {
+    logger.warn('link InfinitePay falhou', j);
+    await ref.update({ status: 'erro' });
+    throw new HttpsError('unavailable', 'Não foi possível gerar o pagamento agora.');
+  }
+  await ref.update({ url });
+  return { pedido, url, creditos: pac.creditos, reais: pac.reais };
+});
+
+// Confere com a InfinitePay e credita uma única vez
+async function confirmar(pedido, transacao, slug) {
+  const ref = db.doc(`recargas/${pedido}`);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: false, motivo: 'pedido desconhecido' };
+  const r = snap.data();
+  if (r.status === 'pago') return { ok: true, ja: true, creditos: r.creditos };
+  const { j } = await ipPost('payment_check', { handle: IP_HANDLE.value(), order_nsu: pedido, transaction_nsu: transacao, slug });
+  if (!W.pagamentoOk(j, r.centavos)) return { ok: false, motivo: 'pagamento não confirmado' };
+  const creditou = await db.runTransaction(async (t) => {
+    const atual = (await t.get(ref)).data();
+    if (atual.status === 'pago') return false;
+    t.update(ref, { status: 'pago', pagoEm: FV.serverTimestamp(), transacao: String(transacao || ''), slug: String(slug || ''), metodo: j.capture_method || '' });
+    t.set(db.doc(`usuarios/${r.uid}`), { creditos: FV.increment(r.creditos) }, { merge: true });
+    return true;
+  });
+  return { ok: true, ja: !creditou, creditos: r.creditos };
+}
+
+// Aviso da InfinitePay (sem assinatura: por isso sempre confirmamos no payment_check)
+exports.infinitepayWebhook = onRequest(async (req, res) => {
+  if (req.method !== 'POST') { res.sendStatus(405); return; }
+  const b = req.body || {};
+  try {
+    const r = await confirmar(String(b.order_nsu || ''), String(b.transaction_nsu || ''), String(b.invoice_slug || b.slug || ''));
+    res.sendStatus(r.ok ? 200 : 400);
+  } catch (e) { logger.error('webhook infinitepay', e); res.sendStatus(400); }
+});
+
+// Página para onde o cliente volta depois de pagar
+exports.infinitepayRetorno = onRequest(async (req, res) => {
+  const q = req.query || {};
+  let r = { ok: false };
+  try { r = await confirmar(String(q.order_nsu || ''), String(q.transaction_nsu || ''), String(q.slug || '')); } catch (e) { logger.error('retorno', e); }
+  const msg = r.ok ? `✓ Recarga confirmada: ${r.creditos} créditos.` : 'Recebemos seu retorno. Se o pagamento foi feito, os créditos entram em instantes.';
+  res.set('Content-Type', 'text/html; charset=utf-8').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Percurso</title><body style="font:18px system-ui;background:#121417;color:#f3f4f6;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h1 style="color:#ffcc00">Percurso</h1><p>${msg}</p><p style="color:#9aa1ab">Pode voltar para o app.</p></div>`);
 });

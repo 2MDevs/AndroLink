@@ -16,6 +16,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aplicado']);
       }
     }
+    // Recargas: o dono só lê
+    match /recargas/{id} { allow read: if request.auth != null && resource.data.uid == request.auth.uid; }
     // Ligação telefone -> entrega: só o servidor
     match /contatos/{id} { allow read, write: if false; }
   }

@@ -33,4 +33,13 @@ assert.deepEqual([ev[0].tipo, ev[0].lat, ev[0].lon], ['localizacao', -23.5, -46.
 assert.equal(ev[1].texto, 'Portão azul');
 assert.equal(ev[2].tipo, 'outro');
 assert.equal(ev[3].status, 'read');
-console.log('OK: todos os testes passaram');
+console.log("OK: whatsapp");
+// recarga
+assert.deepEqual(W.pacote(5), { reais: 5, centavos: 500, creditos: 50 });
+assert.equal(W.pacote(7), null);
+const cl = W.corpoLink({ handle: 'losmonteiro', pedido: 'abc', centavos: 500, creditos: 50, webhook: 'https://w', retorno: 'https://r', cliente: { email: 'a@b.c' } });
+assert.equal(cl.items[0].price, 500); assert.equal(cl.order_nsu, 'abc'); assert.equal(cl.customer.email, 'a@b.c');
+assert.equal(W.pagamentoOk({ success: true, paid: true, amount: 500, paid_amount: 500 }, 500), true);
+assert.equal(W.pagamentoOk({ success: true, paid: false, amount: 500 }, 500), false);
+assert.equal(W.pagamentoOk({ success: true, paid: true, amount: 100 }, 500), false);
+console.log('OK: recarga');

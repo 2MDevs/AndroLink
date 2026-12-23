@@ -82,3 +82,34 @@ function eventos(body) {
 }
 
 module.exports = { normTel, variacoes, assinaturaAtiva, assinaturaValida, corpoModelo, eventos };
+
+// ---------- Recarga (InfinitePay) ----------
+const PACOTES = { 5: 50, 10: 100, 20: 200, 50: 500 }; // reais -> créditos (R$ 0,10 por crédito)
+
+function pacote(valor) {
+  const v = Number(valor);
+  return PACOTES[v] ? { reais: v, centavos: Math.round(v * 100), creditos: PACOTES[v] } : null;
+}
+
+/** Corpo do POST https://api.checkout.infinitepay.io/links */
+function corpoLink({ handle, pedido, centavos, creditos, webhook, retorno, cliente }) {
+  const corpo = {
+    handle,
+    order_nsu: pedido,
+    items: [{ quantity: 1, price: centavos, description: `Percurso: ${creditos} créditos de mensagem` }],
+    webhook_url: webhook,
+    redirect_url: retorno,
+  };
+  if (cliente && (cliente.email || cliente.name)) corpo.customer = { name: cliente.name || undefined, email: cliente.email || undefined };
+  return corpo;
+}
+
+/** O pagamento só vale se a InfinitePay confirmar pago e no valor certo. */
+function pagamentoOk(check, centavosEsperados) {
+  return !!(check && check.success === true && check.paid === true && Number(check.amount) === Number(centavosEsperados));
+}
+
+module.exports.PACOTES = PACOTES;
+module.exports.pacote = pacote;
+module.exports.corpoLink = corpoLink;
+module.exports.pagamentoOk = pagamentoOk;

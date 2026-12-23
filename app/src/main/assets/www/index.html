@@ -306,6 +306,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
+<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Recarregar créditos</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente avisado pelo WhatsApp oficial. Pagamento por Pix ou cartão.</p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
 <div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -470,7 +471,7 @@ function renderHome(){title('<b>Per</b>curso');
  <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Os percursos fechados aparecem aqui.'}</p>`}</div></div>`;
  $('#novo').onclick=()=>{unlockVoice();cur=novoPercurso().id;expandido=false;show('edit')};
  $('#hgear').onclick=()=>show('cfg');
- if($('#hcred'))$('#hcred').onclick=()=>show(fbUser?'cfg':'login');
+ if($('#hcred'))$('#hcred').onclick=()=>{if(!fbUser)return show('login');if(creditos()===0)return telaRecarga();show('cfg')};
  if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
  if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
  $('#sheet').querySelectorAll('.cont').forEach(b=>b.onclick=()=>{cur=b.dataset.go;expandido=false;if(b.dataset.nav)iniciar();else show('edit')});
@@ -632,7 +633,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  if(view==='login'&&u){show('home');}
  redesenha();if(!u)return;
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
- ouvintes.push(base.onSnapshot(d=>{perfil=d.data()||null;if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
+ ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit()},()=>{}))}
@@ -661,8 +662,19 @@ async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do loca
   if(erros.length)setTimeout(()=>ask('Algumas não foram enviadas',[...new Set(erros)].join(' · '),'Ok'),900);
   if(view==='edit')renderEdit()}
  catch(e){const m=String(e&&e.message||e);
-  if(/créditos/i.test(m)){if(await ask('Sem créditos','Recarregue para usar o WhatsApp oficial. Quer avisar pelo seu WhatsApp agora?','Usar meu WhatsApp'))avisarTodos(p,null,true)}
+  if(/créditos/i.test(m)){if(await ask('Sem créditos','Recarregue para avisar pelo WhatsApp oficial.','Recarregar'))telaRecarga()}
   else ask('Não deu para enviar',m,'Ok')}}
+const PACOTES=[[5,50],[10,100],[20,200],[50,500]];
+let credAntes=null;
+function telaRecarga(){if(!fbUser){show('login');return}
+ $('#rL').innerHTML=PACOTES.map(([r,c])=>`<button data-r="${r}"><span class="num" style="width:auto;padding:0 10px;border-radius:99px">R$ ${r}</span><span>${c} créditos<small>avisa ${c} clientes</small></span></button>`).join('');
+ $('#rM').textContent='';
+ $('#rL').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=+b.dataset.r;$('#rM').textContent='Gerando pagamento…';$('#rL').querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{const res=await firebase.app().functions('southamerica-east1').httpsCallable('criarRecarga')({reais:r});credAntes=perfil?perfil.creditos||0:0;
+   $('#rdlg').classList.remove('on');abrirUrl(res.data.url);toast('Pague no Pix ou cartão e volte ao app: os créditos entram sozinhos')}
+  catch(e){$('#rM').textContent=String(e&&e.message||e)}finally{$('#rL').querySelectorAll('button').forEach(x=>x.disabled=false)}});
+ $('#rN').onclick=()=>$('#rdlg').classList.remove('on');
+ $('#rdlg').classList.add('on')}
 function renderLogin(){title('<b>Entrar</b>');
  $('#sheet').innerHTML=`<div class="lg"><h2><b>Per</b>curso</h2><p class="mu">Entre para avisar seus clientes pelo WhatsApp oficial e receber a localização deles direto no mapa.</p>
  <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="email" inputmode="email">
@@ -945,7 +957,7 @@ ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de loca
  $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev();clearTimeout(window.__lt);window.__lt=setTimeout(()=>{try{if(fbUser)firebase.firestore().doc('usuarios/'+fbUser.uid).update({loja:cfg.loja})}catch(x){}},1200)};
  if($('#entrar'))$('#entrar').onclick=()=>show('login');
  if($('#sair'))$('#sair').onclick=async()=>{if(await ask('Sair da conta?','Seus percursos continuam neste celular.','Sair')){await firebase.auth().signOut();show('home')}};
- if($('#recarga'))$('#recarga').onclick=()=>ask('Recarga de créditos','A recarga pelo app chega na próxima versão, pela Play Store. Por enquanto, fale com o suporte para recarregar.','Entendi');
+ if($('#recarga'))$('#recarga').onclick=telaRecarga;
  $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
  if($('#voz'))$('#voz').onchange=e=>{cfg.voz=e.target.value;save()};
  if($('#ttsset'))$('#ttsset').onclick=()=>{try{AN.openTtsSettings()}catch(e){}};
@@ -960,7 +972,7 @@ if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm'
 // percurso em rota que ficou aberto: oferece retomar
 syncClientes();
 show('home');
-window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
