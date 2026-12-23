@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Perfil do usuário: lê o próprio; só altera nome e loja (plano e validade só o servidor muda)
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'loja']);
+
+      // Localizações, mensagens e status que chegam dos clientes: o app lê e marca como aplicado
+      match /{col}/{doc} {
+        allow read: if request.auth != null && request.auth.uid == uid
+          && col in ['localizacoes', 'mensagens', 'status', 'envios'];
+        allow update: if request.auth != null && request.auth.uid == uid
+          && col in ['localizacoes', 'mensagens']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aplicado']);
+      }
+    }
+    // Ligação telefone -> entrega: só o servidor
+    match /contatos/{id} { allow read, write: if false; }
+  }
+}

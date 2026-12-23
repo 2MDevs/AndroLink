@@ -17,6 +17,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Configuração do Firebase
+        env:
+          FB: ${{ vars.FIREBASE_WEB_CONFIG }}
+        run: |
+          if [ -n "$FB" ]; then printf 'window.PERCURSO_FB = %s;\n' "$FB" > app/src/main/assets/www/config.js; fi
+          cat app/src/main/assets/www/config.js | head -c 120; echo
       - name: Compilar
         run: gradle assembleRelease --no-daemon --stacktrace
       - name: Renomear

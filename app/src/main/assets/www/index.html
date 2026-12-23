@@ -220,6 +220,12 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .bar i{display:block;height:100%;background:var(--ac)}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .wab{background:#1f8f4e;color:#fff;font-weight:600}
+.cred{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1b1e23e6;border:1px solid var(--ln);border-radius:99px;padding:0 12px;min-height:38px;font-size:14px;font-weight:600}
+.cred b{color:#5fd38d}.cred.zero b{color:var(--bad)}
+.wst{font-size:12px;font-weight:600;color:#5fd38d}.wst.f{color:var(--bad)}
+.lg{max-width:440px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 18px 30px}
+.lg h2{font-size:34px}.lg h2 b{color:var(--ac)}
+.lg .lk{background:transparent;color:var(--ac);min-height:40px;padding:0;font-weight:600}
 .st .tel{color:#5fd38d;font-size:13px;display:block}
 .chip .w{width:8px;height:8px;border-radius:50%;background:#5fd38d;display:inline-block}
 .glist button{width:100%;justify-content:flex-start;text-align:left;margin-top:8px;background:var(--pn2);line-height:1.2;padding:10px 12px;min-height:54px}
@@ -232,7 +238,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}
 </style>
 <style>
-[data-v=home] #top{display:none}
+[data-v=home] #top,[data-v=login] #top{display:none}
 [data-v=home] #sheet{padding:0 0 28px}
 .hero{position:relative;padding:calc(18px + env(safe-area-inset-top)) 16px 18px;overflow:hidden}
 .hero .mapbg{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
@@ -304,6 +310,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 
+<script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -414,7 +421,7 @@ function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(
 
 /* ---------- navegação entre telas ---------- */
 function show(v){view=v;document.body.dataset.v=v;window.scrollTo(0,0);
- ({home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
+ ({login:renderLogin,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
  if(map)setTimeout(()=>map.invalidateSize(),60)}
 $('#back').onclick=()=>{hint('');pendente=null;if(view==='cfg'&&cur&&P())show(P().status==='finalizado'?'detail':'edit');else{cur=null;show('home')}};
 $('#gear').onclick=()=>show('cfg');
@@ -453,6 +460,7 @@ function renderHome(){title('<b>Per</b>curso');
  const vazio=!ativos.length&&!hj.length;
  $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><b>Per</b>curso</div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
  <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
+ ${window.PERCURSO_FB?(fbUser?`<button class="cred${creditos()>0?'':' zero'}" id="hcred">${I.wa}<b>${creditos()==null?'…':creditos()}</b> créditos de mensagem</button>`:`<button class="cred" id="hcred">${I.wa}Entrar para avisar clientes automaticamente</button>`):''}
  <div class="kp"><div class="k big"><b>${ent}</b><span>entregas hoje</span></div><div class="k"><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span>notas</span></div><div class="k"><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>
  <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
  ${ativos.map(liveCard).join('')}
@@ -462,6 +470,7 @@ function renderHome(){title('<b>Per</b>curso');
  <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Os percursos fechados aparecem aqui.'}</p>`}</div></div>`;
  $('#novo').onclick=()=>{unlockVoice();cur=novoPercurso().id;expandido=false;show('edit')};
  $('#hgear').onclick=()=>show('cfg');
+ if($('#hcred'))$('#hcred').onclick=()=>show(fbUser?'cfg':'login');
  if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
  if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
  $('#sheet').querySelectorAll('.cont').forEach(b=>b.onclick=()=>{cur=b.dataset.go;expandido=false;if(b.dataset.nav)iniciar();else show('edit')});
@@ -486,7 +495,7 @@ function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearT
 function renderEdit(fit){const p=P();if(!p)return show('home');
  const n=p.paradas.length,done=p.paradas.filter(s=>s.entregue).length;
  $('#ettl').textContent=p.nome;$('#ecnt').textContent=n+(n===1?' rua':' ruas');$('#ecnt').classList.toggle('dim',!n);
- const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.end)}</small>${s.tel?`<span class="tel">${esc((s.cliente?s.cliente+' · ':'')+fmtTel(s.tel))}${s.loc?' · 📍 localização do cliente':s.avisado?' · mensagem enviada':''}</span>`:''}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente e WhatsApp" style="color:#5fd38d">${I.wa}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
+ const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.end)}</small>${s.tel?`<span class="tel">${esc((s.cliente?s.cliente+' · ':'')+fmtTel(s.tel))}${s.loc?' · 📍 localização do cliente':s.avisado?' · mensagem enviada':''}${statusTxt(s)}</span>`:''}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente e WhatsApp" style="color:#5fd38d">${I.wa}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
  const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.rua)}${s.tel?'<span class="w"></span>':''}</button>`).join('');
  $('#ebot').innerHTML=`<button class="grip" id="grip" aria-label="${expandido?'Recolher lista':'Abrir lista de ruas'}" aria-expanded="${expandido}"><span></span></button>
  <div class="erow"><div class="enotas"><button id="nm" aria-label="Menos notas">−</button><b>${p.notas}</b><button id="np" aria-label="Mais notas">+</button></div><div class="lab">notas<br>saindo da loja</div><div class="ecount"><b>${n}</b><span class="lab">${n===1?'rua adicionada':'ruas adicionadas'}</span></div></div>
@@ -603,17 +612,83 @@ function cliente(p,i){const s=p.paradas[i];if(!s)return;
  const fecha=()=>{$('#cdlg').classList.remove('on');if(view==='edit')renderEdit()};
  $('#cN').onclick=fecha;
  $('#cS').onclick=()=>{const raw=$('#ctel').value.trim();const t=salvar();if(raw&&!t){toast('Número inválido: use DDD + número');return}fecha();if(t)toast('WhatsApp do cliente salvo')};
- $('#cW').onclick=()=>{if(!salvar())return;fecha();enviarWa(s)};
+ $('#cW').onclick=()=>{if(!salvar())return;fecha();if(contaApi())avisarApi(p,[i],false);else enviarWa(s)};
  $('#cdlg').classList.add('on');setTimeout(()=>{if(!s.tel)$('#ctel').focus()},150)}
 $('#nwa').innerHTML=I.wa;
-$('#nwa').onclick=()=>{const p=P();if(!nav||!p)return;const s=p.paradas[nav.idx];if(!s)return;if(s.tel)enviarWa(s);else cliente(p,nav.idx)};
+$('#nwa').onclick=()=>{const p=P();if(!nav||!p)return;const s=p.paradas[nav.idx];if(!s)return;if(!s.tel)return cliente(p,nav.idx);if(contaApi())avisarApi(p,[nav.idx],false);else enviarWa(s)};
+
+/* ---------- conta, créditos e WhatsApp oficial (servidor) ---------- */
+let fbUser=null,perfil=null,fbPronto=null,ouvintes=[],statusMap={};
+const FBV='10.14.1';
+const creditos=()=>perfil?(perfil.ilimitado?'∞':(perfil.creditos||0)):null;
+const contaApi=()=>!!(fbUser&&perfil&&(perfil.ilimitado||(perfil.creditos||0)>0));
+function scriptJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+function iniciaFirebase(){if(!window.PERCURSO_FB)return Promise.resolve(false);if(fbPronto)return fbPronto;
+ fbPronto=(async()=>{try{const b=`https://www.gstatic.com/firebasejs/${FBV}/`;await scriptJs(b+'firebase-app-compat.js');
+  await Promise.all(['auth','firestore','functions'].map(n=>scriptJs(b+`firebase-${n}-compat.js`)));
+  firebase.initializeApp(window.PERCURSO_FB);firebase.auth().onAuthStateChanged(conta);return true}catch(e){fbPronto=null;return false}})();return fbPronto}
+function redesenha(){const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&view!=='home')return;if(view==='home')renderHome();else if(view==='cfg')renderCfg();else if(view==='edit')renderEdit()}
+function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u;perfil=null;statusMap={};
+ if(view==='login'&&u){show('home');}
+ redesenha();if(!u)return;
+ const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
+ ouvintes.push(base.onSnapshot(d=>{perfil=d.data()||null;if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
+ ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),()=>{}));
+ ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),()=>{}));
+ ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit()},()=>{}))}
+function acharPorId(id){for(const pp of db.percursos){const i=pp.paradas.findIndex(s=>s.id===id);if(i>=0)return{pp,i,s:pp.paradas[i]}}return null}
+async function locRemota(doc){const d=doc.data();const x=acharPorId(d.paradaId);doc.ref.update({aplicado:true}).catch(()=>{});
+ if(!x||x.s.entregue)return;const s=x.s;s.lat=d.lat;s.lon=d.lon;s.loc=Date.now();
+ const nm=await nomeDoPonto(d.lat,d.lon);if(nm.end)s.end=nm.end;save();
+ say(`${d.nome||'O cliente'} mandou a localização. Pino atualizado.`,false);toast(`📍 <b>${esc(d.nome||s.rua)}</b> mandou a localização`);
+ if(nav&&cur===x.pp.id&&nav.idx===x.i){drawStops(x.pp,false,false);glStops();rotear(false);return}
+ if(nav&&cur===x.pp.id){glStops();return}
+ if(view==='edit'&&cur===x.pp.id)renderEdit(true);else if(view==='home')renderHome()}
+function msgRemota(doc){const d=doc.data();doc.ref.update({aplicado:true}).catch(()=>{});const x=acharPorId(d.paradaId);
+ if(x){x.s.ultimaMsg=d.texto;save()}say(`${d.nome||'Cliente'} respondeu: ${d.texto}`,false);toast(`💬 <b>${esc(d.nome||'Cliente')}:</b> ${esc(d.texto)}`);if(view==='edit')renderEdit()}
+const ST={enviando:'enviando…',sent:'✓ enviada',delivered:'✓✓ entregue',read:'✓✓ lida',failed:'falhou'};
+function statusTxt(s){const st=statusMap[s.id];if(!st)return s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:'';
+ return ` <span class="wst${st.status==='failed'?' f':''}">· ${ST[st.status]||st.status}${st.status==='failed'&&st.erro?' ('+esc(st.erro)+')':''}</span>${s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:''}`}
+async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do local','Antes de avisar, coloque o nome do local nos Ajustes: ele aparece na mensagem.','Abrir Ajustes');show('cfg');return}
+ const c=creditos(),n=idxs.length;
+ if(perguntar&&!(await ask(`Avisar ${n} ${n===1?'cliente':'clientes'}?`,`O WhatsApp oficial envia a mensagem pedindo a localização. Usa ${n} ${n===1?'crédito':'créditos'}${c==='∞'?'':' (você tem '+c+')'}.`,'Enviar')))return;
+ const itens=idxs.map(i=>{const s=p.paradas[i];return{id:s.id,pid:p.id,tel:s.tel,nome:s.cliente||'',rua:s.rua}});
+ toast('Enviando…');
+ try{const r=await firebase.app().functions('southamerica-east1').httpsCallable('enviarAviso')({loja:cfg.loja,itens});
+  const res=(r.data&&r.data.resultados)||[];let ok=0;const erros=[];
+  res.forEach(x=>{const a=acharPorId(x.id);if(x.ok){ok++;if(a){a.s.avisado=Date.now();a.s.viaApi=true}}else erros.push(x.erro)});save();
+  toast(ok?`✓ ${ok} ${ok===1?'cliente avisado':'clientes avisados'}${r.data.creditos!=null?' · '+r.data.creditos+' créditos':''}`:'Nenhuma mensagem enviada');
+  if(erros.length)setTimeout(()=>ask('Algumas não foram enviadas',[...new Set(erros)].join(' · '),'Ok'),900);
+  if(view==='edit')renderEdit()}
+ catch(e){const m=String(e&&e.message||e);
+  if(/créditos/i.test(m)){if(await ask('Sem créditos','Recarregue para usar o WhatsApp oficial. Quer avisar pelo seu WhatsApp agora?','Usar meu WhatsApp'))avisarTodos(p,null,true)}
+  else ask('Não deu para enviar',m,'Ok')}}
+function renderLogin(){title('<b>Entrar</b>');
+ $('#sheet').innerHTML=`<div class="lg"><h2><b>Per</b>curso</h2><p class="mu">Entre para avisar seus clientes pelo WhatsApp oficial e receber a localização deles direto no mapa.</p>
+ <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="email" inputmode="email">
+ <label for="lpw">Senha</label><input id="lpw" type="password" autocomplete="current-password">
+ <p id="lerr" class="sm" style="color:var(--bad);min-height:20px;margin:8px 0"></p>
+ <button class="pri big" id="lin">Entrar</button><button class="ghost big" id="lnew" style="margin-top:8px">Criar conta</button>
+ <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="lk" id="lfor">Esqueci a senha</button><button class="lk" id="lvolta" style="color:var(--mu)">Agora não</button></div></div>`;
+ const err=t=>$('#lerr').textContent=t;
+ const MSG={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'Conta não encontrada.','auth/email-already-in-use':'Esse e-mail já tem conta. Toque em Entrar.','auth/weak-password':'Use uma senha com pelo menos 6 caracteres.','auth/invalid-email':'E-mail inválido.','auth/network-request-failed':'Sem internet.','auth/too-many-requests':'Muitas tentativas. Espere um pouco.'};
+ const run=async f=>{err('');const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em){err('Digite o e-mail.');return}
+  if(!(await iniciaFirebase())){err('Sem conexão com o servidor.');return}
+  try{await f(em,pw)}catch(e){err(MSG[e.code]||e.message)}};
+ $('#lin').onclick=()=>run((em,pw)=>firebase.auth().signInWithEmailAndPassword(em,pw));
+ $('#lnew').onclick=()=>run((em,pw)=>firebase.auth().createUserWithEmailAndPassword(em,pw));
+ $('#lfor').onclick=()=>run(async em=>{await firebase.auth().sendPasswordResetEmail(em);err('');toast('Enviamos um link de nova senha para o seu e-mail')});
+ $('#lvolta').onclick=()=>show('home')}
+iniciaFirebase();
 
 /* ---------- avisar todos os clientes em sequência ---------- */
 let fila=null;
 const pendAviso=(p,todos)=>p.paradas.map((s,i)=>i).filter(i=>{const s=p.paradas[i];return !s.entregue&&normTel(s.tel)&&(todos||!s.avisado)});
 function iniciarComAviso(p){const idx=pendAviso(p,false);if(!idx.length)return iniciar();
+ if(contaApi())return avisarApi(p,idx,true).then(()=>{cur=p.id;iniciar()});
  avisarTodos(p,()=>{cur=p.id;iniciar()},false)}
 function avisarTodos(p,depois,todos){const idx=pendAviso(p,todos);if(!idx.length){toast('Nenhum cliente com WhatsApp nesta lista');return}
+ if(contaApi()&&!depois){avisarApi(p,idx,true);return}
  fila={pid:p.id,idx,pos:0,depois,aguardando:false};telaFila()}
 function filaP(){return db.percursos.find(x=>x.id===fila.pid)}
 function telaFila(){const p=filaP(),n=fila.idx.length,k=fila.pos;
@@ -836,8 +911,12 @@ function renderDetail(){const p=P();if(!p)return show('home');title(`<b>${esc(p.
 /* ---------- configurações ---------- */
 function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  $('#sheet').innerHTML=`
+ ${window.PERCURSO_FB?(fbUser?`<div class="card"><label style="margin-top:0">Sua conta</label><div class="mu sm">${esc(fbUser.email||'')}</div>
+ <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><b class="cond" style="font-size:40px;color:${creditos()>0?'#5fd38d':'var(--bad)'}">${creditos()==null?'…':creditos()}</b><span class="mu">créditos · 1 crédito = 1 cliente avisado</span></div>
+ <button class="pri" id="recarga" style="width:100%;margin-top:10px">Recarregar créditos</button><button class="ghost" id="sair" style="width:100%;margin-top:8px">Sair da conta</button></div>`
+ :`<div class="card"><label style="margin-top:0">Conta</label><div class="mu sm">Entre para avisar os clientes pelo WhatsApp oficial, sem abrir o WhatsApp, e receber a localização deles direto no mapa.</div><button class="pri" id="entrar" style="width:100%;margin-top:10px">Entrar ou criar conta</button></div>`):''}
  <div class="card"><label for="loja" style="margin-top:0">Nome do local (vai na mensagem ao cliente)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}">
- <label for="msg">Mensagem do WhatsApp</label><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
+ <label for="msg">Mensagem pelo seu WhatsApp</label><div class="mu sm" style="margin-bottom:6px">Usada quando você avisa pelo seu próprio WhatsApp. No WhatsApp oficial (com créditos) vai o texto aprovado pela Meta.</div><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
 ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de localização do cliente</label><div class="mu sm">O app lê as notificações do WhatsApp. Quando um cliente do percurso manda a localização, ele avisa e abre a conversa com um toque. Nada é enviado, só lido.</div>
  <div id="nst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="nativ" style="width:100%;margin-top:10px"></button></div>
  <div class="card"><label style="margin-top:0">Robô automático</label><div class="mu sm">Com o aviso ligado, o robô abre a conversa sozinho, toca na localização e manda pro Percurso, sem você tocar em nada. Usa a Acessibilidade do Android. Só funciona com a tela desbloqueada e não envia mensagens.</div>
@@ -863,7 +942,10 @@ ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de loca
  if($('#rcopy'))$('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rlog').value);toast('Relatório copiado')}catch(e){$('#rlog').select();document.execCommand('copy');toast('Relatório copiado')}};
  window.__cfgUpd=()=>{nupd();rupd()};
  const prev=()=>$('#msgprev').textContent='Exemplo: '+mensagem({rua:'Rua das Flores, 120',cliente:'João'});prev();
- $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev()};
+ $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev();clearTimeout(window.__lt);window.__lt=setTimeout(()=>{try{if(fbUser)firebase.firestore().doc('usuarios/'+fbUser.uid).update({loja:cfg.loja})}catch(x){}},1200)};
+ if($('#entrar'))$('#entrar').onclick=()=>show('login');
+ if($('#sair'))$('#sair').onclick=async()=>{if(await ask('Sair da conta?','Seus percursos continuam neste celular.','Sair')){await firebase.auth().signOut();show('home')}};
+ if($('#recarga'))$('#recarga').onclick=()=>ask('Recarga de créditos','A recarga pelo app chega na próxima versão, pela Play Store. Por enquanto, fale com o suporte para recarregar.','Entendi');
  $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
  if($('#voz'))$('#voz').onchange=e=>{cfg.voz=e.target.value;save()};
  if($('#ttsset'))$('#ttsset').onclick=()=>{try{AN.openTtsSettings()}catch(e){}};
