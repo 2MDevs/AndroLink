@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
-        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        versionName (System.getenv('VERSAO') ?: '1.0.0')
     }
     signingConfigs {
         fixo { storeFile file('percurso.keystore'); storePassword 'android'; keyAlias 'percurso'; keyPassword 'android' }

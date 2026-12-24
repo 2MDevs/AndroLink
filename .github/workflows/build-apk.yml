@@ -17,6 +17,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Versão (cada casa vai de 0 a 9; no 10 sobe a casa da esquerda)
+        run: |
+          N=${{ github.run_number }}
+          echo "VERSAO=$((1 + N / 100)).$(((N / 10) % 10)).$((N % 10))" >> $GITHUB_ENV
       - name: Configuração do Firebase
         env:
           FB: ${{ vars.FIREBASE_WEB_CONFIG }}
@@ -34,8 +38,8 @@ jobs:
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Motool v1.0.${{ github.run_number }}
+          tag_name: v${{ env.VERSAO }}
+          name: Motool v${{ env.VERSAO }}
           body: Baixe o Motool.apk abaixo e instale no celular.
           files: Motool.apk
           make_latest: true
