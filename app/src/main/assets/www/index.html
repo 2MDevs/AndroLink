@@ -47,6 +47,10 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tchips button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13.5px}
 .th{display:flex;justify-content:space-between;align-items:flex-end;margin:16px 0 6px;gap:10px}.th .n{font-weight:800;font-size:15px}.th .m{font-size:12px;color:var(--mu)}.th .r{font-size:12px;color:var(--mu);text-align:right;white-space:nowrap}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.tres div{background:var(--pn2);border-radius:12px;padding:10px;text-align:center}.tres b{display:block;font-size:20px}.tres span{font-size:11.5px;color:var(--mu)}
+#upd{position:fixed;inset:0;background:#000c;z-index:95;display:none;align-items:flex-end;justify-content:center;padding:16px}#upd.on{display:flex}
+#upd .uc{width:100%;max-width:480px;background:var(--pn);border:1px solid var(--ln);border-radius:24px;padding:22px 20px 18px;text-align:center;animation:gpop .4s}
+#upd .ui{width:72px;height:72px;border-radius:22px;background:var(--ac);display:grid;place-items:center;margin:0 auto}#upd .ui svg{width:38px;height:38px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#upd h3{font-size:24px;margin:16px 0 4px}#upd .uv{display:flex;justify-content:center;gap:10px;margin:16px 0 4px;font-weight:700;flex-wrap:wrap}#upd .uv span{background:var(--bg);border-radius:99px;padding:6px 12px;color:var(--mu)}#upd .uv .n{background:#3a3000;color:var(--ac)}
 </style>
 </head>
 <body data-v="home">
@@ -320,6 +324,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .stp b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#111;margin:0 auto 6px;font:700 17px "Barlow Condensed",sans-serif}
 </style>
 <main id="sheet"></main>
+<div id="upd" role="alertdialog" aria-modal="true"><div class="uc"><div class="ui"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></div><h3>Atualização disponível</h3><p class="mu" style="margin:0">Uma versão nova do Motool saiu. Atualize para continuar usando o app.</p><div class="uv"><span id="uvA"></span><span style="background:none">→</span><span class="n" id="uvN"></span></div><button class="pri big" id="uok" style="width:100%;margin-top:14px">Atualizar agora</button><p class="mu sm" style="margin:10px 0 0">Abre o site appmotool.web.app para baixar. Seus percursos continuam salvos.</p></div></div>
 <div id="gift" role="dialog" aria-modal="true"><canvas id="gcv"></canvas><div class="gin"><div class="gbox">🎁</div><h1>Parabéns!</h1><p class="gsub">Você ganhou créditos do Motool</p><div class="gnum" id="gnum"></div><div class="gmot" id="gmot"></div><div class="gsal" id="gsal"></div><button class="pri big gbt" id="gok">Oba, valeu! 🛵</button></div></div>
 
 <div id="navbot">
@@ -831,6 +836,17 @@ function pinEsqueci(){if($('#pinsh'))return;const em=fbUser.email||'';const d=do
   catch(e){$('#pperr').textContent=/wrong|invalid/.test(e.code||'')?'Senha incorreta.':e.code==='auth/too-many-requests'?'Muitas tentativas. Espere um pouco.':'Não foi possível confirmar agora.';$('#ppok').disabled=false}};
  $('#ppmail').onclick=async()=>{try{firebase.auth().languageCode='pt-BR';await firebase.auth().sendPasswordResetEmail(em);toast('Enviamos o e-mail de troca de senha');fecha()}catch(e){$('#pperr').textContent='Não foi possível enviar agora.'}}}
 
+/* ---------- atualização obrigatória: confere a versão mais nova no site ---------- */
+const versaoApp=()=>{try{return AN&&AN.versao?String(AN.versao()||''):''}catch(e){return''}};
+const vnum=v=>String(v||'').replace(/^v/,'').split('.').map(n=>parseInt(n,10)||0);
+const maisNova=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+async function checaVersao(){const atual=versaoApp();if(!atual||!/^\d+\.\d+\.\d+$/.test(atual))return;
+ try{const r=await fetch('https://appmotool.web.app/api/versao',{cache:'no-store'});const j=await r.json();
+  if(j&&j.versao&&maisNova(j.versao,atual)){$('#uvA').textContent='Sua: v'+atual;$('#uvN').textContent='Nova: v'+j.versao;$('#upd').classList.add('on');
+   $('#uok').onclick=()=>abrirUrl(j.url||'https://appmotool.web.app')}}catch(e){}}
+setTimeout(checaVersao,1500);setInterval(checaVersao,30*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
+
 /* ---------- cadastro, verificação de e-mail e antifraude ---------- */
 let cadastrando=false,pedindoBV=false,verifTimer=null,reenvioAte=0;
 const soDigC=v=>String(v||'').replace(/\D/g,'');
@@ -1195,7 +1211,7 @@ if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm'
 // percurso em rota que ficou aberto: oferece retomar
 syncClientes();
 show('home');
-window.__onBack=()=>{if(view==='pin'){if($('#pinsh')){$('#pinsh').remove();return true}show('home');return true}if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if($('#upd').classList.contains('on'))return true;if(view==='pin'){if($('#pinsh')){$('#pinsh').remove();return true}show('home');return true}if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

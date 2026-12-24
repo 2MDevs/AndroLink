@@ -581,3 +581,20 @@ exports.motoolMcp = onRequest({ secrets: [WA_TOKEN] }, async (req, res) => {
   if (!r) { res.sendStatus(202); return; }
   res.json(r);
 });
+
+// ---------- Versão mais nova do APK (o app confere e pede para atualizar) ----------
+let versaoCache = { v: '', em: 0 };
+exports.versaoApp = onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Cache-Control', 'public, max-age=120');
+  if (req.method === 'OPTIONS') { res.set('Access-Control-Allow-Methods', 'GET'); res.status(204).send(''); return; }
+  if (Date.now() - versaoCache.em > 5 * 60000 || !versaoCache.v) {
+    try {
+      const r = await fetch('https://api.github.com/repos/2MDevs/AndroLink/releases/latest', { headers: { 'User-Agent': 'motool', Accept: 'application/vnd.github+json' } });
+      const j = await r.json();
+      const v = String(j.tag_name || '').replace(/^v/, '');
+      if (/^\d+\.\d+\.\d+$/.test(v)) versaoCache = { v, em: Date.now() };
+    } catch (e) { /* mantém o cache */ }
+  }
+  res.json({ versao: versaoCache.v, url: 'https://appmotool.web.app' });
+});

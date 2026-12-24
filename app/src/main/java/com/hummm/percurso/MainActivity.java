@@ -259,6 +259,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     class Ponte {
         @JavascriptInterface public boolean disponivel() { return ttsOk; }
+        // Versão instalada do app (para o aviso de atualização)
+        @JavascriptInterface public String versao() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
         // Código do aparelho (ANDROID_ID): usado só para evitar contas repetidas no mesmo celular
         @JavascriptInterface public String aparelho() {
             try { String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID); return id == null ? "" : id; }
