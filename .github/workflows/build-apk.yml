@@ -26,16 +26,16 @@ jobs:
       - name: Compilar
         run: gradle assembleRelease --no-daemon --stacktrace
       - name: Renomear
-        run: cp app/build/outputs/apk/release/app-release.apk Percurso.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Motool.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Percurso-apk
-          path: Percurso.apk
+          name: Motool-apk
+          path: Motool.apk
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Percurso v1.0.${{ github.run_number }}
-          body: Baixe o Percurso.apk abaixo e instale no celular.
-          files: Percurso.apk
+          name: Motool v1.0.${{ github.run_number }}
+          body: Baixe o Motool.apk abaixo e instale no celular.
+          files: Motool.apk
           make_latest: true

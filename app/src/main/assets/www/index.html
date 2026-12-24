@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121417">
-<title>Percurso</title>
+<title>Motool</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -220,6 +220,8 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .bar i{display:block;height:100%;background:var(--ac)}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .wab{background:#1f8f4e;color:#fff;font-weight:600}
+.cmask{display:flex;align-items:center;justify-content:space-between;background:var(--pn2,#23272e);border:1px solid #2e333b;border-radius:14px;padding:13px 14px;font-size:16px}
+.tg{display:inline-block;margin-top:5px;font-size:12px;border-radius:10px;padding:2px 9px;font-weight:600}.tg.ok{background:#5fd38d22;color:#5fd38d}.tg.wait{background:#ffcc0022;color:#ffcc00}.tg.if{background:#ffb02022;color:#ffb020}.tg.no{background:#9aa1ab22;color:#9aa1ab}
 .cred{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1b1e23e6;border:1px solid var(--ln);border-radius:99px;padding:0 12px;min-height:38px;font-size:14px;font-weight:600}
 .cred b{color:#5fd38d}.cred.zero b{color:var(--bad)}
 .wst{font-size:12px;font-weight:600;color:#5fd38d}.wst.f{color:var(--bad)}
@@ -293,20 +295,19 @@ label{display:block;font-weight:600;margin:14px 0 6px}
   <div class="nnext"><i id="nnum">1</i><div><b id="nname">—</b><small id="nend"></small></div></div>
   <div class="row">
     <button class="ghost" id="nskip" style="min-height:58px">Pular</button>
-    <button class="wab" id="nwa" aria-label="Mensagem no WhatsApp"></button>
+    <button class="wab" id="nwa" aria-label="Cliente" style="display:none"></button>
     <button class="pri" id="ndone"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Entregue</button>
   </div>
 </div>
 
-<div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Cliente</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
- <label for="cnome">Nome do cliente (opcional)</label><input id="cnome" autocomplete="off" placeholder="Ex.: João">
- <label for="ctel">WhatsApp do cliente</label><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
- <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div>
- <button class="wab" id="cW" style="width:100%;margin-top:8px"></button></div></div>
+<div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Entrega</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
+ <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza">
+ <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
+ <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div></div></div>
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
-<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Recarregar créditos</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente avisado pelo WhatsApp oficial. Pagamento por Pix ou cartão.</p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
+<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Recarregar créditos</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
 <div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -330,7 +331,7 @@ function syncClientes(){try{const A=window.AndroidTTS;if(!A||!A.clientes)return;
 const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
 const dia=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
 const hoje=t=>new Date(t).toDateString()===new Date().toDateString();
-const I={
+const I={pin:'<svg class="i" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',user:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
  cam:'<svg class="i" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>',
  srch:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
  up:'<svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
@@ -344,7 +345,7 @@ const I={
  wa:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.3 4.2 4.6 4.8l1.1-1.1 1.6.8-.5 1.5c-3.6.2-7-3.2-6.9-6.9l1.5-.5.8 1.6z" stroke-width="1.4"/></svg>',
  tel:'<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'
 };
-function ask(t,m,yes='Confirmar'){return new Promise(r=>{$('#dlgT').textContent=t;$('#dlgM').textContent=m;$('#dlgY').textContent=yes;$('#dlg').classList.add('on');
+function ask(t,m,yes='Confirmar',no){return new Promise(r=>{$('#dlgT').textContent=t;$('#dlgM').textContent=m;$('#dlgY').textContent=yes;if(!$('#dlgN')._t)$('#dlgN')._t=$('#dlgN').textContent;$('#dlgN').textContent=no||$('#dlgN')._t;$('#dlg').classList.add('on');
  const done=v=>{$('#dlg').classList.remove('on');$('#dlgY').onclick=$('#dlgN').onclick=null;r(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false)})}
 function hint(t){const h=$('#hint');h.textContent=t||'';h.style.display=t?'block':'none'}
 
@@ -417,7 +418,7 @@ function novoPercurso(){const n=db.percursos.filter(p=>hoje(p.criado)).length+1;
  const p={id:uid(),nome:'Percurso '+n,notas:5,criado:Date.now(),status:'aberto',paradas:[]};db.percursos.unshift(p);save();return p}
 let telPend='';
 function addStop(rua,lat,lon,end){const p=P();const st={id:uid(),rua,end:end||'',lat,lon,entregue:false};if(telPend){st.tel=telPend;telPend=''}p.paradas.push(st);save();expandido=false;renderEdit(true);
- toast(`✓ <b>${esc(rua)}</b> adicionada`)}
+ toast(`✓ <b>${esc(rua)}</b> adicionada`);cliente(p,p.paradas.length-1,true)}
 function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(to,0,s);save()}
 
 /* ---------- navegação entre telas ---------- */
@@ -459,9 +460,9 @@ function renderHome(){title('<b>Per</b>curso');
   const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,min=p.fim&&p.inicio?Math.max(1,Math.round((p.fim-p.inicio)/60000)):0;
   return head+`<button class="hc" data-id="${p.id}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${hora(p.inicio)}–${hora(p.fim)}</div></div><div class="r"><b>${min} min</b>${d}/${n}${d===n?' ✓':''}</div></button>`}).join('');
  const vazio=!ativos.length&&!hj.length;
- $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><b>Per</b>curso</div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
+ $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><img src="logo.png" alt="Motool" style="height:30px;display:block"></div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
  <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
- ${window.PERCURSO_FB?(fbUser?`<button class="cred${creditos()>0?'':' zero'}" id="hcred">${I.wa}<b>${creditos()==null?'…':creditos()}</b> créditos de mensagem</button>`:`<button class="cred" id="hcred">${I.wa}Entrar para avisar clientes automaticamente</button>`):''}
+ ${window.PERCURSO_FB?(fbUser?`<button class="cred${creditos()>0?'':' zero'}" id="hcred">${I.pin}<b>${creditos()==null?'…':creditos()}</b> créditos de localização</button>`:`<button class="cred" id="hcred">${I.pin}Entrar para localizar clientes</button>`):''}
  <div class="kp"><div class="k big"><b>${ent}</b><span>entregas hoje</span></div><div class="k"><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span>notas</span></div><div class="k"><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>
  <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
  ${ativos.map(liveCard).join('')}
@@ -487,21 +488,26 @@ function drawStops(p,editable,fit){if(!map)return;stopsLayer.clearLayers();const
   else m.bindPopup(`<b>${i+1}. ${esc(s.rua)}</b>${s.hora?'<br>Entregue às '+hora(s.hora):''}`)});
  if(fit){if(pts.length>1)map.fitBounds(pts,{paddingTopLeft:[40,150],paddingBottomRight:[40,260],maxZoom:16});else if(pts.length)map.setView(pts[0],16);else if(myPos)map.setView(myPos,15)}}
 function popEl(p,i){const d=document.createElement('div');d.className='pop';const s=p.paradas[i];
- d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="wab cli" style="width:100%;margin-bottom:6px">${I.wa}${s.tel?'Cliente: '+esc(fmtTel(s.tel)):'Adicionar WhatsApp do cliente'}</button><button class="del">Remover rua</button>`;
+ d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="cli" style="width:100%;margin-bottom:6px">${I.user}${s.cliente?esc(s.cliente):'Nome e telefone do cliente'}</button><button class="del">Remover rua</button>`;
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('cli')){map.closePopup();cliente(p,i);return}
   if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){p.paradas.splice(i,1);save();toast('Rua removida')}
   map.closePopup();renderEdit()});return d}
 function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2300)}
+function tagCli(s){if(s.entregue)return '';
+ if(s.ifood)return '<span class="tg if">iFood · vai pelo endereço</span>';
+ if(s.loc)return '<span class="tg ok">✓ Localizado</span>';
+ if(s.avisado){const st=statusMap[s.id];return st&&st.status==='failed'?'<span class="tg no">Não chegou ao cliente</span>':'<span class="tg wait">● Aguardando o cliente</span>'}
+ return s.tel?'<span class="tg no">Não localizado ainda</span>':'<span class="tg no">Sem telefone · só endereço</span>'}
 function renderEdit(fit){const p=P();if(!p)return show('home');
  const n=p.paradas.length,done=p.paradas.filter(s=>s.entregue).length;
  $('#ettl').textContent=p.nome;$('#ecnt').textContent=n+(n===1?' rua':' ruas');$('#ecnt').classList.toggle('dim',!n);
- const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.end)}</small>${s.tel?`<span class="tel">${esc((s.cliente?s.cliente+' · ':'')+fmtTel(s.tel))}${s.loc?' · 📍 localização do cliente':s.avisado?' · mensagem enviada':''}${statusTxt(s)}</span>`:''}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente e WhatsApp" style="color:#5fd38d">${I.wa}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
- const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.rua)}${s.tel?'<span class="w"></span>':''}</button>`).join('');
+ const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.cliente||s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.cliente?s.rua:s.end)}</small>${tagCli(s)}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente">${I.user}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
+ const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.cliente||s.rua)}</button>`).join('');
  $('#ebot').innerHTML=`<button class="grip" id="grip" aria-label="${expandido?'Recolher lista':'Abrir lista de ruas'}" aria-expanded="${expandido}"><span></span></button>
  <div class="erow"><div class="enotas"><button id="nm" aria-label="Menos notas">−</button><b>${p.notas}</b><button id="np" aria-label="Mais notas">+</button></div><div class="lab">notas<br>saindo da loja</div><div class="ecount"><b>${n}</b><span class="lab">${n===1?'rua adicionada':'ruas adicionadas'}</span></div></div>
  ${p.status==='andamento'?`<div class="bar"><i style="width:${n?done/n*100:0}%"></i></div><div class="lab" style="margin-top:4px">${done} de ${n} entregues</div>`:''}
- ${expandido?`<div class="elist">${lista}${pendAviso(p,true).length?`<button class="wab" id="avis" style="width:100%;margin-top:8px">${I.wa}Avisar clientes pelo WhatsApp (${pendAviso(p,true).length})</button>`:''}<div class="row2">${p.status==='andamento'?'<button class="ghost" id="close">Encerrar percurso</button>':''}<button class="ghost" id="rm" style="color:var(--bad)">Apagar percurso</button></div></div>`
+ ${expandido?`<div class="elist">${lista}${pendAviso(p,true).length?`<button class="pri" id="avis" style="width:100%;margin-top:8px">${I.pin}Localizar clientes (${pendAviso(p,false).length||pendAviso(p,true).length})</button>`:''}<div class="row2">${p.status==='andamento'?'<button class="ghost" id="close">Encerrar percurso</button>':''}<button class="ghost" id="rm" style="color:var(--bad)">Apagar percurso</button></div></div>`
   :(n?`<div class="echips">${chips}</div>`:`<p class="lab" style="margin:10px 0">Busque a rua no topo ou tire foto da nota. Cada rua vira um pino numerado no mapa.</p>`)}
  <button class="pri big" id="start"${p.paradas.some(s=>!s.entregue)?'':' disabled'}>${I.play}${p.status==='andamento'?'Continuar percurso':'Iniciar percurso'}</button>`;
  $('#grip').onclick=()=>{expandido=!expandido;renderEdit()};
@@ -588,37 +594,42 @@ $('#cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
  try{await loadTess();const img=await prep(f);
   const {data}=await Tesseract.recognize(img,'por',{logger:m=>{if(m.status==='recognizing text')box.innerHTML=`<p class="mu">Lendo a nota… ${Math.round(m.progress*100)}%</p>`}});
   const {ruas,bairro}=extrair(data.text||'');const tels=acharTel(data.text||'');telPend=tels[0]||'';
-  box.innerHTML=`<div class="mu sm" style="margin-top:10px">${ruas.length?'Toque na rua identificada:':'Não achei uma rua na foto. Confira o texto lido:'}</div><div class="chips">${ruas.map((r,i)=>`<button data-i="${i}">${esc(r)}</button>`).join('')}</div>${tels.length?`<div class="mu sm">WhatsApp do cliente encontrado: <b style="color:#1f8f4e">${esc(fmtTel(tels[0]))}</b> (vai junto com a rua)</div>`:''}
+  box.innerHTML=`<div class="mu sm" style="margin-top:10px">${ruas.length?'Toque na rua identificada:':'Não achei uma rua na foto. Confira o texto lido:'}</div><div class="chips">${ruas.map((r,i)=>`<button data-i="${i}">${esc(r)}</button>`).join('')}</div>${tels.length?`<div class="mu sm">Telefone do cliente encontrado: <b style="color:#1f8f4e">${esc(fmtTel(tels[0]))}</b> (vai junto com a rua)</div>`:''}
   <details${ruas.length?'':' open'}><summary class="mu sm">Texto lido</summary><textarea id="ocrt" rows="4" style="margin-top:6px">${esc(data.text)}</textarea><div class="mu sm">Selecione/copie um trecho e cole na busca.</div></details>`;
   box.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{const r=ruas[+b.dataset.i];$('#addr').value=r;box.innerHTML='';buscar(bairro?r+', '+bairro:r)});
   if(ruas.length===1){$('#addr').value=ruas[0]}}
  catch(err){box.innerHTML='<p class="mu">Não consegui ler a foto agora (precisa de internet na primeira vez). Digite a rua.</p>'}};
 
-/* ---------- cliente e WhatsApp ---------- */
+/* ---------- cliente ---------- */
 const soDig=t=>String(t||'').replace(/\D/g,'');
 function normTel(t){let d=soDig(t);if(d.startsWith('0'))d=d.replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return d.length>=12&&d.length<=13?d:''}
 function fmtTel(d){d=soDig(d);if(d.startsWith('55')&&d.length>=12)d=d.slice(2);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d}
-function acharTel(txt){const out=[];(txt.match(/(?:\+?55[\s.-]?)?\(?\b\d{2}\)?[\s.-]?9?\s?\d{4}[\s.-]?\d{4}\b/g)||[]).forEach(m=>{if(/cep/i.test(txt.slice(Math.max(0,txt.indexOf(m)-6),txt.indexOf(m))))return;const n=normTel(m);if(n&&!out.includes(n))out.push(n)});return out}
+function acharTel(txt){const out=[];(txt.match(/(?:\+?55[\s.-]?)?\(?\b\d{2}\)?[\s.-]?9?\s?\d{4}[\s.-]?\d{4}\b/g)||[]).forEach(m=>{if(/cep/i.test(txt.slice(Math.max(0,txt.indexOf(m)-6),txt.indexOf(m))))return;if(/^0?800/.test(soDig(m)))return;const n=normTel(m);if(n&&!out.includes(n))out.push(n)});return out}
 const saudacao=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
-const MSG_PADRAO='{saudacao}! Aqui é o entregador {loja}. Estou a caminho com o seu pedido. Pode me mandar sua localização aqui pelo WhatsApp? Assim chego mais rápido. 📍';
+const MSG_PADRAO='{saudacao}! Aqui é o entregador {loja}. Estou a caminho com o seu pedido. Pode me mandar sua localização por aqui? Assim chego mais rápido. 📍';
 function mensagem(s){const loja=cfg.loja?('da '+cfg.loja):'do seu pedido';
  return (cfg.msg||MSG_PADRAO).replace(/\{saudacao\}/gi,saudacao()).replace(/\{loja\}/gi,loja).replace(/\{cliente\}/gi,s.cliente||'').replace(/\{rua\}/gi,s.rua||'').replace(/\s+([!.,?])/g,'$1').replace(/\s{2,}/g,' ').trim()}
 function abrirUrl(u){try{if(AN&&AN.abrir){AN.abrir(u);return}}catch(e){}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
-function enviarWa(s){const n=normTel(s.tel);if(!n)return false;abrirUrl(`https://wa.me/${n}?text=${encodeURIComponent(mensagem(s))}`);s.pediu=Date.now();save();return true}
-function cliente(p,i){const s=p.paradas[i];if(!s)return;
- $('#cT').textContent=`${i+1}. ${s.rua}`;$('#cR').textContent=s.loc?'📍 Endereço atualizado pela localização do cliente':'Salve o número para pedir a localização pelo WhatsApp.';
- $('#cnome').value=s.cliente||'';$('#ctel').value=s.tel?fmtTel(s.tel):'';
- const upd=()=>{$('#cW').innerHTML=I.wa+(normTel($('#ctel').value)?'Pedir localização no WhatsApp':'Digite o número para enviar');$('#cW').disabled=!normTel($('#ctel').value)};upd();$('#ctel').oninput=upd;
- const salvar=()=>{const t=normTel($('#ctel').value);s.tel=t||'';s.cliente=$('#cnome').value.trim();save();return t};
+function enviarWa(s){return false}
+const ehIfood=t=>/^0?800/.test(soDig(t||''));
+const mascara=t=>{const d=soDig(t);return '•••• '+d.slice(-4)};
+function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
+ $('#cT').textContent=nova?`Entrega ${i+1}`:`${i+1}. ${s.cliente||s.rua}`;$('#cR').textContent=s.rua;
+ $('#cnome').value=s.cliente||'';$('#ctel').value='';
+ const tem=!!(s.tel||s.ifood);$('#cmask').style.display=tem?'flex':'none';$('#ctel').style.display=tem?'none':'block';
+ $('#cmt').textContent=s.ifood?'0800 · pedido iFood':(s.tel?mascara(s.tel):'');
+ $('#ctroca').onclick=()=>{$('#cmask').style.display='none';$('#ctel').style.display='block';$('#ctel').focus()};
+ const salvar=()=>{s.cliente=$('#cnome').value.trim();const raw=$('#ctel').value.trim();
+  if($('#ctel').style.display!=='none'&&raw){if(ehIfood(raw)){s.tel='';s.ifood=true}else{const t=normTel(raw);if(!t)return false;s.tel=t;s.ifood=false;s.avisado=null;s.loc=null}}
+  save();return true};
  const fecha=()=>{$('#cdlg').classList.remove('on');if(view==='edit')renderEdit()};
  $('#cN').onclick=fecha;
- $('#cS').onclick=()=>{const raw=$('#ctel').value.trim();const t=salvar();if(raw&&!t){toast('Número inválido: use DDD + número');return}fecha();if(t)toast('WhatsApp do cliente salvo')};
- $('#cW').onclick=()=>{if(!salvar())return;fecha();if(contaApi())avisarApi(p,[i],false);else enviarWa(s)};
- $('#cdlg').classList.add('on');setTimeout(()=>{if(!s.tel)$('#ctel').focus()},150)}
-$('#nwa').innerHTML=I.wa;
-$('#nwa').onclick=()=>{const p=P();if(!nav||!p)return;const s=p.paradas[nav.idx];if(!s)return;if(!s.tel)return cliente(p,nav.idx);if(contaApi())avisarApi(p,[nav.idx],false);else enviarWa(s)};
+ $('#cS').onclick=()=>{if(!salvar()){toast('Telefone inválido: use DDD + número');return}fecha()};
+ $('#cdlg').classList.add('on');setTimeout(()=>{if(nova||!s.cliente)$('#cnome').focus()},150)}
+$('#nwa').style.display='none';
 
-/* ---------- conta, créditos e WhatsApp oficial (servidor) ---------- */
+
+/* ---------- conta e créditos ---------- */
 let fbUser=null,perfil=null,fbPronto=null,ouvintes=[],statusMap={};
 const FBV='10.14.1';
 const creditos=()=>perfil?(perfil.ilimitado?'∞':(perfil.creditos||0)):null;
@@ -651,20 +662,20 @@ function msgRemota(doc){const d=doc.data();doc.ref.update({aplicado:true}).catch
 const ST={enviando:'enviando…',sent:'✓ enviada',delivered:'✓✓ entregue',read:'✓✓ lida',failed:'falhou'};
 function statusTxt(s){const st=statusMap[s.id];if(!st)return s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:'';
  return ` <span class="wst${st.status==='failed'?' f':''}">· ${ST[st.status]||st.status}${st.status==='failed'&&st.erro?' ('+esc(st.erro)+')':''}</span>${s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:''}`}
-async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do local','Antes de avisar, coloque o nome do local nos Ajustes: ele aparece na mensagem.','Abrir Ajustes');show('cfg');return}
+async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do local','Antes de localizar, coloque o nome do local nos Ajustes.','Abrir Ajustes');show('cfg');return}
  const c=creditos(),n=idxs.length;
- if(perguntar&&!(await ask(`Avisar ${n} ${n===1?'cliente':'clientes'}?`,`O WhatsApp oficial envia a mensagem pedindo a localização. Usa ${n} ${n===1?'crédito':'créditos'}${c==='∞'?'':' (você tem '+c+')'}.`,'Enviar')))return;
+ if(perguntar&&!(await ask(`Localizar ${n} ${n===1?'cliente':'clientes'}?`,`O Motool pede a localização e o pino se ajusta sozinho quando o cliente responder. Usa ${n} ${n===1?'crédito':'créditos'}${c==='∞'?'':' (você tem '+c+')'}.`,'Localizar')))return;
  const itens=idxs.map(i=>{const s=p.paradas[i];return{id:s.id,pid:p.id,tel:s.tel,nome:s.cliente||'',rua:s.rua}});
- toast('Enviando…');
+ toast('Localizando…');
  try{const r=await firebase.app().functions('southamerica-east1').httpsCallable('enviarAviso')({loja:cfg.loja,itens});
   const res=(r.data&&r.data.resultados)||[];let ok=0;const erros=[];
   res.forEach(x=>{const a=acharPorId(x.id);if(x.ok){ok++;if(a){a.s.avisado=Date.now();a.s.viaApi=true}}else erros.push(x.erro)});save();
-  toast(ok?`✓ ${ok} ${ok===1?'cliente avisado':'clientes avisados'}${r.data.creditos!=null?' · '+r.data.creditos+' créditos':''}`:'Nenhuma mensagem enviada');
-  if(erros.length)setTimeout(()=>ask('Algumas não foram enviadas',[...new Set(erros)].join(' · '),'Ok'),900);
+  toast(ok?`✓ Localizando ${ok} ${ok===1?'cliente':'clientes'}${r.data.creditos!=null?' · '+r.data.creditos+' créditos':''}`:'Nenhum cliente localizado');
+  if(erros.length)setTimeout(()=>ask('Alguns clientes não foram localizados',[...new Set(erros)].join(' · '),'Ok'),900);
   if(view==='edit')renderEdit()}
  catch(e){const m=String(e&&e.message||e);
-  if(/créditos/i.test(m)){if(await ask('Sem créditos','Recarregue para avisar pelo WhatsApp oficial.','Recarregar'))telaRecarga()}
-  else ask('Não deu para enviar',m,'Ok')}}
+  if(/créditos/i.test(m)){if(await ask('Sem créditos','Recarregue para localizar clientes.','Recarregar'))telaRecarga()}
+  else ask('Não deu para localizar',m,'Ok')}}
 const PACOTES=[[5,50],[10,100],[20,200],[50,500]];
 let credAntes=null;
 function telaRecarga(){if(!fbUser){show('login');return}
@@ -677,7 +688,7 @@ function telaRecarga(){if(!fbUser){show('login');return}
  $('#rN').onclick=()=>$('#rdlg').classList.remove('on');
  $('#rdlg').classList.add('on')}
 function renderLogin(){title('<b>Entrar</b>');
- $('#sheet').innerHTML=`<div class="lg"><h2><b>Per</b>curso</h2><p class="mu">Entre para avisar seus clientes pelo WhatsApp oficial e receber a localização deles direto no mapa.</p>
+ $('#sheet').innerHTML=`<div class="lg"><h2><img src="logo.png" alt="Motool" style="height:40px"></h2><p class="mu">Entre para localizar seus clientes e receber a localização deles direto no mapa.</p>
  <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="email" inputmode="email">
  <label for="lpw">Senha</label><input id="lpw" type="password" autocomplete="current-password">
  <p id="lerr" class="sm" style="color:var(--bad);min-height:20px;margin:8px 0"></p>
@@ -696,22 +707,26 @@ iniciaFirebase();
 
 /* ---------- avisar todos os clientes em sequência ---------- */
 let fila=null;
-const pendAviso=(p,todos)=>p.paradas.map((s,i)=>i).filter(i=>{const s=p.paradas[i];return !s.entregue&&normTel(s.tel)&&(todos||!s.avisado)});
-function iniciarComAviso(p){const idx=pendAviso(p,false);if(!idx.length)return iniciar();
- if(contaApi())return avisarApi(p,idx,true).then(()=>{cur=p.id;iniciar()});
- avisarTodos(p,()=>{cur=p.id;iniciar()},false)}
-function avisarTodos(p,depois,todos){const idx=pendAviso(p,todos);if(!idx.length){toast('Nenhum cliente com WhatsApp nesta lista');return}
- if(contaApi()&&!depois){avisarApi(p,idx,true);return}
- fila={pid:p.id,idx,pos:0,depois,aguardando:false};telaFila()}
+const pendAviso=(p,todos)=>p.paradas.map((s,i)=>i).filter(i=>{const s=p.paradas[i];return !s.entregue&&!s.ifood&&normTel(s.tel)&&(todos||!s.avisado)});
+async function precisaConta(){if(!window.PERCURSO_FB)return false;
+ if(!fbUser){if(await ask('Entre para localizar','Com a conta, o Motool pede a localização dos clientes e ajusta os pinos sozinho.','Entrar'))show('login');return false}
+ if(!contaApi()){if(await ask('Sem créditos','Recarregue para localizar clientes.','Recarregar'))telaRecarga();return false}return true}
+async function iniciarComAviso(p){const idx=pendAviso(p,false);if(!idx.length||!window.PERCURSO_FB)return iniciar();
+ const semTel=p.paradas.filter(s=>!s.entregue&&!normTel(s.tel)).length,c=creditos();
+ const quer=await ask(`Localizar ${idx.length} ${idx.length===1?'cliente':'clientes'}?`,`O Motool pede a localização e o pino se ajusta sozinho quando o cliente responder.${semTel?` ${semTel} sem telefone ou iFood vão pelo endereço.`:''}${fbUser&&c!=null&&c!=='∞'?` Usa ${idx.length} de ${c} créditos.`:''}`,'Localizar e iniciar','Iniciar sem localizar');
+ if(quer&&(await precisaConta()))await avisarApi(p,idx,false);
+ cur=p.id;iniciar()}
+async function avisarTodos(p,depois,todos){let idx=pendAviso(p,false);if(!idx.length)idx=pendAviso(p,todos);if(!idx.length){toast('Nenhum cliente com telefone para localizar');return}
+ if(await precisaConta())avisarApi(p,idx,true)}
 function filaP(){return db.percursos.find(x=>x.id===fila.pid)}
 function telaFila(){const p=filaP(),n=fila.idx.length,k=fila.pos;
  if(k>=n){return fimFila(true)}
  const s=p.paradas[fila.idx[k]];
  $('#fT').textContent=k===0?`Avisar ${n} ${n===1?'cliente':'clientes'}`:`Próximo cliente (${k+1} de ${n})`;
- $('#fM').textContent=k===0?'O WhatsApp abre um por vez com a mensagem pronta. Aperte enviar e volte pro app pra abrir o próximo.':'Enviou a anterior? Abra o próximo.';
+ $('#fM').textContent=k===0?'Um cliente por vez.':'Enviou a anterior? Abra o próximo.';
  $('#fL').innerHTML=`<button disabled style="opacity:1"><span class="num">${fila.idx[k]+1}</span><span>${esc(s.cliente||fmtTel(s.tel))}<small>${esc(s.rua)}</small></span></button>`;
  $('#fD').innerHTML=fila.idx.map((i,j)=>`<span class="${j<k?'ok':j===k?'at':''}">${j<k?'✓':i+1}</span>`).join('');
- $('#fY').innerHTML=I.wa+(k===0?'Abrir WhatsApp do 1º':'Abrir WhatsApp do próximo');
+ $('#fY').innerHTML='Próximo';
  $('#fN').textContent=fila.depois?(k===0?'Iniciar sem avisar':'Parar e iniciar percurso'):'Parar';
  $('#fY').onclick=()=>{s.avisado=Date.now();save();fila.pos++;fila.aguardando=true;$('#fdlg').classList.remove('on');enviarWa(s)};
  $('#fN').onclick=()=>fimFila(false);
@@ -722,7 +737,7 @@ function voltouProApp(){if(view==='cfg'&&window.__cfgUpd)window.__cfgUpd();if(fi
 window.__voltou=voltouProApp;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')voltouProApp()});
 
-/* ---------- localização vinda do WhatsApp (Abrir com > Percurso) ---------- */
+/* ---------- localização recebida ---------- */
 function parseGeo(raw){let t=String(raw||'');try{t=decodeURIComponent(t.replace(/\+/g,' '))}catch(e){}
  const m=t.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);const lab=(t.match(/\(([^)]+)\)/)||[])[1]||'';
  if(m)return{lat:+m[1],lon:+m[2],label:lab.trim()};
@@ -733,11 +748,11 @@ async function nomeDoPonto(lat,lon){try{const r=await fetch(`https://photon.komo
 function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||db.percursos.find(p=>p.status==='aberto')}
 let aguardaLoc=null;
 function acharParada(o){const pp=db.percursos.find(x=>x.id===o.pid);if(!pp)return null;let i=pp.paradas.findIndex(s=>s.id===o.id);if(i<0)i=o.idx;const s=pp.paradas[i];return s&&!s.entregue?{pp,i,s}:null}
-window.__esperaLoc=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};toast(`Toque na localização de <b>${esc(o.nome||o.rua)}</b> e escolha Percurso`)}catch(e){}};
-window.__locRobo=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};say(`${o.nome||'O cliente'} mandou a localização. Buscando no WhatsApp.`,false)}catch(e){}};
+window.__esperaLoc=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};toast(`Toque na localização de <b>${esc(o.nome||o.rua)}</b> e escolha Motool`)}catch(e){}};
+window.__locRobo=json=>{try{const o=JSON.parse(json);aguardaLoc={...o,t:Date.now()};say(`${o.nome||'O cliente'} mandou a localização. Atualizando o mapa.`,false)}catch(e){}};
 window.__locCliente=async json=>{let o;try{o=JSON.parse(json)}catch(e){return}const x=acharParada(o);if(!x)return;
  say(`${o.nome||'O cliente'} mandou a localização.`,false);
- if(await ask(`📍 ${o.nome||'Cliente'} mandou a localização`,`${x.i+1}. ${x.s.rua}. Abra a conversa, toque na localização e escolha Percurso: o pino dessa entrega se atualiza sozinho.`,'Abrir conversa')){aguardaLoc={...o,t:Date.now()};try{AN.abrirChat(json)}catch(e){}}};
+ if(await ask(`📍 ${o.nome||'Cliente'} mandou a localização`,`${x.i+1}. ${x.s.rua}. Abra a conversa, toque na localização e escolha Motool: o pino dessa entrega se atualiza sozinho.`,'Abrir conversa')){aguardaLoc={...o,t:Date.now()};try{AN.abrirChat(json)}catch(e){}}};
 async function atualizaParada(pp,i,g){const s=pp.paradas[i];const nm=await nomeDoPonto(g.lat,g.lon);s.lat=g.lat;s.lon=g.lon;s.loc=Date.now();if(nm.end)s.end=nm.end;save();cur=pp.id;
  toast(`📍 <b>${esc(s.rua)}</b> atualizada com a localização do cliente`);
  if(nav&&nav.idx===i){say('Endereço atualizado com a localização do cliente.',true);drawStops(pp,false,false);glStops();rotear(false);return}
@@ -925,17 +940,11 @@ function renderDetail(){const p=P();if(!p)return show('home');title(`<b>${esc(p.
 function renderCfg(){title('<b>Ajustes</b>');loadVoices();
  $('#sheet').innerHTML=`
  ${window.PERCURSO_FB?(fbUser?`<div class="card"><label style="margin-top:0">Sua conta</label><div class="mu sm">${esc(fbUser.email||'')}</div>
- <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><b class="cond" style="font-size:40px;color:${creditos()>0?'#5fd38d':'var(--bad)'}">${creditos()==null?'…':creditos()}</b><span class="mu">créditos · 1 crédito = 1 cliente avisado</span></div>
+ <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><b class="cond" style="font-size:40px;color:${creditos()>0?'#5fd38d':'var(--bad)'}">${creditos()==null?'…':creditos()}</b><span class="mu">créditos · 1 crédito = 1 cliente localizado</span></div>
  <button class="pri" id="recarga" style="width:100%;margin-top:10px">Recarregar créditos</button><button class="ghost" id="sair" style="width:100%;margin-top:8px">Sair da conta</button></div>`
- :`<div class="card"><label style="margin-top:0">Conta</label><div class="mu sm">Entre para avisar os clientes pelo WhatsApp oficial, sem abrir o WhatsApp, e receber a localização deles direto no mapa.</div><button class="pri" id="entrar" style="width:100%;margin-top:10px">Entrar ou criar conta</button></div>`):''}
- <div class="card"><label for="loja" style="margin-top:0">Nome do local (vai na mensagem ao cliente)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}">
- <label for="msg">Mensagem pelo seu WhatsApp</label><div class="mu sm" style="margin-bottom:6px">Usada quando você avisa pelo seu próprio WhatsApp. No WhatsApp oficial (com créditos) vai o texto aprovado pela Meta.</div><textarea id="msg" rows="4">${esc(cfg.msg||MSG_PADRAO)}</textarea><div class="mu sm" style="margin-top:6px">{saudacao} vira bom dia, boa tarde ou boa noite pelo horário. {loja} vira "da" + o nome do local. Também dá pra usar {cliente} e {rua}.</div><div class="mu sm" id="msgprev" style="margin-top:8px;color:#cfd3d8"></div></div>
-${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de localização do cliente</label><div class="mu sm">O app lê as notificações do WhatsApp. Quando um cliente do percurso manda a localização, ele avisa e abre a conversa com um toque. Nada é enviado, só lido.</div>
- <div id="nst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="nativ" style="width:100%;margin-top:10px"></button></div>
- <div class="card"><label style="margin-top:0">Robô automático</label><div class="mu sm">Com o aviso ligado, o robô abre a conversa sozinho, toca na localização e manda pro Percurso, sem você tocar em nada. Usa a Acessibilidade do Android. Só funciona com a tela desbloqueada e não envia mensagens.</div>
- <div id="rst" class="sm" style="margin-top:8px;font-weight:600"></div><button class="wab" id="rativ" style="width:100%;margin-top:10px"></button>
- <div class="mu sm" style="margin-top:8px">Se o Android disser "configuração restrita": abra <a href="#" id="rinfo" style="color:var(--ac)">Informações do app</a>, toque nos 3 pontinhos › "Permitir configurações restritas" e tente de novo.</div>
- <details style="margin-top:10px"><summary class="sm" style="color:var(--ac)">Relatório do robô</summary><textarea id="rlog" rows="6" readonly style="margin-top:6px;font-size:12px"></textarea><button id="rcopy" style="width:100%;margin-top:6px">Copiar relatório</button></details></div>`:''}
+ :`<div class="card"><label style="margin-top:0">Conta</label><div class="mu sm">Entre para localizar seus clientes e receber a localização deles direto no mapa.</div><button class="pri" id="entrar" style="width:100%;margin-top:10px">Entrar ou criar conta</button></div>`):''}
+ <div class="card"><label for="loja" style="margin-top:0">Nome do local (loja ou restaurante)</label><input id="loja" placeholder="Ex.: Hummm Pizzas" value="${esc(cfg.loja||'')}"></div>
+
  <div class="card"><label for="cid" style="margin-top:0">Cidade padrão das buscas</label><input id="cid" placeholder="Ex.: Campinas, SP" value="${esc(cfg.cidade)}"><div class="mu sm" style="margin-top:6px">Ajuda a achar a rua certa quando você digita só o nome.</div></div>
  ${AN?`<div class="card"><label style="margin-top:0">Voz do locutor</label><div class="mu sm">Usa o mecanismo de voz do Android. Para a voz mais natural, escolha "Google" e instale "Português (Brasil)" em alta qualidade.</div><button id="ttsset" style="margin-top:10px;width:100%">Abrir ajustes de voz do Android</button>
  <label for="rate">Velocidade da fala: <span id="rv">${cfg.rate.toFixed(2)}</span></label><input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="${cfg.rate}" style="padding:0">
@@ -948,18 +957,18 @@ ${AN&&AN.notifAtivo?`<div class="card"><label style="margin-top:0">Aviso de loca
  <button class="ghost big" id="wipe" style="color:var(--bad)">Apagar todos os dados</button>`;
  $('#cid').oninput=e=>{cfg.cidade=e.target.value.trim();save()};
  const nupd=()=>{if(!$('#nst'))return;let on=false;try{on=AN.notifAtivo()}catch(e){}$('#nst').textContent=on?'✓ Ativado':'Desativado';$('#nst').style.color=on?'#5fd38d':'var(--mu)';$('#nativ').textContent=on?'Abrir ajuste de notificações':'Ativar: liberar acesso às notificações'};
- const rupd=()=>{if(!$('#rst'))return;let on=false;try{on=AN.roboAtivo()}catch(e){}$('#rst').textContent=on?'✓ Ativado':'Desativado';$('#rst').style.color=on?'#5fd38d':'var(--mu)';$('#rativ').textContent=on?'Abrir ajuste de acessibilidade':'Ativar: Acessibilidade › Percurso';try{$('#rlog').value=AN.roboLog()||'Sem registros ainda.'}catch(e){}};
+ const rupd=()=>{if(!$('#rst'))return;let on=false;try{on=AN.roboAtivo()}catch(e){}$('#rst').textContent=on?'✓ Ativado':'Desativado';$('#rst').style.color=on?'#5fd38d':'var(--mu)';$('#rativ').textContent=on?'Abrir ajuste de acessibilidade':'Ativar: Acessibilidade › Motool';try{$('#rlog').value=AN.roboLog()||'Sem registros ainda.'}catch(e){}};
  nupd();rupd();if($('#nativ'))$('#nativ').onclick=()=>{try{AN.abrirNotifConfig()}catch(e){}};
  if($('#rativ'))$('#rativ').onclick=()=>{try{AN.abrirAcessibilidade()}catch(e){}};
  if($('#rinfo'))$('#rinfo').onclick=e=>{e.preventDefault();try{AN.abrirInfoApp()}catch(x){}};
  if($('#rcopy'))$('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rlog').value);toast('Relatório copiado')}catch(e){$('#rlog').select();document.execCommand('copy');toast('Relatório copiado')}};
  window.__cfgUpd=()=>{nupd();rupd()};
- const prev=()=>$('#msgprev').textContent='Exemplo: '+mensagem({rua:'Rua das Flores, 120',cliente:'João'});prev();
+ const prev=()=>{};
  $('#loja').oninput=e=>{cfg.loja=e.target.value.trim();save();prev();clearTimeout(window.__lt);window.__lt=setTimeout(()=>{try{if(fbUser)firebase.firestore().doc('usuarios/'+fbUser.uid).update({loja:cfg.loja})}catch(x){}},1200)};
  if($('#entrar'))$('#entrar').onclick=()=>show('login');
  if($('#sair'))$('#sair').onclick=async()=>{if(await ask('Sair da conta?','Seus percursos continuam neste celular.','Sair')){await firebase.auth().signOut();show('home')}};
  if($('#recarga'))$('#recarga').onclick=telaRecarga;
- $('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
+ if($('#msg'))$('#msg').oninput=e=>{cfg.msg=e.target.value.trim()===MSG_PADRAO?'':e.target.value;save();prev()};
  if($('#voz'))$('#voz').onchange=e=>{cfg.voz=e.target.value;save()};
  if($('#ttsset'))$('#ttsset').onclick=()=>{try{AN.openTtsSettings()}catch(e){}};
  $('#rate').oninput=e=>{cfg.rate=+e.target.value;$('#rv').textContent=cfg.rate.toFixed(2);save()};

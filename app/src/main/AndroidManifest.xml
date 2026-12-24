@@ -12,7 +12,7 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
     </queries>
     <application
-        android:label="Percurso"
+        android:label="Motool"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Tema"
@@ -27,19 +27,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- Aparece no "Abrir com" de localizações (WhatsApp, etc.) -->
-            <intent-filter android:label="Percurso">
+            <intent-filter android:label="Motool">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="geo" />
             </intent-filter>
-            <intent-filter android:label="Percurso">
+            <intent-filter android:label="Motool">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="google.navigation" />
             </intent-filter>
-            <intent-filter android:label="Percurso">
+            <intent-filter android:label="Motool">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -49,22 +49,13 @@
                 <data android:host="www.google.com" android:pathPrefix="/maps" />
                 <data android:host="google.com" android:pathPrefix="/maps" />
             </intent-filter>
-            <!-- Compartilhar localização/endereço com o Percurso -->
-            <intent-filter android:label="Percurso">
+            <!-- Compartilhar localização/endereço com o Motool -->
+            <intent-filter android:label="Motool">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-        <service android:name=".AvisoNotif" android:exported="true" android:label="Percurso: localização do cliente"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
-        </service>
-        <service android:name=".Robo" android:exported="true" android:label="Percurso: robô da localização"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/robo" />
-        </service>
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="com.hummm.percurso.fotos"
             android:exported="false" android:grantUriPermissions="true">
