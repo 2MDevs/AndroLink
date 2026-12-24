@@ -1,1 +1,1 @@
-window.PERCURSO_FB = null; // preenchido no build com a variável FIREBASE_WEB_CONFIG do GitHub
+window.PERCURSO_FB = {"apiKey":"AIzaSyCI_LItY88AGtJPnjiyypBW9ti55AvLcXE","authDomain":"appmotool.firebaseapp.com","projectId":"appmotool","storageBucket":"appmotool.firebasestorage.app","messagingSenderId":"788969451038","appId":"1:788969451038:web:1834ec448d361190d6880f"};
