@@ -259,7 +259,17 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}
 </style>
 <style>
-[data-v=home] #top,[data-v=login] #top,[data-v=cadastro] #top,[data-v=verif] #top{display:none}
+[data-v=home] #top,[data-v=login] #top,[data-v=cadastro] #top,[data-v=verif] #top,[data-v=pin] #top{display:none}
+.pinw{display:flex;flex-direction:column;min-height:calc(100vh - 40px);padding:calc(18px + env(safe-area-inset-top)) 6px calc(14px + env(safe-area-inset-bottom));max-width:400px;margin:0 auto}
+.pinw .lock{width:62px;height:62px;border-radius:20px;background:var(--pn);display:grid;place-items:center;margin:22px auto 0;color:var(--ac)}.pinw .lock svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pinw h3{text-align:center;font-size:22px;margin:14px 0 2px}.pinw .pm{color:var(--mu);text-align:center;font-size:14px;margin:0;min-height:21px}
+.pdots{display:flex;justify-content:center;gap:15px;margin:26px 0 8px}.pdots i{width:18px;height:18px;border-radius:50%;background:#0b0d10;border:2px solid #3a4049;transition:background .15s,border-color .15s}
+.pdots i.g{background:#3ecf8e;border-color:#3ecf8e;box-shadow:0 0 10px #3ecf8e66}.pdots i.r{background:#ff5a5f;border-color:#ff5a5f;box-shadow:0 0 10px #ff5a5f66}
+.pdots.shake{animation:pshake .4s}@keyframes pshake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.perr{color:var(--bad);text-align:center;font-size:13.5px;min-height:20px}
+.pkp{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:auto;padding-top:20px}.pkp button{width:70px;height:70px;border-radius:50%;margin:0 auto;background:var(--pn);border:0;font-size:27px;font-weight:600;display:grid;place-items:center;min-height:0;padding:0}
+.pkp button:active{background:#2a2f36}.pkp .e{visibility:hidden}.pkp .x{background:transparent}.pkp .x svg{width:28px;height:28px;stroke:#cfd3d8;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pinw .plk{background:none;border:0;color:var(--ac);font-weight:700;margin:14px auto 0;min-height:40px}.pinw .plk.mu{color:var(--mu);font-weight:600}
 .ferr{color:var(--bad);font-size:13px;margin:4px 0 0;min-height:0}.ferr.ok{color:#3ecf8e}.ferr.mu{color:var(--mu)}
 .aceite{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;line-height:1.45;color:#cfd3d8}.aceite input{width:22px;min-height:22px;flex:none;margin-top:2px;accent-color:var(--ac)}.aceite a{color:var(--ac)}.aceite span{font-weight:400}
 [data-v=home] #sheet{padding:0 0 28px}
@@ -447,7 +457,7 @@ function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(
 /* ---------- navegação entre telas ---------- */
 function show(v){view=v;document.body.dataset.v=v;window.scrollTo(0,0);
  if(v!=='verif')pararVerif();
- ({login:renderLogin,cadastro:renderCadastro,verif:renderVerif,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
+ ({login:renderLogin,pin:renderPin,cadastro:renderCadastro,verif:renderVerif,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
  if(map)setTimeout(()=>map.invalidateSize(),60)}
 $('#back').onclick=()=>{hint('');pendente=null;if(view==='cfg'&&cur&&P())show(P().status==='finalizado'?'detail':'edit');else{cur=null;show('home')}};
 $('#gear').onclick=()=>show('cfg');
@@ -500,6 +510,7 @@ ${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl">
  $('#novo').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
  if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
  $('#hgear').onclick=()=>show('cfg');
+ const lg=$('#sheet .hero .logo');if(lg&&fbUser&&fbUser.uid===ADMIN_UID){lg.style.cursor='pointer';lg.onclick=()=>{pinModo=null;show('pin')}}
  if($('#hcred'))$('#hcred').onclick=()=>{if(!fbUser)return show('login');if(creditos()===0)return telaRecarga();show('cfg')};
  if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
  if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
@@ -773,6 +784,52 @@ async function encerrarTrabalho(){const t=trabAtual();if(!t)return;
  $('#tB').innerHTML=`<div class="tres"><div><b>${r.perc}</b><span>${r.perc===1?'percurso':'percursos'}</span></div><div><b>${r.ent}</b><span>entregas</span></div><div><b>${r.dur}</b><span>trabalhado</span></div></div><p class="mu sm" style="margin:10px 0 0">Percursos que ainda estão sendo montados ficam guardados neste trabalho.</p>`;
  const ok=await new Promise(res=>{$('#tY').onclick=()=>res(true);$('#tN').onclick=()=>res(false);$('#tdlg').classList.add('on')});$('#tdlg').classList.remove('on');
  if(!ok)return;t.fim=Date.now();db.trabalhoAtual=null;save();toast(`Trabalho encerrado: ${r.perc} percursos, ${r.ent} entregas`);renderHome()}
+
+/* ---------- modo admin: PIN de 6 dígitos guardado só no aparelho (criptografado) ---------- */
+const ADMIN_UID='Dp5uoQEoA0hOgnng4ZOkUyUlOwN2';
+let pinModo=null,pinDig='',pinPrimeiro='';
+const PINK=()=>'mt_pin_'+(fbUser?fbUser.uid:''),PINE=()=>'mt_pin_err_'+(fbUser?fbUser.uid:'');
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pinHash(pin,salt,it){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin+'|'+(fbUser?fbUser.uid:'')),'PBKDF2',false,['deriveBits']);
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},k,256))}
+async function pinSalvar(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),it=150000;localStorage.setItem(PINK(),JSON.stringify({v:1,s:b64(salt),it,h:await pinHash(pin,salt,it)}));localStorage.removeItem(PINE())}
+async function pinConfere(pin){try{const d=JSON.parse(localStorage.getItem(PINK()));const h=await pinHash(pin,unb64(d.s),d.it);let x=0;for(let i=0;i<Math.max(h.length,d.h.length);i++)x|=h.charCodeAt(i)^d.h.charCodeAt(i);return x===0}catch(e){return false}}
+const temPin=()=>{try{return !!localStorage.getItem(PINK())}catch(e){return false}};
+function pinErros(){try{return JSON.parse(localStorage.getItem(PINE()))||{n:0,ate:0}}catch(e){return{n:0,ate:0}}}
+function renderPin(){if(!fbUser||fbUser.uid!==ADMIN_UID){show('home');return}
+ if(!pinModo)pinModo=temPin()?'entrar':'criar';pinDig='';
+ const tit={criar:'Crie seu PIN de admin',confirmar:'Confirme o PIN',entrar:'Digite seu PIN'}[pinModo];
+ const sub={criar:'6 números. Ele fica só neste celular, criptografado.',confirmar:'Digite o mesmo PIN de novo',entrar:'Modo admin'}[pinModo];
+ const X='<svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m16 9-5 5M11 9l5 5"/></svg>';
+ $('#sheet').innerHTML=`<div class="pinw"><img src="logo.png" alt="Motool" style="height:26px;align-self:center">
+ <div class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+ <h3>${tit}</h3><p class="pm">${sub}</p><div class="pdots" id="pdots">${'<i></i>'.repeat(6)}</div><div class="perr" id="perr"></div>
+ <div class="pkp" id="pkp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-d="${n}" aria-label="${n}">${n}</button>`).join('')}<button class="e" aria-hidden="true" tabindex="-1"></button><button data-d="0" aria-label="0">0</button><button class="x" data-x="1" aria-label="Apagar">${X}</button></div>
+ ${pinModo==='entrar'?'<button class="plk" id="pesq">Esqueci meu PIN</button>':'<button class="plk mu" id="pcan">Cancelar</button>'}</div>`;
+ $('#pkp').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>pinTecla(b.dataset.d));$('#pkp').querySelector('[data-x]').onclick=pinApaga;
+ if($('#pcan'))$('#pcan').onclick=()=>{pinModo=null;show('home')};if($('#pesq'))$('#pesq').onclick=pinEsqueci;pinTrava()}
+function pinTrava(){const e=pinErros(),r=Math.ceil((e.ate-Date.now())/1000);const bl=r>0;$('#pkp')&&$('#pkp').querySelectorAll('button').forEach(b=>b.disabled=bl);
+ if(bl){$('#perr').textContent=`Muitas tentativas. Tente em ${r}s.`;clearTimeout(pinTrava._t);pinTrava._t=setTimeout(()=>{if(view==='pin'){if(Date.now()>=pinErros().ate)$('#perr').textContent='';pinTrava()}},1000)}}
+function pinPinta(){const ds=$('#pdots').children;for(let i=0;i<6;i++)if(!ds[i].classList.contains('r'))ds[i].className=i<pinDig.length?'g':''}
+function pinApaga(){if(!pinDig.length)return;const i=pinDig.length-1;pinDig=pinDig.slice(0,-1);const d=$('#pdots').children[i];d.className='r';setTimeout(()=>{if(d.classList.contains('r'))d.className=i<pinDig.length?'g':''},380)}
+async function pinTecla(n){if(pinDig.length>=6)return;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}$('#perr').textContent='';pinDig+=n;pinPinta();if(pinDig.length<6)return;
+ const pin=pinDig;await new Promise(r=>setTimeout(r,160));
+ if(pinModo==='criar'){pinPrimeiro=pin;pinModo='confirmar';renderPin();return}
+ if(pinModo==='confirmar'){if(pin!==pinPrimeiro){pinModo='criar';pinPrimeiro='';renderPin();pinErro('Os PINs não batem. Crie de novo.');return}await pinSalvar(pin);pinPrimeiro='';toast('✓ PIN criado');return entrarAdmin()}
+ if(await pinConfere(pin)){localStorage.removeItem(PINE());return entrarAdmin()}
+ const e=pinErros();e.n++;if(e.n>=5){e.ate=Date.now()+60000;e.n=0}localStorage.setItem(PINE(),JSON.stringify(e));pinErro(e.ate>Date.now()?'':`PIN incorreto. ${5-e.n} ${5-e.n===1?'tentativa':'tentativas'} antes de travar.`);pinTrava()}
+function pinErro(t){const ds=$('#pdots');[...ds.children].forEach(d=>d.className='r');ds.classList.remove('shake');void ds.offsetWidth;ds.classList.add('shake');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
+ if(t)$('#perr').textContent=t;setTimeout(()=>{pinDig='';[...ds.children].forEach(d=>d.className='')},450)}
+function entrarAdmin(){try{sessionStorage.setItem('mt_adm',String(Date.now()))}catch(e){}location.href='admin.html'}
+function pinEsqueci(){if($('#pinsh'))return;const em=fbUser.email||'';const d=document.createElement('div');d.id='pinsh';d.className='dlg on';
+ d.innerHTML=`<div class="card"><h3 style="font-size:22px">Criar um PIN novo</h3><p class="mu sm" style="margin:6px 0 0">Confirme que é você com a senha da conta <b style="color:var(--ink)">${esc(em)}</b>.</p>
+ <input id="ppw" type="password" autocomplete="current-password" placeholder="Senha da conta" style="margin-top:12px"><p class="perr" id="pperr" style="text-align:left;margin-top:6px"></p>
+ <button class="pri big" id="ppok" style="width:100%">Confirmar e criar PIN novo</button><button class="ghost big" id="ppmail" style="width:100%;margin-top:8px">Esqueci a senha também · enviar e-mail</button><button class="lk" id="ppx" style="width:100%;margin-top:6px">Cancelar</button></div>`;
+ document.body.appendChild(d);const fecha=()=>d.remove();$('#ppx').onclick=fecha;d.onclick=e=>{if(e.target===d)fecha()};setTimeout(()=>$('#ppw').focus(),60);
+ $('#ppok').onclick=async()=>{const pw=$('#ppw').value;if(!pw){$('#pperr').textContent='Digite a senha.';return}$('#ppok').disabled=true;
+  try{await firebase.auth().currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(em,pw));localStorage.removeItem(PINK());localStorage.removeItem(PINE());fecha();pinModo='criar';renderPin();toast('Crie o PIN novo')}
+  catch(e){$('#pperr').textContent=/wrong|invalid/.test(e.code||'')?'Senha incorreta.':e.code==='auth/too-many-requests'?'Muitas tentativas. Espere um pouco.':'Não foi possível confirmar agora.';$('#ppok').disabled=false}};
+ $('#ppmail').onclick=async()=>{try{firebase.auth().languageCode='pt-BR';await firebase.auth().sendPasswordResetEmail(em);toast('Enviamos o e-mail de troca de senha');fecha()}catch(e){$('#pperr').textContent='Não foi possível enviar agora.'}}}
 
 /* ---------- cadastro, verificação de e-mail e antifraude ---------- */
 let cadastrando=false,pedindoBV=false,verifTimer=null,reenvioAte=0;
@@ -1138,7 +1195,7 @@ if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm'
 // percurso em rota que ficou aberto: oferece retomar
 syncClientes();
 show('home');
-window.__onBack=()=>{if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if(view==='pin'){if($('#pinsh')){$('#pinsh').remove();return true}show('home');return true}if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

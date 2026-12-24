@@ -18,6 +18,7 @@ h2{font-size:24px;margin:4px 0 14px}
 .c{background:var(--pn);border-radius:18px;padding:14px}.c .l{color:var(--mu);font-size:12.5px}.c .v{font-size:23px;font-weight:800;margin:2px 0}.c .n{color:var(--mu);font-size:12px}
 .eq{background:var(--pn);border-radius:18px;padding:12px 15px;margin-top:10px;font-size:14px}.eq .r{display:flex;justify-content:space-between;padding:6px 0;color:#cfd3d8;border-bottom:1px solid #262a31}.eq .r:last-child{border:0;color:var(--ac);font-weight:800}
 .bar{height:9px;background:var(--ln);border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
+.modo{display:flex;align-items:center;justify-content:space-between;background:var(--ac);color:#111;border-radius:15px;padding:9px 10px 9px 14px;font-weight:900;font-size:13.5px;margin-bottom:10px}.modo button{background:#111;color:var(--ac);border:0;border-radius:99px;padding:7px 12px;font-size:12.5px;font-weight:800}
 .up{color:var(--ok)}.mu{color:var(--mu)}.sm{font-size:12.5px}
 .srch{width:100%;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;outline:none}
 .srch:focus{border-color:var(--ac)}
@@ -64,6 +65,9 @@ h2{font-size:24px;margin:4px 0 14px}
 <script>
 firebase.initializeApp({"apiKey":"AIzaSyCI_LItY88AGtJPnjiyypBW9ti55AvLcXE","authDomain":"appmotool.firebaseapp.com","projectId":"appmotool","storageBucket":"appmotool.firebasestorage.app","messagingSenderId":"788969451038","appId":"1:788969451038:web:1834ec448d361190d6880f"});
 const $=s=>document.querySelector(s),app=$('#app');
+const NO_APP=location.host==='appassets.androidplatform.net',LOGO=NO_APP?'logo.png':'/logo.png';
+if(NO_APP){let ok=0;try{ok=Number(sessionStorage.getItem('mt_adm'))||0}catch(e){}if(Date.now()-ok>5*60000)location.replace('index.html')}
+window.__onBack=()=>{if($('#sheet').classList.contains('on')){fechaSheet();return true}if(NO_APP){location.href='index.html';return true}return false};
 const fn=n=>firebase.app().functions('southamerica-east1').httpsCallable(n);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -71,13 +75,13 @@ const num=v=>Number(v||0).toLocaleString('pt-BR');
 const fone=d=>{d=String(d||'');return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d};
 const dataBR=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
-const topo=t=>`<div class="top"><img src="/logo.png" alt="Motool"><button class="pill" id="sair">Admin · Sair</button></div><h2>${t}</h2>`;
-function ligaSair(){const b=$('#sair');if(b)b.onclick=async()=>{await firebase.auth().signOut()}}
+const topo=t=>(NO_APP?`<div class="modo"><span>MODO ADMIN</span><button id="sair">← Voltar ao entregador</button></div>`:`<div class="top"><img src="/logo.png" alt="Motool"><button class="pill" id="sair">Admin · Sair</button></div>`)+`<h2>${t}</h2>`;
+function ligaSair(){const b=$('#sair');if(b)b.onclick=async()=>{if(NO_APP){try{sessionStorage.removeItem('mt_adm')}catch(e){}location.href='index.html';return}await firebase.auth().signOut()}}
 let view='dash',usuarios=[],filtro='todos',busca='',integ=null;
 
 /* ---------- login ---------- */
-function telaLogin(msg){$('#nav').hidden=true;
- app.innerHTML=`<div class="lg"><img src="/logo.png" alt="Motool" style="height:40px"><h2 style="margin-top:18px">Painel admin</h2>
+function telaLogin(msg){if(NO_APP){location.replace('index.html');return}$('#nav').hidden=true;
+ app.innerHTML=`<div class="lg"><img src="${LOGO}" alt="Motool" style="height:40px"><h2 style="margin-top:18px">Painel admin</h2>
  <label for="em">E-mail</label><input class="in" id="em" type="email" autocomplete="email" style="margin-top:0">
  <label for="pw">Senha</label><input class="in" id="pw" type="password" autocomplete="current-password" style="margin-top:0">
  <p class="err" id="er">${esc(msg||'')}</p><button class="bt" id="ent">Entrar</button>
@@ -91,7 +95,7 @@ firebase.auth().onAuthStateChanged(async u=>{
  if(!u){telaLogin();return}
  app.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
  try{await fn('adminResumo')({}).then(r=>{cacheResumo=r.data});$('#nav').hidden=false;ir(view)}
- catch(e){const m=e.code==='functions/permission-denied'?'Esta conta não é admin.':e.code==='functions/unauthenticated'?'Faça login de novo.':'Não foi possível abrir o painel: '+(e.message||'');await firebase.auth().signOut();telaLogin(m)}});
+ catch(e){const m=e.code==='functions/permission-denied'?'Esta conta não é admin.':e.code==='functions/unauthenticated'?'Faça login de novo.':'Não foi possível abrir o painel: '+(e.message||'');if(NO_APP){toast(m);setTimeout(()=>location.replace('index.html'),1800);return}await firebase.auth().signOut();telaLogin(m)}});
 
 let cacheResumo=null;
 function ir(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg})[v]()}

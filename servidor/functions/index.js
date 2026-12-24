@@ -345,14 +345,13 @@ exports.infinitepayRetorno = onRequest(async (req, res) => {
 });
 
 // ======================= PAINEL ADMIN =======================
-const ADMIN_EMAILS = defineString('ADMIN_EMAILS', { default: 'marcosmonteiro.devs@gmail.com' });
+const ADMIN_UIDS = defineString('ADMIN_UIDS', { default: 'Dp5uoQEoA0hOgnng4ZOkUyUlOwN2' });
 const WABA_ID = defineString('WABA_ID', { default: '2397282491105199' });
 const { AggregateField } = require('firebase-admin/firestore');
 
 function ehAdmin(auth) {
-  if (!auth || auth.token.email_verified !== true) return false;
-  const lista = ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-  return lista.includes(String(auth.token.email || '').toLowerCase());
+  if (!auth) return false;
+  return ADMIN_UIDS.value().split(',').map((u) => u.trim()).filter(Boolean).includes(auth.uid);
 }
 function exigeAdmin(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');

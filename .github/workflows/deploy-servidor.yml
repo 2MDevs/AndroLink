@@ -58,7 +58,7 @@ jobs:
           LIMITE_DIA=150
           CREDITOS_TESTE=0
           INFINITEPAY_HANDLE=losmonteiro
-          ADMIN_EMAILS=marcosmonteiro.devs@gmail.com
+          ADMIN_UIDS=Dp5uoQEoA0hOgnng4ZOkUyUlOwN2
           WABA_ID=2397282491105199
           EOF2
           sed -i 's/^ *//' functions/.env
