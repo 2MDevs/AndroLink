@@ -96,7 +96,7 @@ function corpoLink({ handle, pedido, centavos, creditos, webhook, retorno, clien
   const corpo = {
     handle,
     order_nsu: pedido,
-    items: [{ quantity: 1, price: centavos, description: `Percurso: ${creditos} créditos de mensagem` }],
+    items: [{ quantity: 1, price: centavos, description: `Motool: ${creditos} créditos de localização` }],
     webhook_url: webhook,
     redirect_url: retorno,
   };

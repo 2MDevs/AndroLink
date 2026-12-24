@@ -343,3 +343,242 @@ exports.infinitepayRetorno = onRequest(async (req, res) => {
   const msg = r.ok ? `✓ Recarga confirmada: ${r.creditos} créditos.` : 'Recebemos seu retorno. Se o pagamento foi feito, os créditos entram em instantes.';
   res.set('Content-Type', 'text/html; charset=utf-8').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motool</title><body style="font:18px system-ui;background:#121417;color:#f3f4f6;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h1 style="color:#ffcc00">Motool</h1><p>${msg}</p><p style="color:#9aa1ab">Pode voltar para o app.</p></div>`);
 });
+
+// ======================= PAINEL ADMIN =======================
+const ADMIN_EMAILS = defineString('ADMIN_EMAILS', { default: 'marcosmonteiro.devs@gmail.com' });
+const WABA_ID = defineString('WABA_ID', { default: '2397282491105199' });
+const { AggregateField } = require('firebase-admin/firestore');
+
+function ehAdmin(auth) {
+  if (!auth || auth.token.email_verified !== true) return false;
+  const lista = ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return lista.includes(String(auth.token.email || '').toLowerCase());
+}
+function exigeAdmin(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  if (!ehAdmin(req.auth)) throw new HttpsError('permission-denied', 'Esta conta não é admin.');
+}
+const CONFIG_PADRAO = { precoMsg: 0.05, taxaPix: 0, taxaCartao: 0 };
+async function configAdmin() {
+  const d = (await db.doc('sistema/config').get()).data() || {};
+  return { ...CONFIG_PADRAO, ...d };
+}
+async function logAdmin(req, acao, dados) {
+  await db.collection('adminLog').add({ por: req.auth ? req.auth.token.email : 'mcp', acao, ...dados, em: FV.serverTimestamp() });
+}
+const inicioMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
+const inicioHoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+
+// Gasto na Meta no mês: tenta ler da Meta; se não der, estima por mensagem enviada
+async function gastoMeta(envios, precoMsg) {
+  try {
+    const ini = Math.floor(inicioMes().getTime() / 1000), fim = Math.floor(Date.now() / 1000);
+    const url = `${GRAPH}/${WABA_ID.value()}?fields=pricing_analytics.start(${ini}).end(${fim}).granularity(MONTHLY).metric_types(["COST"])`;
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${WA_TOKEN.value()}` } });
+    const j = await r.json();
+    const pts = (((j.pricing_analytics || {}).data || [])[0] || {}).data_points || [];
+    if (r.ok && j.pricing_analytics) {
+      const usd = pts.reduce((s, p) => s + Number(p.cost || 0), 0);
+      return { valor: usd, moeda: 'USD', fonte: 'meta' };
+    }
+  } catch (e) { /* cai na estimativa */ }
+  return { valor: envios * precoMsg, moeda: 'BRL', fonte: 'estimativa' };
+}
+
+async function resumo() {
+  const cfg = await configAdmin();
+  const U = db.collection('usuarios');
+  const [nU, nVer, nHoje, somaCred, pagos, enviosMes, enviosHoje] = await Promise.all([
+    U.count().get(), U.where('emailVerificado', '==', true).count().get(),
+    U.where('criado', '>=', TS.fromDate(inicioHoje())).count().get(),
+    U.aggregate({ s: AggregateField.sum('creditos') }).get(),
+    db.collection('recargas').where('status', '==', 'pago').get(),
+    db.collectionGroup('envios').where('em', '>=', TS.fromDate(inicioMes())).count().get(),
+    db.collectionGroup('envios').where('em', '>=', TS.fromDate(inicioHoje())).count().get(),
+  ]);
+  let recebido = 0, taxas = 0;
+  pagos.forEach((d) => {
+    const r = d.data(), v = (r.centavos || 0) / 100;
+    recebido += v;
+    taxas += v * ((/pix/i.test(r.metodo || '') ? cfg.taxaPix : cfg.taxaCartao) / 100);
+  });
+  const mes = enviosMes.data().count;
+  const meta = await gastoMeta(mes, cfg.precoMsg);
+  const creditos = somaCred.data().s || 0;
+  const reserva = creditos * cfg.precoMsg;
+  const gastoBRL = meta.moeda === 'BRL' ? meta.valor : meta.valor * (cfg.dolar || 5.5);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return {
+    usuarios: nU.data().count, verificados: nVer.data().count, novosHoje: nHoje.data().count,
+    creditosAbertos: creditos, recargasPagas: pagos.size, recebido: r2(recebido), taxas: r2(taxas),
+    gastoMeta: r2(gastoBRL), gastoMetaFonte: meta.fonte, mensagensMes: mes, localizacoesHoje: enviosHoje.data().count,
+    limiteDia: 250, reserva: r2(reserva), podeRetirar: r2(recebido - taxas - gastoBRL - reserva), config: cfg,
+  };
+}
+exports.adminResumo = onCall({ secrets: [WA_TOKEN] }, async (req) => { exigeAdmin(req); return resumo(); });
+
+async function listaUsuarios(lim = 300) {
+  const snap = await db.collection('usuarios').orderBy('criado', 'desc').limit(lim).get();
+  const docs = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  const auth = {};
+  for (let i = 0; i < docs.length; i += 100) {
+    const r = await admin.auth().getUsers(docs.slice(i, i + 100).map((d) => ({ uid: d.uid })));
+    r.users.forEach((u) => { auth[u.uid] = u; });
+  }
+  return docs.map((d) => {
+    const a = auth[d.uid] || {};
+    return {
+      uid: d.uid, nome: d.nome || '', email: d.email || a.email || '', celular: d.celular || '', cpfFinal: d.cpfFinal || '',
+      creditos: d.creditos || 0, ilimitado: d.ilimitado === true, bloqueado: d.bloqueado === true || a.disabled === true,
+      emailVerificado: a.emailVerified === true, cadastroOk: d.cadastroOk === true,
+      criado: d.criado && d.criado.toDate ? d.criado.toDate().toISOString() : null, loja: d.loja || '',
+    };
+  });
+}
+exports.adminUsuarios = onCall(async (req) => { exigeAdmin(req); return { usuarios: await listaUsuarios() }; });
+
+exports.adminCreditos = onCall(async (req) => {
+  exigeAdmin(req);
+  const uid = String((req.data && req.data.uid) || '');
+  const qtd = Math.floor(Number(req.data && req.data.qtd));
+  const motivo = String((req.data && req.data.motivo) || '').slice(0, 120);
+  if (!uid || !(qtd >= 1 && qtd <= 10000)) throw new HttpsError('invalid-argument', 'Quantidade inválida (1 a 10.000).');
+  const ref = db.doc(`usuarios/${uid}`);
+  const novo = await db.runTransaction(async (t) => {
+    const d = await t.get(ref);
+    if (!d.exists) throw new HttpsError('not-found', 'Usuário não encontrado.');
+    const saldo = (d.data().creditos || 0) + qtd;
+    t.update(ref, { creditos: FV.increment(qtd) });
+    t.set(ref.collection('presentes').doc(), { creditos: qtd, motivo, saldo, visto: false, em: FV.serverTimestamp() });
+    return saldo;
+  });
+  await logAdmin(req, 'creditos', { uid, qtd, motivo });
+  return { ok: true, saldo: novo };
+});
+
+exports.adminBloquear = onCall(async (req) => {
+  exigeAdmin(req);
+  const uid = String((req.data && req.data.uid) || ''), bloquear = !!(req.data && req.data.bloquear);
+  if (!uid) throw new HttpsError('invalid-argument', 'Usuário inválido.');
+  if (uid === req.auth.uid) throw new HttpsError('failed-precondition', 'Você não pode bloquear a própria conta.');
+  await admin.auth().updateUser(uid, { disabled: bloquear });
+  if (bloquear) await admin.auth().revokeRefreshTokens(uid);
+  await db.doc(`usuarios/${uid}`).set({ bloqueado: bloquear }, { merge: true });
+  await logAdmin(req, bloquear ? 'bloquear' : 'desbloquear', { uid });
+  return { ok: true };
+});
+
+exports.adminSenha = onCall(async (req) => {
+  exigeAdmin(req);
+  const uid = String((req.data && req.data.uid) || '');
+  const u = await admin.auth().getUser(uid);
+  await logAdmin(req, 'senha', { uid });
+  return { email: u.email };
+});
+
+exports.adminConfig = onCall(async (req) => {
+  exigeAdmin(req);
+  const d = req.data || {}, up = {};
+  for (const k of ['precoMsg', 'taxaPix', 'taxaCartao', 'dolar']) if (d[k] != null && isFinite(Number(d[k]))) up[k] = Math.max(0, Number(d[k]));
+  if (d.maps) {
+    const chave = String(d.maps.chave || '').trim();
+    if (chave && !/^AIza[0-9A-Za-z_-]{30,}$/.test(chave)) throw new HttpsError('invalid-argument', 'Chave do Google Maps inválida.');
+    const ref = db.doc('publico/mapa');
+    const atual = (await ref.get()).data() || {};
+    const k = chave || atual.chave || '';
+    if (d.maps.ativo && !k) throw new HttpsError('failed-precondition', 'Coloque a chave do Google Maps antes de ligar.');
+    await ref.set({ google: !!d.maps.ativo && !!k, ...(chave ? { chave } : {}) }, { merge: true });
+    up.maps = { ativo: !!d.maps.ativo && !!k };
+  }
+  await db.doc('sistema/config').set(up, { merge: true });
+  await logAdmin(req, 'config', { campos: Object.keys(up) });
+  return { ok: true };
+});
+
+exports.adminIntegracoes = onCall({ secrets: [WA_TOKEN] }, async (req) => {
+  exigeAdmin(req);
+  const cfg = await configAdmin();
+  const out = { maps: { ativo: !!(cfg.maps && cfg.maps.ativo), temChave: false }, config: cfg };
+  const pm = (await db.doc('publico/mapa').get()).data() || {};
+  out.maps.temChave = !!pm.chave; out.maps.final = pm.chave ? pm.chave.slice(-4) : '';
+  delete out.config.maps;
+  const mcp = (await db.doc('sistema/mcp').get()).data();
+  out.mcp = mcp && mcp.hash ? { ativo: true, final: mcp.final, criado: mcp.criado && mcp.criado.toDate ? mcp.criado.toDate().toISOString() : null } : { ativo: false };
+  out.mcpUrl = urlFuncao('motoolMcp');
+  const tasks = [
+    fetch('https://api.github.com/repos/2MDevs/AndroLink/releases/latest', { headers: { 'User-Agent': 'motool' } }).then((r) => r.json())
+      .then((j) => { out.app = { versao: j.tag_name || '', em: j.published_at || '' }; }).catch(() => { out.app = null; }),
+    fetch(`${GRAPH}/${WABA_ID.value()}/message_templates?name=${encodeURIComponent(WA_TEMPLATE.value())}&fields=name,status`, { headers: { Authorization: `Bearer ${WA_TOKEN.value()}` } })
+      .then((r) => r.json()).then((j) => { out.modelo = ((j.data || [])[0] || {}).status || (j.error ? 'erro' : 'não encontrado'); }).catch(() => { out.modelo = 'erro'; }),
+    fetch(`${GRAPH}/${WA_PHONE_ID.value()}?fields=display_phone_number,quality_rating,whatsapp_business_manager_messaging_limit`, { headers: { Authorization: `Bearer ${WA_TOKEN.value()}` } })
+      .then((r) => r.json()).then((j) => { out.numero = { telefone: j.display_phone_number || '', qualidade: j.quality_rating || '', limite: j.whatsapp_business_manager_messaging_limit || '' }; }).catch(() => { out.numero = null; }),
+    db.collection('recargas').where('status', '==', 'pago').orderBy('pagoEm', 'desc').limit(1).get()
+      .then((q) => { const r = q.docs[0] && q.docs[0].data(); out.ultimaRecarga = r ? { reais: r.reais, em: r.pagoEm && r.pagoEm.toDate ? r.pagoEm.toDate().toISOString() : null } : null; })
+      .catch(() => { out.ultimaRecarga = null; }),
+  ];
+  await Promise.all(tasks);
+  return out;
+});
+
+// ---------- MCP: outra IA lê os dados do Motool (somente leitura) ----------
+const hashToken = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+exports.adminMcp = onCall(async (req) => {
+  exigeAdmin(req);
+  const ref = db.doc('sistema/mcp');
+  if (req.data && req.data.acao === 'revogar') { await ref.delete(); await logAdmin(req, 'mcp-revogar', {}); return { ok: true }; }
+  const token = 'mt_' + crypto.randomBytes(24).toString('hex');
+  await ref.set({ hash: hashToken(token), final: token.slice(-4), criado: FV.serverTimestamp() });
+  await logAdmin(req, 'mcp-gerar', {});
+  return { token, url: urlFuncao('motoolMcp') };
+});
+
+const MCP_FERRAMENTAS = [
+  { name: 'resumo_financeiro', description: 'Resumo do Motool: usuários, créditos em aberto, recargas, gasto na Meta, reserva e quanto pode retirar.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'listar_usuarios', description: 'Lista os usuários (nome, e-mail, celular, créditos, situação). Não inclui CPF.', inputSchema: { type: 'object', properties: { limite: { type: 'number', description: 'Máximo de usuários (padrão 100)' } } } },
+  { name: 'recargas_recentes', description: 'Últimas recargas pagas (valor, créditos, data, método).', inputSchema: { type: 'object', properties: { limite: { type: 'number' } } } },
+  { name: 'localizacoes_por_dia', description: 'Quantidade de pedidos de localização enviados por dia nos últimos N dias.', inputSchema: { type: 'object', properties: { dias: { type: 'number', description: 'Padrão 14' } } } },
+];
+async function mcpChamar(nome, args) {
+  args = args || {};
+  if (nome === 'resumo_financeiro') return resumo();
+  if (nome === 'listar_usuarios') return (await listaUsuarios(Math.min(300, Number(args.limite) || 100))).map(({ uid, ...u }) => u);
+  if (nome === 'recargas_recentes') {
+    const q = await db.collection('recargas').where('status', '==', 'pago').orderBy('pagoEm', 'desc').limit(Math.min(200, Number(args.limite) || 50)).get();
+    return q.docs.map((d) => { const r = d.data(); return { reais: r.reais, creditos: r.creditos, metodo: r.metodo || '', em: r.pagoEm && r.pagoEm.toDate ? r.pagoEm.toDate().toISOString() : null }; });
+  }
+  if (nome === 'localizacoes_por_dia') {
+    const dias = Math.min(60, Number(args.dias) || 14), ini = inicioHoje(); ini.setDate(ini.getDate() - dias + 1);
+    const q = await db.collectionGroup('envios').where('em', '>=', TS.fromDate(ini)).select('em').get();
+    const cont = {};
+    q.forEach((d) => { const e = d.get('em'); if (e && e.toDate) { const k = e.toDate().toISOString().slice(0, 10); cont[k] = (cont[k] || 0) + 1; } });
+    return cont;
+  }
+  throw new Error('Ferramenta desconhecida');
+}
+exports.motoolMcp = onRequest({ secrets: [WA_TOKEN] }, async (req, res) => {
+  if (req.method === 'GET') { res.status(405).send('Use POST (MCP Streamable HTTP).'); return; }
+  if (req.method !== 'POST') { res.sendStatus(405); return; }
+  const tok = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const mcp = (await db.doc('sistema/mcp').get()).data();
+  const ok = mcp && mcp.hash && tok && crypto.timingSafeEqual(Buffer.from(hashToken(tok)), Buffer.from(mcp.hash));
+  if (!ok) { res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Token inválido ou revogado.' }, id: null }); return; }
+  const um = async (m) => {
+    const { id, method, params } = m || {};
+    if (id === undefined || id === null) return null; // notificação
+    try {
+      if (method === 'initialize') return { jsonrpc: '2.0', id, result: { protocolVersion: (params && params.protocolVersion) || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'motool', version: '1.0.0' } } };
+      if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
+      if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: MCP_FERRAMENTAS } };
+      if (method === 'tools/call') {
+        const dados = await mcpChamar(params && params.name, params && params.arguments);
+        return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(dados, null, 2) }] } };
+      }
+      return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Método não suportado' } };
+    } catch (e) { return { jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: String(e.message || e) }] } }; }
+  };
+  const corpo = req.body;
+  if (Array.isArray(corpo)) { const r = (await Promise.all(corpo.map(um))).filter(Boolean); if (!r.length) { res.sendStatus(202); return; } res.json(r); return; }
+  const r = await um(corpo);
+  if (!r) { res.sendStatus(202); return; }
+  res.json(r);
+});

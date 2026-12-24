@@ -28,6 +28,17 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-radius:12px;min-height:48px;padding:10px 12px;font-size:16px;width:100%}
 .mu{color:var(--mu)}.sm{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#gift{position:fixed;inset:0;z-index:90;display:none;background:radial-gradient(circle at 50% 30%,#3a3000 0,#121417 62%);overflow:hidden}
+#gift.on{display:block;animation:gfade .3s}@keyframes gfade{from{opacity:0}}
+#gift canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gift .gin{position:relative;height:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(60px + env(safe-area-inset-top)) 26px calc(26px + env(safe-area-inset-bottom))}
+#gift .gbox{width:150px;height:150px;border-radius:50%;background:var(--ac);display:grid;place-items:center;font-size:78px;box-shadow:0 0 0 14px #ffcc0022,0 0 0 30px #ffcc0011,0 20px 50px #ffcc0040;animation:gpop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gpop{from{transform:scale(.3) rotate(-20deg)}}
+#gift h1{font-size:34px;margin:34px 0 4px}#gift .gsub{color:#cfd3d8;font-size:16px;margin:0}
+#gift .gnum{font-size:70px;font-weight:900;color:var(--ac);line-height:1;margin:22px 0 0}#gift .gnum small{display:block;font-size:17px;color:var(--ink);font-weight:700;margin-top:6px}
+#gift .gmot{background:#1b1e23cc;border:1px solid var(--ln);border-radius:14px;padding:11px 14px;margin-top:22px;color:#cfd3d8;font-size:14px}
+#gift .gsal{color:var(--mu);font-size:14px;margin-top:14px}#gift .gsal b{color:var(--ink)}
+#gift .gbt{margin-top:auto;width:100%}
 </style>
 </head>
 <body data-v="home">
@@ -291,6 +302,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .stp b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#111;margin:0 auto 6px;font:700 17px "Barlow Condensed",sans-serif}
 </style>
 <main id="sheet"></main>
+<div id="gift" role="dialog" aria-modal="true"><canvas id="gcv"></canvas><div class="gin"><div class="gbox">🎁</div><h1>Parabéns!</h1><p class="gsub">Você ganhou créditos do Motool</p><div class="gnum" id="gnum"></div><div class="gmot" id="gmot"></div><div class="gsal" id="gsal"></div><button class="pri big gbt" id="gok">Oba, valeu! 🛵</button></div></div>
 
 <div id="navbot">
   <div class="neta"><b id="nclock">--:--</b><span id="nrest"></span><span id="ncount"></span><button id="nexit" aria-label="Sair da navegação"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -649,6 +661,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
  firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
  ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;if(d.exists&&portao())return;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
+ ouvintes.push(base.collection('presentes').where('visto','==',false).onSnapshot(q=>{const novos=[];q.docChanges().forEach(c=>{if(c.type==='added')novos.push(c.doc)});if(novos.length)presente(novos)},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit()},()=>{}))}
@@ -706,6 +719,25 @@ function renderLogin(){title('<b>Entrar</b>');
  $('#lnew').onclick=()=>show('cadastro');
  $('#lfor').onclick=()=>run(async em=>{await firebase.auth().sendPasswordResetEmail(em);err('');toast('Enviamos um link de nova senha para o seu e-mail')});
  $('#lvolta').onclick=()=>show('home')}
+/* ---------- presente de créditos (dado pelo admin) ---------- */
+let giftFila=[],giftAnim=null;
+const giftVistos=new Set();
+function presente(docs){docs=docs.filter(d=>!giftVistos.has(d.id)&&giftVistos.add(d.id));if(!docs.length)return;giftFila.push(...docs);clearTimeout(presente._t);presente._t=setTimeout(mostraPresente,400)}
+function mostraPresente(){if(!giftFila.length)return;const docs=giftFila;giftFila=[];
+ const total=docs.reduce((s,d)=>s+(Number(d.data().creditos)||0),0);if(!total){docs.forEach(d=>d.ref.update({visto:true}).catch(()=>{}));return}
+ const mots=docs.map(d=>d.data().motivo).filter(Boolean),saldo=Math.max(...docs.map(d=>Number(d.data().saldo)||0));
+ $('#gnum').innerHTML=`+${total}<small>créditos de localização</small>`;
+ $('#gmot').textContent=mots.length?'💬 “'+mots.join(' · ')+'”':'';$('#gmot').style.display=mots.length?'':'none';
+ $('#gsal').innerHTML=saldo?`Seu saldo agora: <b>${saldo} créditos</b>`:'';
+ $('#gift').classList.add('on');confete();try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}
+ say(`Parabéns! Você ganhou ${total} créditos.`,false);
+ $('#gok').onclick=()=>{$('#gift').classList.remove('on');cancelAnimationFrame(giftAnim);docs.forEach(d=>d.ref.update({visto:true}).catch(()=>{}))}}
+function confete(){const cv=$('#gcv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const cs=['#ffcc00','#ffffff','#3ecf8e','#ff8a8f','#7fb2ff'],ps=Array.from({length:120},()=>({x:Math.random()*W,y:-20-Math.random()*H,vy:2+Math.random()*3,vx:-1+Math.random()*2,r:Math.random()*6.28,vr:-.2+Math.random()*.4,w:6+Math.random()*5,h:10+Math.random()*7,c:cs[Math.random()*5|0]}));
+ const t0=performance.now();cancelAnimationFrame(giftAnim);
+ const f=t=>{const el=t-t0;g.clearRect(0,0,W,H);let vivos=0;for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+20)vivos++;g.save();g.globalAlpha=el>3500?Math.max(0,1-(el-3500)/1200):1;g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r)));g.restore()}
+  if(el<4700&&vivos)giftAnim=requestAnimationFrame(f);else g.clearRect(0,0,W,H)};giftAnim=requestAnimationFrame(f)}
+
 /* ---------- cadastro, verificação de e-mail e antifraude ---------- */
 let cadastrando=false,pedindoBV=false,verifTimer=null,reenvioAte=0;
 const soDigC=v=>String(v||'').replace(/\D/g,'');
@@ -1070,7 +1102,7 @@ if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm'
 // percurso em rota que ficou aberto: oferece retomar
 syncClientes();
 show('home');
-window.__onBack=()=>{if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

@@ -7,6 +7,12 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'loja']);
 
+      // Presentes de créditos dados pelo admin: o app lê e marca como visto
+      match /presentes/{id} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto']);
+      }
       // Localizações, mensagens e status que chegam dos clientes: o app lê e marca como aplicado
       match /{col}/{doc} {
         allow read: if request.auth != null && request.auth.uid == uid
@@ -18,6 +24,8 @@ service cloud.firestore {
     }
     // Recargas: o dono só lê
     match /recargas/{id} { allow read: if request.auth != null && resource.data.uid == request.auth.uid; }
+    // Configuração pública do mapa (chave do Google Maps restrita ao app)
+    match /publico/{doc} { allow read: if request.auth != null; }
     // Ligação telefone -> entrega: só o servidor
     match /contatos/{id} { allow read, write: if false; }
   }

@@ -1,0 +1,3 @@
+{ "name": "Motool Admin", "short_name": "Motool Admin", "start_url": "/admin", "scope": "/admin", "display": "standalone",
+  "background_color": "#121417", "theme_color": "#121417",
+  "icons": [ { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" } ] }
