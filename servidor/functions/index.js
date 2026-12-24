@@ -19,7 +19,7 @@ const WA_APP_SECRET = defineSecret('WA_APP_SECRET');
 const WA_VERIFY_TOKEN = defineSecret('WA_VERIFY_TOKEN');
 // Configurações (não secretas)
 const WA_PHONE_ID = defineString('WA_PHONE_ID');
-const WA_TEMPLATE = defineString('WA_TEMPLATE', { default: 'percurso_localizacao' });
+const WA_TEMPLATE = defineString('WA_TEMPLATE', { default: 'motool_localizacao' });
 const WA_LANG = defineString('WA_LANG', { default: 'pt_BR' });
 const WA_CONFIRMAR = defineString('WA_CONFIRMAR', { default: 'Recebido! Já estou indo até você. 🛵' });
 const LIMITE_DIA = defineInt('LIMITE_DIA', { default: 150 });
@@ -234,5 +234,5 @@ exports.infinitepayRetorno = onRequest(async (req, res) => {
   let r = { ok: false };
   try { r = await confirmar(String(q.order_nsu || ''), String(q.transaction_nsu || ''), String(q.slug || '')); } catch (e) { logger.error('retorno', e); }
   const msg = r.ok ? `✓ Recarga confirmada: ${r.creditos} créditos.` : 'Recebemos seu retorno. Se o pagamento foi feito, os créditos entram em instantes.';
-  res.set('Content-Type', 'text/html; charset=utf-8').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Percurso</title><body style="font:18px system-ui;background:#121417;color:#f3f4f6;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h1 style="color:#ffcc00">Percurso</h1><p>${msg}</p><p style="color:#9aa1ab">Pode voltar para o app.</p></div>`);
+  res.set('Content-Type', 'text/html; charset=utf-8').send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motool</title><body style="font:18px system-ui;background:#121417;color:#f3f4f6;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h1 style="color:#ffcc00">Motool</h1><p>${msg}</p><p style="color:#9aa1ab">Pode voltar para o app.</p></div>`);
 });

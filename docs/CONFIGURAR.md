@@ -24,22 +24,22 @@ Nenhum token ou senha vai no chat nem no código: tudo fica em **Secrets** do Gi
 > ⚠️ O número escolhido **deixa de funcionar no aplicativo do WhatsApp** do celular.
 > Antes: faça backup das conversas e, no celular, **WhatsApp → Configurações → Conta → Apagar conta** desse número.
 
-1. https://business.facebook.com → crie (ou use) um **portfólio empresarial** para o Percurso.
+1. https://business.facebook.com → use o **portfólio empresarial Motool**.
 2. https://developers.facebook.com/apps → **Criar app** → caso de uso **Outro** → tipo **Empresa** → vincule ao portfólio.
 3. No app, adicione o produto **WhatsApp** → **Configuração da API** → **Adicionar número de telefone**:
-   - Nome de exibição: **Percurso Entregas** (passa por aprovação da Meta).
+   - Nome de exibição: **Motool** (passa por aprovação da Meta).
    - Confirme o número pelo código SMS/ligação.
    - Anote o **Identificador do número de telefone** (Phone Number ID).
 4. **WhatsApp Manager** → Configurações → **Pagamentos**: adicione o cartão.
 5. Token permanente (**secreto**):
-   business.facebook.com → ⚙️ Configurações do negócio → **Usuários do sistema** → Adicionar → nome `percurso-servidor`, função **Admin** →
+   business.facebook.com → ⚙️ Configurações do negócio → **Usuários do sistema** → Adicionar → nome `motool-servidor`, função **Admin** →
    **Atribuir ativos**: o app (controle total) e a **conta do WhatsApp** (controle total) →
    **Gerar token** → escolha o app → validade **Nunca** → permissões `whatsapp_business_messaging` e `whatsapp_business_management` → copie o token.
 6. Chave secreta do app (**secreta**): no app da Meta → **Configurações do app → Básico** → **Chave secreta do aplicativo** → Mostrar → copie.
-7. Invente um **token de verificação do webhook**: qualquer sequência longa de letras e números (ex.: `percurso-` + 20 caracteres aleatórios). Guarde.
+7. Invente um **token de verificação do webhook**: qualquer sequência longa de letras e números (ex.: `motool-` + 20 caracteres aleatórios). Guarde.
 8. Modelo de mensagem: **WhatsApp Manager → Modelos de mensagem → Criar modelo**
    - Categoria: **Utilidade**
-   - Nome: `percurso_localizacao`
+   - Nome: `motool_localizacao`
    - Idioma: **Português (BR)**
    - Corpo:
      ```
