@@ -2,6 +2,10 @@ name: Gerar APK
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
   workflow_dispatch:
 permissions:
   contents: write
