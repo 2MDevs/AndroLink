@@ -39,6 +39,14 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 #gift .gmot{background:#1b1e23cc;border:1px solid var(--ln);border-radius:14px;padding:11px 14px;margin-top:22px;color:#cfd3d8;font-size:14px}
 #gift .gsal{color:var(--mu);font-size:14px;margin-top:14px}#gift .gsal b{color:var(--ink)}
 #gift .gbt{margin-top:auto;width:100%}
+.trab{margin-top:12px;border-radius:16px;background:#121417cc;border:1px solid var(--ln);padding:12px 14px;display:flex;align-items:center;gap:12px;position:relative}
+.trab .tl{flex:1;min-width:0}.trab .tk{font-size:11px;font-weight:800;color:var(--ac);letter-spacing:.6px;display:flex;align-items:center;gap:6px}.trab .tk i{width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px #ffcc0033}
+.trab .tn{font-size:19px;font-weight:800;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trab .tm{font-size:12.5px;color:var(--mu)}
+.trab button{min-height:40px;padding:0 12px;border-radius:12px;font-size:13.5px;font-weight:700;flex:none}
+.trab.off{border-style:dashed}.trab.off .tn{font-size:16px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tchips button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13.5px}
+.th{display:flex;justify-content:space-between;align-items:flex-end;margin:16px 0 6px;gap:10px}.th .n{font-weight:800;font-size:15px}.th .m{font-size:12px;color:var(--mu)}.th .r{font-size:12px;color:var(--mu);text-align:right;white-space:nowrap}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.tres div{background:var(--pn2);border-radius:12px;padding:10px;text-align:center}.tres b{display:block;font-size:20px}.tres span{font-size:11.5px;color:var(--mu)}
 </style>
 </head>
 <body data-v="home">
@@ -318,6 +326,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
  <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza">
  <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
  <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div></div></div>
+<div class="dlg" id="tdlg"><div class="card"><h3 id="tT" style="font-size:24px"></h3><p id="tM" class="mu sm" style="margin:4px 0 0"></p><div id="tB"></div><div class="row2"><button class="ghost" id="tN">Cancelar</button><button class="pri" id="tY">Iniciar</button></div></div></div>
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
@@ -336,7 +345,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KEY='percurso.dados.v1',CFG='percurso.cfg.v1';
 const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k))||{})}catch(e){return d}};
-let db=load(KEY,{percursos:[]});
+let db=load(KEY,{percursos:[]});if(!db.trabalhos)db.trabalhos=[];
 let cfg=load(CFG,{cidade:'',voz:'',rate:1.05,mute:false,sim:false});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}syncClientes()};
 function syncClientes(){try{const A=window.AndroidTTS;if(!A||!A.clientes)return;const L=[];
@@ -429,7 +438,7 @@ function unlockVoice(){if(AN)return;try{const u=new SpeechSynthesisUtterance(' '
 let view='home',cur=null,pendente=null;
 const P=()=>db.percursos.find(p=>p.id===cur);
 function novoPercurso(){const n=db.percursos.filter(p=>hoje(p.criado)).length+1;
- const p={id:uid(),nome:'Percurso '+n,notas:5,criado:Date.now(),status:'aberto',paradas:[]};db.percursos.unshift(p);save();return p}
+ const p={id:uid(),nome:'Percurso '+n,notas:5,criado:Date.now(),status:'aberto',paradas:[],trabalho:db.trabalhoAtual||null};db.percursos.unshift(p);save();return p}
 let telPend='';
 function addStop(rua,lat,lon,end){const p=P();const st={id:uid(),rua,end:end||'',lat,lon,entregue:false};if(telPend){st.tel=telPend;telPend=''}p.paradas.push(st);save();expandido=false;renderEdit(true);
  toast(`✓ <b>${esc(rua)}</b> adicionada`);cliente(p,p.paradas.length-1,true)}
@@ -470,14 +479,17 @@ function renderHome(){title('<b>Per</b>curso');
   <div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
   ${n?`<div class="dots">${p.paradas.map((s,i)=>`<span class="${s.entregue?'ok':i===ix&&rota?'at':''}">${s.entregue?'✓':i+1}</span>`).join('')}</div>`:''}
   <button class="cont" data-go="${p.id}" data-nav="${rota&&nx?1:''}">${rota&&nx?I.play+'Continuar navegação':'Continuar montando'}</button></div>`};
- let lastDay='';
+ let lastDay='';const vistoT=new Set();
  const hist=fin.map(p=>{const dl=diaLabel(p.criado);const head=dl!==lastDay?`<div class="day">${esc(dl)}</div>`:'';lastDay=dl;
   const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,min=p.fim&&p.inicio?Math.max(1,Math.round((p.fim-p.inicio)/60000)):0;
-  return head+`<button class="hc" data-id="${p.id}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${hora(p.inicio)}–${hora(p.fim)}</div></div><div class="r"><b>${min} min</b>${d}/${n}${d===n?' ✓':''}</div></button>`}).join('');
+  const tb=p.trabalho&&db.trabalhos.find(t=>t.id===p.trabalho);let th='';
+  if(tb&&!vistoT.has(tb.id)){vistoT.add(tb.id);const r=resumoTrab(tb);th=`<div class="th"><div><div class="n">${esc(tb.nome)}</div><div class="m">${hora(tb.inicio)}–${tb.fim?hora(tb.fim):'agora'} · ${r.dur}</div></div><div class="r">${r.perc} ${r.perc===1?'percurso':'percursos'}<br>${r.ent} entregas</div></div>`}
+  return head+th+`<button class="hc" data-id="${p.id}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${hora(p.inicio)}–${hora(p.fim)}</div></div><div class="r"><b>${min} min</b>${d}/${n}${d===n?' ✓':''}</div></button>`}).join('');
  const vazio=!ativos.length&&!hj.length;
  $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><img src="logo.png" alt="Motool" style="height:30px;display:block"></div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
  <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
  ${window.PERCURSO_FB?(fbUser?`<button class="cred${creditos()>0?'':' zero'}" id="hcred">${I.pin}<b>${creditos()==null?'…':creditos()}</b> créditos de localização</button>`:`<button class="cred" id="hcred">${I.pin}Entrar para localizar clientes</button>`):''}
+${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl"><div class="tn">Nenhum trabalho aberto</div><div class="tm">Inicie quando chegar no restaurante</div></div><button class="pri" id="tini">Iniciar trabalho</button></div>`;const r=resumoTrab(t);return `<div class="trab"><div class="tl"><div class="tk"><i></i>TRABALHANDO EM</div><div class="tn">${esc(t.nome)}</div><div class="tm">desde ${hora(t.inicio)} · ${r.perc} ${r.perc===1?'percurso':'percursos'} · ${r.ent} entregas</div></div><button class="ghost" id="tenc">Encerrar</button></div>`})()}
  <div class="kp"><div class="k big"><b>${ent}</b><span>entregas hoje</span></div><div class="k"><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span>notas</span></div><div class="k"><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>
  <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
  ${ativos.map(liveCard).join('')}
@@ -485,7 +497,8 @@ function renderHome(){title('<b>Per</b>curso');
  <div class="sh"><h4>Histórico</h4>${total>6&&!q?`<button id="todos">${todos?'Mostrar menos':'Ver todos ('+total+')'}</button>`:''}</div>
  ${total||q?`<label class="hsrch">${I.srch}<input id="busca" placeholder="Buscar por rua ou percurso" value="${esc(busca)}" aria-label="Buscar no histórico"></label>`:''}
  <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Os percursos fechados aparecem aqui.'}</p>`}</div></div>`;
- $('#novo').onclick=()=>{unlockVoice();cur=novoPercurso().id;expandido=false;show('edit')};
+ $('#novo').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
+ if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
  $('#hgear').onclick=()=>show('cfg');
  if($('#hcred'))$('#hcred').onclick=()=>{if(!fbUser)return show('login');if(creditos()===0)return telaRecarga();show('cfg')};
  if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
@@ -737,6 +750,29 @@ function confete(){const cv=$('#gcv'),dpr=window.devicePixelRatio||1,W=cv.client
  const t0=performance.now();cancelAnimationFrame(giftAnim);
  const f=t=>{const el=t-t0;g.clearRect(0,0,W,H);let vivos=0;for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+20)vivos++;g.save();g.globalAlpha=el>3500?Math.max(0,1-(el-3500)/1200):1;g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r)));g.restore()}
   if(el<4700&&vivos)giftAnim=requestAnimationFrame(f);else g.clearRect(0,0,W,H)};giftAnim=requestAnimationFrame(f)}
+
+/* ---------- trabalhos (cada lugar onde o entregador trabalha) ---------- */
+const trabAtual=()=>db.trabalhoAtual?db.trabalhos.find(t=>t.id===db.trabalhoAtual)||null:null;
+const percDoTrab=t=>db.percursos.filter(p=>p.trabalho===t.id);
+const durTxt=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h}h${String(m%60).padStart(2,'0')}`:`${m} min`};
+function resumoTrab(t){const ps=percDoTrab(t);return{perc:ps.length,ent:ps.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0),dur:durTxt((t.fim||Date.now())-t.inicio)}}
+function dlgTrab(){return new Promise(ok=>{const nomes=[...new Set(db.trabalhos.slice().reverse().map(t=>t.nome))].slice(0,4);
+ $('#tT').textContent='Iniciar trabalho';$('#tM').textContent='Onde você vai trabalhar agora? Os percursos ficam guardados nesse trabalho.';$('#tY').textContent='Iniciar';
+ $('#tB').innerHTML=`<label for="tnome" style="margin-top:12px">Nome do trabalho</label><input id="tnome" placeholder="Ex.: Pizzaria do Zé" maxlength="40" autocomplete="off">${nomes.length?`<div class="mu sm" style="margin-top:10px">Recentes</div><div class="tchips">${nomes.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;
+ const fim=v=>{$('#tdlg').classList.remove('on');ok(v)};
+ $('#tB').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('#tnome').value=b.dataset.n});
+ $('#tY').onclick=()=>{const n=$('#tnome').value.trim();if(!n){$('#tnome').focus();return}fim(n)};$('#tN').onclick=()=>fim(null);
+ $('#tdlg').classList.add('on');setTimeout(()=>$('#tnome').focus(),50)})}
+async function iniciarTrabalho(){const n=await dlgTrab();if(!n)return null;const t={id:uid(),nome:n,inicio:Date.now(),fim:null};
+ db.trabalhos.push(t);db.trabalhoAtual=t.id;cfg.loja=n;save();
+ toast(`Trabalho iniciado: <b>${esc(n)}</b>`);renderHome();return t}
+async function encerrarTrabalho(){const t=trabAtual();if(!t)return;
+ if(percDoTrab(t).some(p=>p.status==='andamento')){await ask('Percurso em rota','Finalize o percurso em rota antes de encerrar o trabalho.','Entendi');return}
+ const r=resumoTrab(t);
+ $('#tT').textContent='Encerrar trabalho?';$('#tM').innerHTML=`Em <b style="color:var(--ink)">${esc(t.nome)}</b>, desde ${hora(t.inicio)}.`;$('#tY').textContent='Encerrar';
+ $('#tB').innerHTML=`<div class="tres"><div><b>${r.perc}</b><span>${r.perc===1?'percurso':'percursos'}</span></div><div><b>${r.ent}</b><span>entregas</span></div><div><b>${r.dur}</b><span>trabalhado</span></div></div><p class="mu sm" style="margin:10px 0 0">Percursos que ainda estão sendo montados ficam guardados neste trabalho.</p>`;
+ const ok=await new Promise(res=>{$('#tY').onclick=()=>res(true);$('#tN').onclick=()=>res(false);$('#tdlg').classList.add('on')});$('#tdlg').classList.remove('on');
+ if(!ok)return;t.fim=Date.now();db.trabalhoAtual=null;save();toast(`Trabalho encerrado: ${r.perc} percursos, ${r.ent} entregas`);renderHome()}
 
 /* ---------- cadastro, verificação de e-mail e antifraude ---------- */
 let cadastrando=false,pedindoBV=false,verifTimer=null,reenvioAte=0;
