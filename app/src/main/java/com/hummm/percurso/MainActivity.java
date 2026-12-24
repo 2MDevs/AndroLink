@@ -259,6 +259,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     class Ponte {
         @JavascriptInterface public boolean disponivel() { return ttsOk; }
+        // Código do aparelho (ANDROID_ID): usado só para evitar contas repetidas no mesmo celular
+        @JavascriptInterface public String aparelho() {
+            try { String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID); return id == null ? "" : id; }
+            catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void speak(String texto, float rate, boolean urgente) {
             if (!ttsOk) return;
             tts.setSpeechRate(rate);

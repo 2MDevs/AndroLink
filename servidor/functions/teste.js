@@ -43,3 +43,19 @@ assert.equal(W.pagamentoOk({ success: true, paid: true, amount: 500, paid_amount
 assert.equal(W.pagamentoOk({ success: true, paid: false, amount: 500 }, 500), false);
 assert.equal(W.pagamentoOk({ success: true, paid: true, amount: 100 }, 500), false);
 console.log('OK: recarga');
+
+// Cadastro
+const C = require('./cadastro');
+assert.equal(C.cpf('529.982.247-25'), '52998224725');
+assert.equal(C.cpf('52998224724'), '');
+assert.equal(C.cpf('111.111.111-11'), '');
+assert.equal(C.cpf('123'), '');
+assert.equal(C.celular('(21) 93624-0333'), '21936240333');
+assert.equal(C.celular('+55 21 93624-0333'), '21936240333');
+assert.equal(C.celular('(21) 3624-0333'), '');
+assert.equal(C.celular('(20) 93624-0333'), '');
+assert.equal(C.nome('Marcos Monteiro'), 'Marcos Monteiro');
+assert.equal(C.nome('Marcos'), '');
+assert.equal(C.nome('Ze 123'), '');
+assert.equal(C.nome('  Ana   da Silva '), 'Ana da Silva');
+console.log('cadastro ok');

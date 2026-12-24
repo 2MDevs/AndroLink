@@ -240,7 +240,9 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}
 </style>
 <style>
-[data-v=home] #top,[data-v=login] #top{display:none}
+[data-v=home] #top,[data-v=login] #top,[data-v=cadastro] #top,[data-v=verif] #top{display:none}
+.ferr{color:var(--bad);font-size:13px;margin:4px 0 0;min-height:0}.ferr.ok{color:#3ecf8e}.ferr.mu{color:var(--mu)}
+.aceite{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;line-height:1.45;color:#cfd3d8}.aceite input{width:22px;min-height:22px;flex:none;margin-top:2px;accent-color:var(--ac)}.aceite a{color:var(--ac)}.aceite span{font-weight:400}
 [data-v=home] #sheet{padding:0 0 28px}
 .hero{position:relative;padding:calc(18px + env(safe-area-inset-top)) 16px 18px;overflow:hidden}
 .hero .mapbg{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
@@ -423,7 +425,8 @@ function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(
 
 /* ---------- navegação entre telas ---------- */
 function show(v){view=v;document.body.dataset.v=v;window.scrollTo(0,0);
- ({login:renderLogin,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
+ if(v!=='verif')pararVerif();
+ ({login:renderLogin,cadastro:renderCadastro,verif:renderVerif,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
  if(map)setTimeout(()=>map.invalidateSize(),60)}
 $('#back').onclick=()=>{hint('');pendente=null;if(view==='cfg'&&cur&&P())show(P().status==='finalizado'?'detail':'edit');else{cur=null;show('home')}};
 $('#gear').onclick=()=>show('cfg');
@@ -645,7 +648,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  redesenha();if(!u)return;
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
  firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
- ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
+ ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;if(d.exists&&portao())return;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit()},()=>{}))}
@@ -688,7 +691,7 @@ function telaRecarga(){if(!fbUser){show('login');return}
  $('#rN').onclick=()=>$('#rdlg').classList.remove('on');
  $('#rdlg').classList.add('on')}
 function renderLogin(){title('<b>Entrar</b>');
- $('#sheet').innerHTML=`<div class="lg"><h2><img src="logo.png" alt="Motool" style="height:40px"></h2><p class="mu">Entre para localizar seus clientes e receber a localização deles direto no mapa.</p>
+ $('#sheet').innerHTML=`<div class="lg"><h2><img src="logo.png" alt="Motool" style="height:40px"></h2><p class="mu">Entre para localizar seus clientes.</p>
  <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="email" inputmode="email">
  <label for="lpw">Senha</label><input id="lpw" type="password" autocomplete="current-password">
  <p id="lerr" class="sm" style="color:var(--bad);min-height:20px;margin:8px 0"></p>
@@ -700,9 +703,94 @@ function renderLogin(){title('<b>Entrar</b>');
   if(!(await iniciaFirebase())){err('Sem conexão com o servidor.');return}
   try{await f(em,pw)}catch(e){err(MSG[e.code]||e.message)}};
  $('#lin').onclick=()=>run((em,pw)=>firebase.auth().signInWithEmailAndPassword(em,pw));
- $('#lnew').onclick=()=>run((em,pw)=>firebase.auth().createUserWithEmailAndPassword(em,pw));
+ $('#lnew').onclick=()=>show('cadastro');
  $('#lfor').onclick=()=>run(async em=>{await firebase.auth().sendPasswordResetEmail(em);err('');toast('Enviamos um link de nova senha para o seu e-mail')});
  $('#lvolta').onclick=()=>show('home')}
+/* ---------- cadastro, verificação de e-mail e antifraude ---------- */
+let cadastrando=false,pedindoBV=false,verifTimer=null,reenvioAte=0;
+const soDigC=v=>String(v||'').replace(/\D/g,'');
+function cpfValido(v){const d=soDigC(v);if(d.length!==11||/^(\d)\1{10}$/.test(d))return false;
+ for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=Number(d[i])*(n+1-i);if(((s*10)%11)%10!==Number(d[n]))return false}return true}
+const DDDS=new Set('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ').map(Number));
+function celValido(v){const d=soDigC(v);return d.length===11&&DDDS.has(Number(d.slice(0,2)))&&d[2]==='9'}
+function nomeValido(v){const n=String(v||'').replace(/\s+/g,' ').trim();return !/\d/.test(n)&&n.split(' ').filter(p=>p.replace(/[^A-Za-zÀ-ÿ]/g,'').length>=2).length>=2}
+const mascCel=v=>{const d=soDigC(v).slice(0,11);if(d.length<=2)return d?'('+d:'';if(d.length<=7)return`(${d.slice(0,2)}) ${d.slice(2)}`;return`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`};
+const mascCpf=v=>{const d=soDigC(v).slice(0,11);return d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2')};
+function aparelhoId(){try{if(AN&&AN.aparelho){const a=AN.aparelho();if(a)return'and:'+a}}catch(e){}
+ try{let a=localStorage.getItem('mt_ap');if(!a){a='web:'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());localStorage.setItem('mt_ap',a)}return a}catch(e){return''}}
+const fnC=n=>firebase.app().functions('southamerica-east1').httpsCallable(n);
+// Decide se a conta logada precisa completar o cadastro ou confirmar o e-mail
+function portao(){if(!fbUser||cadastrando||!perfil)return false;
+ if(!perfil.cadastroOk){if(view!=='cadastro')show('cadastro');return true}
+ if(!fbUser.emailVerified){if(view!=='verif')show('verif');return true}
+ if(!perfil.boasVindasDadas&&!pedindoBV){pedindoBV=true;fnC('liberarBoasVindas')({}).then(r=>{const n=r.data&&r.data.creditos;if(n)toast(`✓ +${n} créditos de boas-vindas`)}).catch(()=>{}).finally(()=>{pedindoBV=false})}
+ if(view==='cadastro'||view==='verif'){show('home');return true}
+ return false}
+function renderCadastro(){const completar=!!fbUser;title('<b>Cadastro</b>');
+ $('#sheet').innerHTML=`<div class="lg"><h2><img src="logo.png" alt="Motool" style="height:40px"></h2>
+ <h3 style="font-size:24px;margin:12px 0 2px">${completar?'Complete seu cadastro':'Criar conta'}</h3><p class="mu sm" style="margin:0">${completar?'Faltam alguns dados para liberar sua conta.':'Leva menos de 1 minuto.'}</p>
+ <label for="cnm">Nome completo</label><input id="cnm" autocomplete="name" autocapitalize="words"><p class="ferr" id="e_nome"></p>
+ <label for="ccel">Celular (WhatsApp)</label><input id="ccel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(21) 90000-0000"><p class="ferr" id="e_cel"></p>
+ <label for="ccpf">CPF</label><input id="ccpf" inputmode="numeric" placeholder="000.000.000-00"><p class="ferr" id="e_cpf"></p>
+ ${completar?'':`<label for="cem">E-mail</label><input id="cem" type="email" autocomplete="email" inputmode="email"><p class="ferr" id="e_em"></p>
+ <label for="cpw">Senha</label><input id="cpw" type="password" autocomplete="new-password"><p class="ferr mu" id="e_pw">Mínimo de 6 caracteres</p>`}
+ <label class="aceite"><input type="checkbox" id="cace"><span>Li e aceito os <a href="https://appmotool.web.app/termos" class="ext">Termos de uso</a> e a <a href="https://appmotool.web.app/privacidade" class="ext">Política de privacidade</a>. Autorizo o uso do meu nome, celular, CPF, e-mail, IP e aparelho para criar e proteger minha conta, conforme a LGPD (Lei 13.709/2018). O CPF fica guardado criptografado e serve só para evitar contas repetidas.</span></label><p class="ferr" id="e_ace"></p>
+ <p id="cerr" class="ferr" style="min-height:20px;margin:10px 0"></p>
+ <button class="pri big" id="cok">${completar?'Continuar':'Criar conta'}</button>
+ <button class="lk" id="cvolta" style="width:100%;margin-top:10px">${completar?'Sair da conta':'Já tenho conta · Entrar'}</button></div>`;
+ $('#sheet').querySelectorAll('a.ext').forEach(a=>a.onclick=e=>{e.preventDefault();abrirUrl(a.href)});
+ const E=(id,t,ok)=>{const el=$('#'+id);if(!el)return;el.textContent=t||'';el.classList.toggle('ok',!!ok);el.classList.remove('mu')};
+ const campo={nome:'e_nome',cel:'e_cel',cpf:'e_cpf',em:'e_em',aceite:'e_ace'};
+ $('#ccel').oninput=e=>{e.target.value=mascCel(e.target.value);E('e_cel','')};
+ $('#ccpf').oninput=e=>{e.target.value=mascCpf(e.target.value);const d=soDigC(e.target.value);E('e_cpf',d.length===11?(cpfValido(d)?'✓ CPF válido':'CPF inválido. Confira os números.'):'',d.length===11&&cpfValido(d))};
+ $('#cnm').oninput=()=>E('e_nome','');$('#cace').onchange=()=>E('e_ace','');
+ $('#cvolta').onclick=async()=>{if(completar){await firebase.auth().signOut();show('home')}else show('login')};
+ $('#cok').onclick=async()=>{['e_nome','e_cel','e_cpf','e_em','e_ace','cerr'].forEach(i=>E(i,''));
+  const nome=$('#cnm').value.trim(),cel=$('#ccel').value,cpf=$('#ccpf').value,ace=$('#cace').checked;
+  const em=completar?'':$('#cem').value.trim(),pw=completar?'':$('#cpw').value;let erro=false;
+  if(!nomeValido(nome)){E('e_nome','Digite nome e sobrenome.');erro=true}
+  if(!celValido(cel)){E('e_cel',soDigC(cel).length<11?'Celular incompleto.':'Celular inválido. Use DDD + número.');erro=true}
+  if(!cpfValido(cpf)){E('e_cpf','CPF inválido. Confira os números.');erro=true}
+  if(!completar){if(!/^\S+@\S+\.\S+$/.test(em)){E('e_em','E-mail inválido.');erro=true}if(pw.length<6){E('e_pw','Use uma senha com pelo menos 6 caracteres.');erro=true}}
+  if(!ace){E('e_ace','É preciso aceitar para criar a conta.');erro=true}
+  if(erro)return;
+  if(!(await iniciaFirebase())){E('cerr','Sem conexão com o servidor.');return}
+  const b=$('#cok');b.disabled=true;b.textContent='Aguarde…';cadastrando=true;let criou=false;
+  try{if(!completar){await firebase.auth().createUserWithEmailAndPassword(em,pw);criou=true}
+   await fnC('registrarCadastro')({nome,celular:soDigC(cel),cpf:soDigC(cpf),aceite:true,aparelho:aparelhoId()});
+   const u=firebase.auth().currentUser;
+   if(u&&!u.emailVerified){try{firebase.auth().languageCode='pt-BR';await u.sendEmailVerification();reenvioAte=Date.now()+60000}catch(e){}}
+   cadastrando=false;if(u&&u.emailVerified)portao();else show('verif')}
+  catch(e){cadastrando=false;const c=String(e&&e.code||'');
+   if(c==='auth/email-already-in-use')E('e_em','Esse e-mail já tem conta. Toque em "Já tenho conta".');
+   else if(c==='auth/invalid-email')E('e_em','E-mail inválido.');
+   else if(c==='auth/weak-password')E('e_pw','Use uma senha com pelo menos 6 caracteres.');
+   else if(c==='auth/network-request-failed')E('cerr','Sem internet.');
+   else{const f=e&&e.details&&e.details.campo;E(campo[f]||'cerr',String(e&&e.message||'Não foi possível criar a conta.'))}
+   if(criou){try{await firebase.auth().currentUser.delete()}catch(x){}}}
+  finally{if($('#cok')){b.disabled=false;b.textContent=completar?'Continuar':'Criar conta'}}}}
+function renderVerif(){title('<b>Confirmar e-mail</b>');const em=fbUser?fbUser.email:'';
+ $('#sheet').innerHTML=`<div class="lg"><h2><img src="logo.png" alt="Motool" style="height:40px"></h2>
+ <div style="text-align:center"><div style="font-size:60px;margin:34px 0 4px">✉️</div><h3 style="font-size:24px;margin:0">Confirme seu e-mail</h3>
+ <p class="mu" style="margin:8px 0 0">Enviamos um link para<br><b style="color:var(--ink)">${esc(em)}</b>.<br>Abra o e-mail e toque no link.</p></div>
+ <div class="card" style="margin-top:16px">Esta tela fecha sozinha assim que o e-mail for confirmado. Aí seus créditos de boas-vindas e a recarga ficam liberados.</div>
+ <p class="mu sm" id="vst" style="text-align:center;margin:14px 0">⏳ Aguardando a confirmação…</p>
+ <button class="ghost big" id="vre">Reenviar e-mail</button>
+ <button class="lk" id="vsair" style="width:100%;margin-top:10px">Sair da conta</button>
+ <p class="mu sm" style="text-align:center;margin-top:14px">Não achou? Olhe a caixa de spam ou lixo eletrônico.</p></div>`;
+ const tick=()=>{const b=$('#vre');if(!b)return;const r=Math.ceil((reenvioAte-Date.now())/1000);b.disabled=r>0;b.textContent=r>0?`Reenviar e-mail (${r}s)`:'Reenviar e-mail'};
+ $('#vre').onclick=async()=>{const u=firebase.auth().currentUser;if(!u)return;try{firebase.auth().languageCode='pt-BR';await u.sendEmailVerification();reenvioAte=Date.now()+60000;toast('E-mail reenviado')}catch(e){toast(e&&e.code==='auth/too-many-requests'?'Muitos envios. Espere um pouco.':'Não foi possível reenviar agora.')}tick()};
+ $('#vsair').onclick=async()=>{pararVerif();await firebase.auth().signOut();show('home')};
+ pararVerif();tick();verifTimer=setInterval(()=>{tick();checaVerif()},4000)}
+function pararVerif(){if(verifTimer){clearInterval(verifTimer);verifTimer=null}}
+let checando=false;
+async function checaVerif(){const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u){pararVerif();return}if(checando)return;checando=true;
+ try{await u.reload();if(!u.emailVerified)return;pararVerif();await u.getIdToken(true);fbUser=u;
+  if($('#vst'))$('#vst').textContent='✓ E-mail confirmado!';
+  try{const r=await fnC('liberarBoasVindas')({});const n=r.data&&r.data.creditos;toast(n?`✓ E-mail confirmado: +${n} créditos de boas-vindas`:'✓ E-mail confirmado')}catch(e){toast('✓ E-mail confirmado')}
+  show('home')}catch(e){}finally{checando=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='verif')checaVerif()});
+
 iniciaFirebase();
 
 /* ---------- avisar todos os clientes em sequência ---------- */
@@ -982,7 +1070,7 @@ if(!hasL)setTimeout(()=>{const n=document.createElement('p');n.className='mu sm'
 // percurso em rota que ficou aberto: oferece retomar
 syncClientes();
 show('home');
-window.__onBack=()=>{if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
+window.__onBack=()=>{if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

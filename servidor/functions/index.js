@@ -3,6 +3,8 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const { defineSecret, defineString, defineInt } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const W = require('./whatsapp');
+const C = require('./cadastro');
+const crypto = require('crypto');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -38,17 +40,14 @@ async function graph(caminho, corpo) {
   return { ok: r.ok, j };
 }
 
-// Conta nova ganha créditos de teste
-// Cria o perfil da conta (20 créditos de teste) na primeira vez que o app abre logado.
+// Cria o perfil vazio da conta (sem créditos) na primeira vez que o app abre logado.
+// Os créditos de boas-vindas só saem em liberarBoasVindas, depois do cadastro completo e do e-mail confirmado.
 async function garantirPerfil(uid, token) {
   const ref = db.doc(`usuarios/${uid}`);
   await db.runTransaction(async (t) => {
     const d = await t.get(ref);
     if (d.exists) return;
-    t.set(ref, {
-      email: (token && token.email) || '', nome: (token && token.name) || '', loja: '',
-      creditos: CREDITOS_TESTE.value(), criado: FV.serverTimestamp(),
-    });
+    t.set(ref, { email: (token && token.email) || '', nome: '', loja: '', creditos: 0, criado: FV.serverTimestamp() });
   });
   return ref;
 }
@@ -58,13 +57,109 @@ exports.criarPerfil = onCall(async (req) => {
   return { ok: true };
 });
 
+// ---------- Cadastro: CPF, celular, aceite dos termos (LGPD) e antifraude ----------
+const TERMOS_VERSAO = '2026-12-24';
+// Chaves de criptografia geradas uma vez e guardadas num documento que o app não consegue ler
+let chavesCache = null;
+async function chaves() {
+  if (chavesCache) return chavesCache;
+  const ref = db.doc('sistema/chaves');
+  chavesCache = await db.runTransaction(async (t) => {
+    const d = await t.get(ref);
+    if (d.exists) return d.data();
+    const k = { hmac: crypto.randomBytes(32).toString('hex'), aes: crypto.randomBytes(32).toString('hex'), criado: new Date() };
+    t.set(ref, k);
+    return k;
+  });
+  return chavesCache;
+}
+// Impressão digital (não dá pra voltar ao valor original): usada para achar CPF, celular, IP e aparelho repetidos
+const digital = (k, tipo, v) => crypto.createHmac('sha256', Buffer.from(k.hmac, 'hex')).update(`${tipo}:${v}`).digest('hex');
+// Criptografia AES-256-GCM do CPF (só o servidor consegue abrir)
+function cifra(k, v) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', Buffer.from(k.aes, 'hex'), iv);
+  const e = Buffer.concat([c.update(v, 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), e].map((b) => b.toString('base64')).join('.');
+}
+function ipDe(req) {
+  const r = req.rawRequest || {};
+  const x = String((r.headers && r.headers['x-forwarded-for']) || '').split(',')[0].trim();
+  return x || r.ip || '';
+}
+function exigeVerificado(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  if (req.auth.token.email_verified !== true) throw new HttpsError('failed-precondition', 'Confirme seu e-mail para continuar.');
+}
+
+exports.registrarCadastro = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  const d = req.data || {};
+  const nome = C.nome(d.nome), cel = C.celular(d.celular), cpf = C.cpf(d.cpf);
+  if (!nome) throw new HttpsError('invalid-argument', 'Digite nome e sobrenome.', { campo: 'nome' });
+  if (!cel) throw new HttpsError('invalid-argument', 'Celular inválido. Use DDD + número.', { campo: 'cel' });
+  if (!cpf) throw new HttpsError('invalid-argument', 'CPF inválido. Confira os números.', { campo: 'cpf' });
+  if (d.aceite !== true) throw new HttpsError('invalid-argument', 'É preciso aceitar os termos e a política de privacidade.', { campo: 'aceite' });
+
+  const k = await chaves();
+  const uid = req.auth.uid;
+  const ip = ipDe(req), ap = String(d.aparelho || '').slice(0, 120);
+  const hIp = ip ? digital(k, 'ip', ip) : '', hAp = ap ? digital(k, 'ap', ap) : '';
+  const refU = db.doc(`usuarios/${uid}`);
+  const refCpf = db.doc(`cpfs/${digital(k, 'cpf', cpf)}`);
+  const refCel = db.doc(`celulares/${digital(k, 'cel', cel)}`);
+  const refIp = hIp ? db.doc(`ips/${hIp}`) : null;
+  const refAp = hAp ? db.doc(`aparelhos/${hAp}`) : null;
+
+  return db.runTransaction(async (t) => {
+    const [u, c1, c2, i1, a1] = await Promise.all([
+      t.get(refU), t.get(refCpf), t.get(refCel), refIp ? t.get(refIp) : null, refAp ? t.get(refAp) : null,
+    ]);
+    const ud = u.exists ? u.data() : {};
+    if (ud.cadastroOk) return { ok: true, ja: true };
+    if (c1.exists && c1.data().uid !== uid) throw new HttpsError('already-exists', 'Este CPF já tem uma conta. Entre com ela ou fale com o suporte.', { campo: 'cpf' });
+    if (c2.exists && c2.data().uid !== uid) throw new HttpsError('already-exists', 'Este celular já tem uma conta. Entre com ela ou fale com o suporte.', { campo: 'cel' });
+    const outro = (s) => !!(s && s.exists && (s.data().uids || []).some((x) => x !== uid));
+    // IP ou aparelho que já tem outra conta: cria a conta, mas sem créditos grátis
+    const elegivel = !outro(i1) && !outro(a1);
+    const agora = FV.serverTimestamp();
+    t.set(refCpf, { uid, em: agora });
+    t.set(refCel, { uid, em: agora });
+    if (refIp) t.set(refIp, { uids: FV.arrayUnion(uid), ultimo: agora }, { merge: true });
+    if (refAp) t.set(refAp, { uids: FV.arrayUnion(uid), ultimo: agora }, { merge: true });
+    t.set(refU, {
+      nome, celular: cel, cpf: cifra(k, cpf), cpfFinal: cpf.slice(-2),
+      email: req.auth.token.email || ud.email || '', loja: ud.loja || '', creditos: ud.creditos || 0,
+      cadastroOk: true, cadastroEm: agora, ipCadastro: hIp, aparelho: hAp,
+      boasVindasElegivel: elegivel,
+      aceite: { versao: TERMOS_VERSAO, em: agora, ip: hIp },
+    }, { merge: true });
+    return { ok: true, elegivel };
+  });
+});
+
+// Depois do e-mail confirmado: libera os créditos de boas-vindas (uma vez só)
+exports.liberarBoasVindas = onCall(async (req) => {
+  exigeVerificado(req);
+  const ref = db.doc(`usuarios/${req.auth.uid}`);
+  return db.runTransaction(async (t) => {
+    const d = (await t.get(ref)).data() || {};
+    if (!d.cadastroOk) throw new HttpsError('failed-precondition', 'Complete o cadastro.');
+    if (d.boasVindasDadas) return { ok: true, creditos: 0 };
+    const n = d.boasVindasElegivel ? CREDITOS_TESTE.value() : 0;
+    t.update(ref, { boasVindasDadas: true, emailVerificado: true, creditos: FV.increment(n) });
+    return { ok: true, creditos: n };
+  });
+});
+
 // App pede para avisar clientes: envia o modelo aprovado pela API oficial
 exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
-  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login para enviar.');
+  exigeVerificado(req);
   const uid = req.auth.uid;
   const refU = await garantirPerfil(uid, req.auth.token);
   const u = (await refU.get()).data();
   if (u.bloqueado === true) throw new HttpsError('permission-denied', 'Conta bloqueada.');
+  if (!u.cadastroOk) throw new HttpsError('failed-precondition', 'Complete o cadastro para continuar.');
   const loja = String((req.data && req.data.loja) || u.loja || '').slice(0, 60);
   if (!loja) throw new HttpsError('failed-precondition', 'Informe o nome da loja nos Ajustes.');
   if (req.data && req.data.loja && req.data.loja !== u.loja) await refU.set({ loja }, { merge: true });
@@ -188,7 +283,9 @@ async function ipPost(caminho, corpo) {
 
 // App pede um link de pagamento para um pacote
 exports.criarRecarga = onCall(async (req) => {
-  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login para recarregar.');
+  exigeVerificado(req);
+  const uc = (await db.doc(`usuarios/${req.auth.uid}`).get()).data() || {};
+  if (!uc.cadastroOk) throw new HttpsError('failed-precondition', 'Complete o cadastro para continuar.');
   const pac = W.pacote(req.data && req.data.reais);
   if (!pac) throw new HttpsError('invalid-argument', 'Pacote inválido.');
   const ref = db.collection('recargas').doc();
