@@ -741,13 +741,20 @@ function renderLogin(){title('<b>Entrar</b>');
  <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="lk" id="lfor">Esqueci a senha</button><button class="lk" id="lvolta" style="color:var(--mu)">Agora não</button></div></div>`;
  const err=t=>$('#lerr').textContent=t;
  const MSG={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'Conta não encontrada.','auth/email-already-in-use':'Esse e-mail já tem conta. Toque em Entrar.','auth/weak-password':'Use uma senha com pelo menos 6 caracteres.','auth/invalid-email':'E-mail inválido.','auth/network-request-failed':'Sem internet.','auth/too-many-requests':'Muitas tentativas. Espere um pouco.'};
- const run=async f=>{err('');const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em){err('Digite o e-mail.');return}
-  if(!(await iniciaFirebase())){err('Sem conexão com o servidor.');return}
-  try{await f(em,pw)}catch(e){err(MSG[e.code]||e.message)}};
- $('#lin').onclick=()=>run((em,pw)=>firebase.auth().signInWithEmailAndPassword(em,pw));
+ let ocupado=false;
+ const run=async(f,btn)=>{if(ocupado)return;err('');const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em){err('Digite o e-mail.');return}
+  ocupado=true;const tx=btn.textContent;btn.disabled=true;btn.textContent='Aguarde…';
+  const lento=setTimeout(()=>err('O servidor está demorando para responder. Confira a internet.'),12000);
+  try{if(!(await iniciaFirebase())){err('Não foi possível conectar ao servidor (Firebase). Confira a internet.');return}
+   await f(em,pw)}
+  catch(e){err((MSG[e.code]||e.message||'Erro desconhecido')+(e.code?` (${e.code})`:''))}
+  finally{clearTimeout(lento);ocupado=false;if(btn.isConnected){btn.disabled=false;btn.textContent=tx}}};
+ $('#lin').onclick=()=>run(async(em,pw)=>{if(!pw){err('Digite a senha.');return}await firebase.auth().signInWithEmailAndPassword(em,pw);if(view==='login')show('home')},$('#lin'));
  $('#lnew').onclick=()=>show('cadastro');
- $('#lfor').onclick=()=>run(async em=>{await firebase.auth().sendPasswordResetEmail(em);err('');toast('Enviamos um link de nova senha para o seu e-mail')});
+ $('#lfor').onclick=()=>run(async em=>{firebase.auth().languageCode='pt-BR';await firebase.auth().sendPasswordResetEmail(em);$('#lerr').style.color='#3ecf8e';err('✓ Enviamos um link de nova senha para '+em+'. Olhe também o spam.');setTimeout(()=>{if($('#lerr'))$('#lerr').style.color=''},8000)},$('#lfor'));
  $('#lvolta').onclick=()=>show('home')}
+window.addEventListener('error',e=>{if(view==='login'&&$('#lerr'))$('#lerr').textContent='Erro no app: '+(e.message||'')});
+window.addEventListener('unhandledrejection',e=>{if(view==='login'&&$('#lerr'))$('#lerr').textContent='Erro no app: '+((e.reason&&(e.reason.code||e.reason.message))||'')});
 /* ---------- presente de créditos (dado pelo admin) ---------- */
 let giftFila=[],giftAnim=null;
 const giftVistos=new Set();

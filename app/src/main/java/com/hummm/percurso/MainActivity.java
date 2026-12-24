@@ -111,6 +111,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("appassets.androidplatform.net".equals(u.getHost())) return false;
+                if (!r.isForMainFrame()) return false; // iframes (ex.: login do Firebase) carregam dentro do app
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
             }

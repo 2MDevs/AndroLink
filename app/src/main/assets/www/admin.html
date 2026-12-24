@@ -36,7 +36,7 @@ h2{font-size:24px;margin:4px 0 14px}
 .sw{width:42px;height:24px;border-radius:99px;background:var(--ln);position:relative;flex:none;border:0}.sw:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--mu);transition:.2s}.sw.on{background:var(--ac)}.sw.on:after{left:21px;background:#111}
 .lk{background:none;border:0;color:var(--ac);font-weight:700;padding:0}
 .navA{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(488px,calc(100% - 28px));background:#1f2328ee;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--ln);border-radius:24px;display:flex;align-items:center;justify-content:space-around;padding:8px;box-shadow:0 12px 30px #000a;z-index:5}
-.navA button{display:flex;align-items:center;gap:8px;padding:11px 15px;border-radius:17px;color:var(--mu);background:transparent;border:0;transition:.2s}
+.navA[hidden]{display:none}.navA button{display:flex;align-items:center;gap:8px;padding:11px 15px;border-radius:17px;color:var(--mu);background:transparent;border:0;transition:.2s}
 .navA button span{display:none;font-weight:800;font-size:14px}.navA button.on{background:var(--ac);color:#111}.navA button.on span{display:inline}
 .navA svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .dim{position:fixed;inset:0;background:#000a;z-index:9;display:none}.dim.on{display:block}
