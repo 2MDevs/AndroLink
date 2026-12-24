@@ -56,7 +56,7 @@ jobs:
           WA_LANG=pt_BR
           WA_CONFIRMAR="Recebido! Já estou indo até você. 🛵"
           LIMITE_DIA=150
-          CREDITOS_TESTE=20
+          CREDITOS_TESTE=0
           INFINITEPAY_HANDLE=losmonteiro
           EOF2
           sed -i 's/^ *//' functions/.env
