@@ -633,6 +633,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  if(view==='login'&&u){show('home');}
  redesenha();if(!u)return;
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
+ firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
  ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),()=>{}));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),()=>{}));

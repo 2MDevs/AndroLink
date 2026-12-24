@@ -1,7 +1,6 @@
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const { defineSecret, defineString, defineInt } = require('firebase-functions/params');
-const functionsV1 = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const W = require('./whatsapp');
 
@@ -40,20 +39,31 @@ async function graph(caminho, corpo) {
 }
 
 // Conta nova ganha créditos de teste
-exports.novoUsuario = functionsV1.region(REGIAO).auth.user().onCreate(async (user) => {
-  await db.doc(`usuarios/${user.uid}`).set({
-    email: user.email || '', nome: user.displayName || '', loja: '',
-    creditos: CREDITOS_TESTE.value(), criado: FV.serverTimestamp(),
-  }, { merge: true });
+// Cria o perfil da conta (20 créditos de teste) na primeira vez que o app abre logado.
+async function garantirPerfil(uid, token) {
+  const ref = db.doc(`usuarios/${uid}`);
+  await db.runTransaction(async (t) => {
+    const d = await t.get(ref);
+    if (d.exists) return;
+    t.set(ref, {
+      email: (token && token.email) || '', nome: (token && token.name) || '', loja: '',
+      creditos: CREDITOS_TESTE.value(), criado: FV.serverTimestamp(),
+    });
+  });
+  return ref;
+}
+exports.criarPerfil = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  await garantirPerfil(req.auth.uid, req.auth.token);
+  return { ok: true };
 });
 
 // App pede para avisar clientes: envia o modelo aprovado pela API oficial
 exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login para enviar.');
   const uid = req.auth.uid;
-  const refU = db.doc(`usuarios/${uid}`);
+  const refU = await garantirPerfil(uid, req.auth.token);
   const u = (await refU.get()).data();
-  if (!u) throw new HttpsError('failed-precondition', 'Conta ainda sendo criada, tente de novo em alguns segundos.');
   if (u.bloqueado === true) throw new HttpsError('permission-denied', 'Conta bloqueada.');
   const loja = String((req.data && req.data.loja) || u.loja || '').slice(0, 60);
   if (!loja) throw new HttpsError('failed-precondition', 'Informe o nome da loja nos Ajustes.');
