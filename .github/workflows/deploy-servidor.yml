@@ -46,12 +46,21 @@ jobs:
           done
       - name: Configuração
         if: env.TEM_SA == 'true'
+        env:
+          V_PHONE: ${{ vars.WA_PHONE_ID || '1552468424613503' }}
+          V_TEMPLATE: ${{ vars.WA_TEMPLATE || 'motool_localizacao' }}
         run: |
-          {
-            echo "WA_PHONE_ID=${{ vars.WA_PHONE_ID || '1552468424613503' }}"
-            [ -n "${{ vars.WA_TEMPLATE }}" ] && echo "WA_TEMPLATE=${{ vars.WA_TEMPLATE }}"
-            true
-          } > functions/.env
+          cat > functions/.env <<EOF2
+          WA_PHONE_ID=$V_PHONE
+          WA_TEMPLATE=$V_TEMPLATE
+          WA_LANG=pt_BR
+          WA_CONFIRMAR="Recebido! Já estou indo até você. 🛵"
+          LIMITE_DIA=150
+          CREDITOS_TESTE=20
+          INFINITEPAY_HANDLE=losmonteiro
+          EOF2
+          sed -i 's/^ *//' functions/.env
+          cat functions/.env
       - name: Publicar
         if: env.TEM_SA == 'true'
         run: firebase deploy --only functions,firestore,hosting --project "$PROJETO" --force --non-interactive
