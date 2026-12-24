@@ -1,10 +1,43 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Motool - Rota e localização do cliente</title><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<style>body{margin:0;background:#121417;color:#f3f4f6;font:17px/1.55 system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:48px 22px}
-img{width:min(420px,90%)}h1{font-size:26px;margin:28px 0 8px}p{color:#cfd3d8}a{color:#ffcc00}ul{color:#cfd3d8}footer{margin-top:48px;color:#9aa1ab;font-size:14px}</style></head>
-<body><main><img src="/logo.png" alt="Motool">
-<h1>A ferramenta do entregador de moto</h1>
-<p>O Motool organiza o percurso de entregas: monte a rota com as notas do dia, veja cada parada no mapa e siga com navegação por voz até o cliente.</p>
-<ul><li>Percurso com paradas numeradas no mapa</li><li>Localização do cliente para chegar no ponto certo</li><li>Navegação por voz e histórico das entregas</li></ul>
-<p>Contato: <a href="mailto:marcosmonteiro.devs@gmail.com">marcosmonteiro.devs@gmail.com</a></p>
-<footer><a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a> · Motool</footer></main></body></html>
+<title>Motool - A ferramenta do entregador de moto</title><meta name="description" content="Percurso no mapa, navegação por voz e localização do cliente num app só. Feito pro motoboy.">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Motool - A ferramenta do entregador de moto"><meta property="og:image" content="https://appmotool.web.app/logo.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121417;color:#f3f4f6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#ffcc00}.w{max-width:1100px;margin:0 auto;padding:0 22px}
+.hero{display:flex;gap:40px;align-items:center;padding:46px 0 36px}.hero .l{flex:1}
+.lg{height:46px}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:22px 0 12px}.hero h1 b{color:#ffcc00}
+.hero p{color:#cfd3d8;font-size:17px;margin:0 0 24px;max-width:560px}
+.dl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.btn{background:#ffcc00;color:#111;font-weight:800;border-radius:16px;padding:16px 26px;font-size:18px;text-decoration:none;display:inline-flex;gap:10px;align-items:center}
+.qr{display:flex;gap:12px;align-items:center;background:#1b1e23;border-radius:16px;padding:10px 14px}
+.qr #q{background:#fff;padding:6px;border-radius:8px;width:98px;height:98px}.qr #q img,.qr #q canvas{width:86px!important;height:86px!important}
+.qr small{color:#9aa1ab;font-size:13px;line-height:1.35}
+.note{color:#9aa1ab;font-size:13px;margin-top:12px}
+.ph{flex:none;width:270px;border-radius:32px;border:7px solid #22252b;overflow:hidden;box-shadow:0 20px 50px #000a}.ph img{width:100%;display:block}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-bottom:30px}.f{background:#1b1e23;border-radius:16px;padding:18px}.f b{display:block;color:#ffcc00;font-size:17px;margin-bottom:6px}.f span{color:#cfd3d8;font-size:14px}
+.steps h2{font-size:21px;margin:6px 0 14px}.sl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:36px}.s{display:flex;gap:12px}.s i{flex:none;width:34px;height:34px;border-radius:50%;background:#ffcc00;color:#111;font-style:normal;font-weight:800;display:grid;place-items:center}.s span{color:#cfd3d8;font-size:15px}
+footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:14px}
+@media (max-width:860px){.hero{flex-direction:column;align-items:stretch;padding-top:28px}.btn{width:100%;justify-content:center}.qr{display:none}.ph{width:220px;margin:0 auto}.feat,.sl{grid-template-columns:1fr}.note{text-align:center}}
+</style></head><body>
+<main class="w">
+<section class="hero"><div class="l"><img class="lg" src="/logo.png" alt="Motool">
+<h1>A ferramenta do<br><b>entregador de moto</b></h1>
+<p>Monte o percurso com as notas do dia, veja cada entrega no mapa e chegue no lugar certo: o Motool localiza o cliente e ajusta o pino sozinho.</p>
+<div class="dl"><a class="btn" href="/baixar">⬇ Baixar o Motool</a><div class="qr"><div id="q"></div><small>Aponte a câmera<br>do celular para<br>baixar o app</small></div></div>
+<div class="note">Android · grátis pra começar · 20 créditos de boas-vindas</div></div>
+<div class="ph"><img src="/tela.png" alt="Tela do Motool com as entregas do percurso"></div></section>
+<section class="feat">
+<div class="f"><b>📍 Localiza o cliente</b><span>Um toque em "Localizar" e o pino vai pro lugar exato quando o cliente responder.</span></div>
+<div class="f"><b>🗺️ Percurso no mapa</b><span>Entregas numeradas, ordem do seu jeito e foto da nota pra cadastrar rápido.</span></div>
+<div class="f"><b>🔊 Navegação por voz</b><span>Siga de uma entrega pra outra ouvindo as instruções, sem tirar a mão do guidão.</span></div>
+<div class="f"><b>💳 Sem mensalidade</b><span>Recarregue créditos quando precisar, a partir de R$ 5.</span></div></section>
+<section class="steps"><h2>Como funciona</h2><div class="sl">
+<div class="s"><i>1</i><span>Cadastre as entregas: nome, endereço e telefone, ou foto da nota.</span></div>
+<div class="s"><i>2</i><span>Toque em Localizar: o pino se ajusta quando o cliente responde.</span></div>
+<div class="s"><i>3</i><span>Inicie o percurso e siga a voz até a última entrega.</span></div></div></section>
+<footer>Motool · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a> · <a href="mailto:marcosmonteiro.devs@gmail.com">marcosmonteiro.devs@gmail.com</a></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>try{new QRCode(document.getElementById('q'),{text:'https://appmotool.web.app/baixar',width:172,height:172,colorDark:'#121417',colorLight:'#ffffff'})}catch(e){document.querySelector('.qr').style.display='none'}</script>
+</body></html>

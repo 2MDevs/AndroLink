@@ -1,5 +1,28 @@
 {
-  "functions": [{ "source": "functions", "codebase": "default", "runtime": "nodejs22" }],
-  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "hosting": { "public": "site", "cleanUrls": true, "ignore": ["firebase.json", "**/.*"] }
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22"
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "site",
+    "cleanUrls": true,
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
+    "redirects": [
+      {
+        "source": "/baixar",
+        "destination": "https://github.com/2MDevs/AndroLink/releases/latest/download/Motool.apk",
+        "type": 302
+      }
+    ]
+  }
 }
