@@ -1,6 +1,9 @@
 Conheça o Motool, a ferramenta do entregador de moto.
-Chegou no restaurante? Inicie o trabalho e monte o percurso com as entregas do dia, digitando o endereço ou tirando uma foto da nota.
-Salvou a entrega? O Motool já localiza o cliente pra você.
-Quando ele responde, o pino vai direto para o lugar certo. Sem rodar, sem ligar, sem perder tempo.
-Depois é só seguir a voz, de entrega em entrega, com as mãos no guidão.
+Chegou no restaurante? Toque em Iniciar trabalho e coloque o nome do lugar.
+Agora, toque em Novo percurso e digite a rua da entrega.
+Escolha o endereço, coloque o nome e o telefone do cliente, e salve.
+Pronto! O Motool já está localizando o cliente.
+Quando ele responde, o pino vai direto para o lugar certo.
+Adicione as outras entregas do mesmo jeito.
+Depois é só tocar em Iniciar percurso e seguir a voz, de entrega em entrega.
 Motool. Baixe grátis e entregue mais rápido.
