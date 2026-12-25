@@ -14,7 +14,8 @@ a{color:#ffcc00}.w{max-width:1100px;margin:0 auto;padding:0 22px}
 .qr #q{background:#fff;padding:6px;border-radius:8px;width:98px;height:98px}.qr #q img,.qr #q canvas{width:86px!important;height:86px!important}
 .qr small{color:#9aa1ab;font-size:13px;line-height:1.35}
 .note{color:#9aa1ab;font-size:13px;margin-top:12px}
-.ph{flex:none;width:270px;border-radius:32px;border:7px solid #22252b;overflow:hidden;box-shadow:0 20px 50px #000a}.ph img{width:100%;display:block}
+.ph{flex:none;width:270px;border-radius:32px;border:7px solid #22252b;overflow:hidden;box-shadow:0 20px 50px #000a}.ph img,.ph video{width:100%;display:block}.ph.vid{position:relative;aspect-ratio:9/16;background:#121417}.ph.vid video{height:100%;object-fit:cover}
+.som{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;background:#ffcc00;color:#111;border:0;border-radius:99px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 6px 18px #0008}.som svg{width:18px;height:18px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.som.on{background:#1b1e23cc;color:#fff}.som.on svg{stroke:#fff}
 .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-bottom:30px}.f{background:#1b1e23;border-radius:16px;padding:18px}.f b{display:block;color:#ffcc00;font-size:17px;margin-bottom:6px}.f span{color:#cfd3d8;font-size:14px}
 .steps h2{font-size:21px;margin:6px 0 14px}.sl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:36px}.s{display:flex;gap:12px}.s i{flex:none;width:34px;height:34px;border-radius:50%;background:#ffcc00;color:#111;font-style:normal;font-weight:800;display:grid;place-items:center}.s span{color:#cfd3d8;font-size:15px}
 footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:14px}
@@ -26,7 +27,8 @@ footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:
 <p>Monte o percurso com as notas do dia, veja cada entrega no mapa e chegue no lugar certo.</p>
 <div class="dl"><a class="btn" href="/baixar">⬇ Baixar o Motool</a><div class="qr"><div id="q"></div><small>Aponte a câmera<br>do celular para<br>baixar o app</small></div></div>
 <div class="note">Android · grátis pra começar · 20 créditos de boas-vindas</div></div>
-<div class="ph"><img src="/tela.png" alt="Tela do Motool com as entregas do percurso"></div></section>
+<div class="ph vid"><video id="vd" src="/motool.mp4" poster="/video-capa.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: o que o Motool faz"></video>
+<button class="som" id="som" aria-label="Ativar som"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Ouvir</span></button></div></section>
 <section class="feat">
 <div class="f"><b>📍 Localiza o cliente</b><span>Encontre o cliente com um toque e entregue sem rodar.</span></div>
 <div class="f"><b>🗺️ Percurso no mapa</b><span>Entregas numeradas, ordem do seu jeito e foto da nota pra cadastrar rápido.</span></div>
@@ -38,6 +40,7 @@ footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:
 <div class="s"><i>3</i><span>Inicie o percurso e siga a voz até a última entrega.</span></div></div></section>
 <footer>Motool · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a> · <a href="mailto:marcosmonteiro.devs@gmail.com">marcosmonteiro.devs@gmail.com</a></footer>
 </main>
+<script>(()=>{const v=document.getElementById('vd'),b=document.getElementById('som');b.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}b.classList.toggle('on',!v.muted);b.querySelector('span').textContent=v.muted?'Ouvir':'Som ligado'}})()</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>try{new QRCode(document.getElementById('q'),{text:'https://appmotool.web.app/baixar',width:172,height:172,colorDark:'#121417',colorLight:'#ffffff'})}catch(e){document.querySelector('.qr').style.display='none'}</script>
 </body></html>
