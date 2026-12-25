@@ -74,7 +74,7 @@ function eventos(body) {
         }
       }
       for (const s of v.statuses || []) {
-        out.push({ tipo: 'status', para: s.recipient_id, wamid: s.id, status: s.status, erro: s.errors && s.errors[0] ? limpa(s.errors[0].title || s.errors[0].message, 200) : '' });
+        out.push({ tipo: 'status', para: s.recipient_id, wamid: s.id, status: s.status, ts: s.timestamp ? Number(s.timestamp) : null, erro: s.errors && s.errors[0] ? limpa(s.errors[0].title || s.errors[0].message, 200) : '' });
       }
     }
   }

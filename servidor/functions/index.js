@@ -173,32 +173,43 @@ exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
   const hoje = (await db.collection(`usuarios/${uid}/envios`).where('em', '>=', TS.fromDate(inicioDia)).count().get()).data().count;
   const restante = Math.max(0, LIMITE_DIA.value() - hoje);
 
-  const resultados = [];
-  for (const it of itens) {
+  // Valida e reserva os créditos primeiro; depois manda todas as mensagens AO MESMO TEMPO
+  const resultados = new Array(itens.length);
+  const envios = [];
+  let aceitos = 0;
+  for (let k = 0; k < itens.length; k++) {
+    const it = itens[k];
     const id = String(it.id || '').slice(0, 40);
     const para = W.normTel(it.tel);
-    if (!id || !para) { resultados.push({ id, ok: false, erro: 'Número inválido' }); continue; }
-    if (resultados.filter((r) => r.ok).length >= restante) { resultados.push({ id, ok: false, erro: 'Limite diário atingido' }); continue; }
-    if (usaCreditos) {
-      // reserva 1 crédito antes de enviar (devolvido se a Meta recusar)
-      const reservou = await db.runTransaction(async (t) => {
-        const atual = ((await t.get(refU)).data() || {}).creditos || 0;
-        if (atual < 1) return false;
-        t.update(refU, { creditos: FV.increment(-1) });
-        return true;
-      });
-      if (!reservou) { resultados.push({ id, ok: false, erro: 'Sem créditos' }); continue; }
-    }
+    if (!id || !para) { resultados[k] = { id, ok: false, erro: 'Número inválido' }; continue; }
+    if (aceitos >= restante) { resultados[k] = { id, ok: false, erro: 'Limite diário atingido' }; continue; }
+    aceitos++;
+    envios.push({ k, it, id, para });
+  }
+  if (usaCreditos && envios.length) {
+    const n = await db.runTransaction(async (t) => {
+      const atual = ((await t.get(refU)).data() || {}).creditos || 0;
+      const q = Math.min(atual, envios.length);
+      if (q > 0) t.update(refU, { creditos: FV.increment(-q) });
+      return q;
+    });
+    for (const e of envios.splice(n)) resultados[e.k] = { id: e.id, ok: false, erro: 'Sem créditos' };
+  }
+  const t0 = Date.now();
+  await Promise.all(envios.map(async ({ k, it, id, para }) => {
     const corpo = W.corpoModelo({ para, modelo: WA_TEMPLATE.value(), idioma: WA_LANG.value(), cliente: it.nome, loja });
     const { ok, j } = await graph(`${WA_PHONE_ID.value()}/messages`, corpo);
     if (!ok) {
       const erro = (j.error && (j.error.error_user_msg || j.error.message)) || 'Falha no envio';
       logger.warn('envio falhou', { uid, erro });
       if (usaCreditos) await refU.update({ creditos: FV.increment(1) });
-      resultados.push({ id, ok: false, erro });
-      continue;
+      resultados[k] = { id, ok: false, erro };
+      return;
     }
-    const wamid = j.messages && j.messages[0] && j.messages[0].id;
+    const msg = (j.messages && j.messages[0]) || {};
+    const wamid = msg.id;
+    const situacao = msg.message_status || '';
+    logger.info('enviado à Meta', { wamid, situacao, ms: Date.now() - t0 });
     const waId = (j.contacts && j.contacts[0] && j.contacts[0].wa_id) || para;
     const contato = {
       uid, pid: String(it.pid || '').slice(0, 40), paradaId: id,
@@ -207,12 +218,12 @@ exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
     };
     const lote = db.batch();
     for (const n of new Set([...W.variacoes(para), ...W.variacoes(waId)])) lote.set(db.doc(`contatos/${n}`), contato);
-    lote.set(db.collection(`usuarios/${uid}/envios`).doc(), { paradaId: id, para, wamid: wamid || '', em: FV.serverTimestamp() });
-    lote.set(db.doc(`usuarios/${uid}/status/${id}`), { status: 'enviando', wamid: wamid || '', em: FV.serverTimestamp() });
-    if (wamid) lote.set(db.doc(`wamids/${wamid}`), { uid, paradaId: id, em: FV.serverTimestamp() });
+    lote.set(db.collection(`usuarios/${uid}/envios`).doc(), { paradaId: id, para, wamid: wamid || '', situacao, em: FV.serverTimestamp(), enviadoMs: Date.now() });
+    lote.set(db.doc(`usuarios/${uid}/status/${id}`), { status: situacao === 'held_for_quality_assessment' ? 'retida pela Meta' : 'enviando', wamid: wamid || '', em: FV.serverTimestamp() });
+    if (wamid) lote.set(db.doc(`wamids/${wamid}`), { uid, paradaId: id, enviadoMs: Date.now(), situacao, em: FV.serverTimestamp() });
     await lote.commit();
-    resultados.push({ id, ok: true });
-  }
+    resultados[k] = { id, ok: true, situacao };
+  }));
   const fim = (await refU.get()).data() || {};
   return { resultados, restante: restante - resultados.filter((r) => r.ok).length, creditos: usaCreditos ? (fim.creditos || 0) : null };
 });
@@ -244,7 +255,9 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
       if (ev.tipo === 'status') {
         const w = ev.wamid ? await db.doc(`wamids/${ev.wamid}`).get() : null;
         if (w && w.exists) {
-          const { uid, paradaId } = w.data();
+          const { uid, paradaId, enviadoMs } = w.data();
+          logger.info('status da Meta', { wamid: ev.wamid, status: ev.status, metaTs: ev.ts || null, segDesdeEnvio: enviadoMs ? Math.round((Date.now() - enviadoMs) / 1000) : null, erro: ev.erro || '' });
+          await db.doc(`wamids/${ev.wamid}`).set({ [`t_${ev.status}`]: Date.now() }, { merge: true });
           await db.doc(`usuarios/${uid}/status/${paradaId}`).set({ status: ev.status, erro: ev.erro || '', em: FV.serverTimestamp() }, { merge: true });
         }
         continue;
