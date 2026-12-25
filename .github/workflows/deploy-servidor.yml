@@ -69,3 +69,11 @@ jobs:
       - name: Endereço do webhook
         if: env.TEM_SA == 'true'
         run: echo "Webhook da Meta https://southamerica-east1-$PROJETO.cloudfunctions.net/whatsappWebhook" >> "$GITHUB_STEP_SUMMARY"
+      - name: Inscrever a conta do WhatsApp no app (para o webhook receber as respostas)
+        if: env.TEM_SA == 'true'
+        env:
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+        run: |
+          WABA=2397282491105199
+          echo "Inscrevendo:"; curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" -H "Authorization: Bearer $WA_TOKEN"; echo
+          echo "Apps inscritos:"; curl -s "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" -H "Authorization: Bearer $WA_TOKEN"; echo

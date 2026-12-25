@@ -675,11 +675,13 @@ function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
  $('#cmt').textContent=s.ifood?'0800 · pedido iFood':(s.tel?mascara(s.tel):'');
  $('#ctroca').onclick=()=>{$('#cmask').style.display='none';$('#ctel').style.display='block';$('#ctel').focus()};
  const salvar=()=>{s.cliente=$('#cnome').value.trim();const raw=$('#ctel').value.trim();
-  if($('#ctel').style.display!=='none'&&raw){if(ehIfood(raw)){s.tel='';s.ifood=true}else{const t=normTel(raw);if(!t)return false;s.tel=t;s.ifood=false;s.avisado=null;s.loc=null}}
-  save();return true};
+  let novo=false;if($('#ctel').style.display!=='none'&&raw){if(ehIfood(raw)){s.tel='';s.ifood=true}else{const t=normTel(raw);if(!t)return false;novo=t!==s.tel||!s.avisado;s.tel=t;s.ifood=false;s.avisado=null;s.loc=null}}
+  save();return novo?'tel':true};
  const fecha=()=>{$('#cdlg').classList.remove('on');if(view==='edit')renderEdit()};
  $('#cN').onclick=fecha;
- $('#cS').onclick=()=>{if(!salvar()){toast('Telefone inválido: use DDD + número');return}fecha()};
+ $('#cS').onclick=()=>{const r=salvar();if(!r){toast('Telefone inválido: use DDD + número');return}fecha();
+  // Já pede a localização assim que o telefone é salvo (sem esperar o botão Localizar)
+  const c=creditos();if(r==='tel'&&s.tel&&fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))avisarApi(p,[i],false)};
  $('#cdlg').classList.add('on');setTimeout(()=>{if(nova||!s.cliente)$('#cnome').focus()},150)}
 $('#nwa').style.display='none';
 
