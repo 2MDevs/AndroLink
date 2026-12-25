@@ -888,8 +888,14 @@ const vnum=v=>String(v||'').replace(/^v/,'').split('.').map(n=>parseInt(n,10)||0
 const maisNova=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checaVersao(){const atual=versaoApp();if(!atual||!/^\d+\.\d+\.\d+$/.test(atual))return;
  try{const r=await fetch('https://appmotool.web.app/api/versao',{cache:'no-store'});const j=await r.json();
-  if(j&&j.versao&&maisNova(j.versao,atual)){$('#uvA').textContent='Sua: v'+atual;$('#uvN').textContent='Nova: v'+j.versao;$('#upd').classList.add('on');
-   $('#uok').onclick=()=>abrirUrl(j.url||'https://appmotool.web.app')}}catch(e){}}
+  if(j&&j.versao&&maisNova(j.versao,atual)){updPend={atual,nova:j.versao,url:j.url||'https://appmotool.web.app'};mostraUpd()}}catch(e){}}
+// Não atrapalha a navegação: só aparece quando não houver percurso em rota
+let updPend=null;
+const emRota=()=>db.percursos.some(p=>p.status==='andamento');
+function mostraUpd(){if(!updPend||emRota()||$('#upd').classList.contains('on'))return;
+ $('#uvA').textContent='Sua: v'+updPend.atual;$('#uvN').textContent='Nova: v'+updPend.nova;$('#upd').classList.add('on');
+ $('#uok').onclick=()=>abrirUrl(updPend.url)}
+setInterval(mostraUpd,5000);
 setTimeout(checaVersao,1500);setInterval(checaVersao,30*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 
