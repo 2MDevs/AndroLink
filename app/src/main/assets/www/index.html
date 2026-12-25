@@ -51,6 +51,13 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 #upd .uc{width:100%;max-width:480px;background:var(--pn);border:1px solid var(--ln);border-radius:24px;padding:22px 20px 18px;text-align:center;animation:gpop .4s}
 #upd .ui{width:72px;height:72px;border-radius:22px;background:var(--ac);display:grid;place-items:center;margin:0 auto}#upd .ui svg{width:38px;height:38px;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #upd h3{font-size:24px;margin:16px 0 4px}#upd .uv{display:flex;justify-content:center;gap:10px;margin:16px 0 4px;font-weight:700;flex-wrap:wrap}#upd .uv span{background:var(--bg);border-radius:99px;padding:6px 12px;color:var(--mu)}#upd .uv .n{background:#3a3000;color:var(--ac)}
+.tc{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:13px 14px;margin-bottom:8px;min-height:0}
+.tc .ti{width:42px;height:42px;border-radius:13px;background:var(--pn2);display:grid;place-items:center;flex:none;color:var(--ac)}.tc .ti svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tc .tx{flex:1;min-width:0}.tc .n{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}.tc .m{font-size:12.5px;color:var(--mu);margin-top:1px}
+.tc .r{text-align:right;font-size:12px;color:var(--mu);white-space:nowrap}.tc .r b{display:block;font-size:17px;color:var(--ink)}
+.tc.on{border-color:var(--ac);background:linear-gradient(0deg,#ffcc0010,#ffcc0010),var(--pn)}.tc .ab{font-size:10.5px;font-weight:900;color:#111;background:var(--ac);border-radius:99px;padding:2px 7px;letter-spacing:.4px}
+.td{padding:4px 0 0}.td .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.td h2{font-size:24px;margin:0}.td .m{color:var(--mu);font-size:13px;margin-top:2px}
+.td .acts{display:flex;gap:8px;margin-top:12px}.td .acts button{flex:1;white-space:nowrap;padding:0 10px}
 </style>
 </head>
 <body data-v="home">
@@ -462,9 +469,9 @@ function moveStop(p,from,to){const[s]=p.paradas.splice(from,1);p.paradas.splice(
 /* ---------- navegação entre telas ---------- */
 function show(v){view=v;document.body.dataset.v=v;window.scrollTo(0,0);
  if(v!=='verif')pararVerif();
- ({login:renderLogin,pin:renderPin,cadastro:renderCadastro,verif:renderVerif,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
+ ({trab:renderTrab,login:renderLogin,pin:renderPin,cadastro:renderCadastro,verif:renderVerif,home:renderHome,edit:()=>renderEdit(true),detail:renderDetail,cfg:renderCfg,nav:()=>{}})[v]();
  if(map)setTimeout(()=>map.invalidateSize(),60)}
-$('#back').onclick=()=>{hint('');pendente=null;if(view==='cfg'&&cur&&P())show(P().status==='finalizado'?'detail':'edit');else{cur=null;show('home')}};
+$('#back').onclick=()=>{hint('');pendente=null;if(view==='cfg'&&cur&&P())show(P().status==='finalizado'?'detail':'edit');else if((view==='detail'||view==='edit')&&curTrab&&view!=='trab'){cur=null;show('trab')}else{cur=null;curTrab=null;show('home')}};
 $('#gear').onclick=()=>show('cfg');
 const title=h=>$('#ttl').innerHTML=h;
 
@@ -484,8 +491,7 @@ function renderHome(){title('<b>Per</b>curso');
  const ent=hj.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0);
  const ativos=db.percursos.filter(p=>p.status!=='finalizado');
  const q=busca.trim().toLowerCase();
- let fin=db.percursos.filter(p=>p.status==='finalizado'&&(!q||p.nome.toLowerCase().includes(q)||p.paradas.some(s=>s.rua.toLowerCase().includes(q))));
- const total=fin.length;if(!todos&&!q)fin=fin.slice(0,6);
+ 
  const dataTxt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  const liveCard=p=>{const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,ix=p.paradas.findIndex(s=>!s.entregue),nx=p.paradas[ix];
   const rota=p.status==='andamento',dist=nx&&myPos&&nx.lat!=null?' · '+km(hav(myPos,[nx.lat,nx.lon])):'';
@@ -494,12 +500,15 @@ function renderHome(){title('<b>Per</b>curso');
   <div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
   ${n?`<div class="dots">${p.paradas.map((s,i)=>`<span class="${s.entregue?'ok':i===ix&&rota?'at':''}">${s.entregue?'✓':i+1}</span>`).join('')}</div>`:''}
   <button class="cont" data-go="${p.id}" data-nav="${rota&&nx?1:''}">${rota&&nx?I.play+'Continuar navegação':'Continuar montando'}</button></div>`};
+ const ICT='<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg>';
  let lastDay='';const vistoT=new Set();
- const hist=fin.map(p=>{const dl=diaLabel(p.criado);const head=dl!==lastDay?`<div class="day">${esc(dl)}</div>`:'';lastDay=dl;
-  const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,min=p.fim&&p.inicio?Math.max(1,Math.round((p.fim-p.inicio)/60000)):0;
-  const tb=p.trabalho&&db.trabalhos.find(t=>t.id===p.trabalho);let th='';
-  if(tb&&!vistoT.has(tb.id)){vistoT.add(tb.id);const r=resumoTrab(tb);th=`<div class="th"><div><div class="n">${esc(tb.nome)}</div><div class="m">${hora(tb.inicio)}–${tb.fim?hora(tb.fim):'agora'} · ${r.dur}</div></div><div class="r">${r.perc} ${r.perc===1?'percurso':'percursos'}<br>${r.ent} entregas</div></div>`}
-  return head+th+`<button class="hc" data-id="${p.id}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${hora(p.inicio)}–${hora(p.fim)}</div></div><div class="r"><b>${min} min</b>${d}/${n}${d===n?' ✓':''}</div></button>`}).join('');
+ const casaT=t=>!q||t.nome.toLowerCase().includes(q)||percDoTrab(t).some(p=>p.nome.toLowerCase().includes(q)||p.paradas.some(s=>s.rua.toLowerCase().includes(q)));
+ let trs=db.trabalhos.slice().sort((a,b)=>b.inicio-a.inicio).filter(casaT);
+ const soltos=db.percursos.filter(p=>!p.trabalho&&p.status==='finalizado'&&(!q||p.nome.toLowerCase().includes(q)||p.paradas.some(s=>s.rua.toLowerCase().includes(q))));
+ const total=trs.length;if(!todos&&!q)trs=trs.slice(0,8);
+ const hist=trs.map(t=>{const dl=diaLabel(t.inicio);const head=dl!==lastDay?`<div class="day">${esc(dl)}</div>`:'';lastDay=dl;const r=resumoTrab(t),on=t.id===db.trabalhoAtual;
+  return head+`<button class="tc${on?' on':''}" data-t="${t.id}"><div class="ti">${ICT}</div><div class="tx"><div class="n"><span style="overflow:hidden;text-overflow:ellipsis">${esc(t.nome)}</span>${on?'<span class="ab">ABERTO</span>':''}</div><div class="m">${hora(t.inicio)}–${t.fim?hora(t.fim):'agora'} · ${r.dur}</div></div><div class="r"><b>${r.ent}</b>${r.ent===1?'entrega':'entregas'}<br>${r.perc} ${r.perc===1?'percurso':'percursos'}</div></button>`}).join('')
+  +(soltos.length?`<div class="day">Antes dos trabalhos</div><button class="tc" data-t="_solto"><div class="ti">${ICT}</div><div class="tx"><div class="n">Percursos sem trabalho</div><div class="m">Feitos antes desta versão</div></div><div class="r"><b>${soltos.length}</b>${soltos.length===1?'percurso':'percursos'}</div></button>`:'');
  const vazio=!ativos.length&&!hj.length;
  $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><img src="logo.png" alt="Motool" style="height:30px;display:block"></div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
  <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
@@ -509,11 +518,12 @@ ${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl">
  <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
  ${ativos.map(liveCard).join('')}
  ${vazio?`<div class="empty"><h3>Pronto pra ${db.percursos.length?'próxima':'primeira'} saída?</h3><div class="sm" style="margin-top:4px">Monte o percurso em 3 passos</div><div class="steps"><div class="stp"><b>1</b>Informe as notas</div><div class="stp"><b>2</b>Busque ou fotografe as ruas</div><div class="stp"><b>3</b>Inicie e siga a voz</div></div></div>`:''}
- <div class="sh"><h4>Histórico</h4>${total>6&&!q?`<button id="todos">${todos?'Mostrar menos':'Ver todos ('+total+')'}</button>`:''}</div>
- ${total||q?`<label class="hsrch">${I.srch}<input id="busca" placeholder="Buscar por rua ou percurso" value="${esc(busca)}" aria-label="Buscar no histórico"></label>`:''}
- <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Os percursos fechados aparecem aqui.'}</p>`}</div></div>`;
+ <div class="sh"><h4>Trabalhos</h4>${total>8&&!q?`<button id="todos">${todos?'Mostrar menos':'Ver todos ('+total+')'}</button>`:''}</div>
+ ${total||soltos.length||q?`<label class="hsrch">${I.srch}<input id="busca" placeholder="Buscar trabalho ou rua" value="${esc(busca)}" aria-label="Buscar nos trabalhos"></label>`:''}
+ <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Seus trabalhos aparecem aqui.'}</p>`}</div></div>`;
  $('#novo').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
  if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
+ const tcard=$('#sheet .trab:not(.off)');if(tcard){tcard.style.cursor='pointer';tcard.onclick=e=>{if(e.target.closest('#tenc'))return;curTrab=db.trabalhoAtual;show('trab')}}
  $('#hgear').onclick=()=>show('cfg');
  const lg=$('#sheet .hero .logo');if(lg&&fbUser&&fbUser.uid===ADMIN_UID){lg.style.cursor='pointer';lg.onclick=()=>{pinModo=null;show('pin')}}
  if($('#hcred'))$('#hcred').onclick=()=>{if(!fbUser)return show('login');if(creditos()===0)return telaRecarga();show('cfg')};
@@ -521,6 +531,7 @@ ${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl">
  if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
  $('#sheet').querySelectorAll('.cont').forEach(b=>b.onclick=()=>{cur=b.dataset.go;expandido=false;if(b.dataset.nav)iniciar();else show('edit')});
  $('#sheet').querySelectorAll('.hc').forEach(b=>b.onclick=()=>{cur=b.dataset.id;show('detail')});
+ $('#sheet').querySelectorAll('.tc[data-t]').forEach(b=>b.onclick=()=>{curTrab=b.dataset.t;show('trab')});
  if(stopsLayer)stopsLayer.clearLayers();if(routeLine){routeLine.remove();routeLine=null}}
 
 /* ---------- EDITOR ---------- */
@@ -774,6 +785,23 @@ function confete(){const cv=$('#gcv'),dpr=window.devicePixelRatio||1,W=cv.client
  const f=t=>{const el=t-t0;g.clearRect(0,0,W,H);let vivos=0;for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+20)vivos++;g.save();g.globalAlpha=el>3500?Math.max(0,1-(el-3500)/1200):1;g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r)));g.restore()}
   if(el<4700&&vivos)giftAnim=requestAnimationFrame(f);else g.clearRect(0,0,W,H)};giftAnim=requestAnimationFrame(f)}
 
+/* ---------- tela de um trabalho (os percursos ficam dentro dele) ---------- */
+let curTrab=null;
+function renderTrab(){const solto=curTrab==='_solto',t=solto?null:db.trabalhos.find(x=>x.id===curTrab);if(!solto&&!t){curTrab=null;show('home');return}
+ const ps=(solto?db.percursos.filter(p=>!p.trabalho):percDoTrab(t)).slice().sort((a,b)=>b.criado-a.criado);
+ const on=t&&t.id===db.trabalhoAtual,r=t?resumoTrab(t):{perc:ps.length,ent:ps.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0),dur:'—'};
+ title('<b>'+esc(solto?'Sem trabalho':t.nome)+'</b>');
+ const card=p=>{const n=p.paradas.length,d=p.paradas.filter(s=>s.entregue).length,min=p.fim&&p.inicio?Math.max(1,Math.round((p.fim-p.inicio)/60000)):0,
+  st=p.status==='finalizado'?`${hora(p.inicio)}–${hora(p.fim)}`:p.status==='andamento'?'em rota agora':'montando';
+  return `<button class="hc" data-id="${p.id}" data-st="${p.status}">${mini(p)}<div class="tx"><div class="n">${esc(p.nome)}</div><div class="m">${n} ${n===1?'rua':'ruas'} · ${p.notas} notas · ${st}</div></div><div class="r">${min?`<b>${min} min</b>`:''}${d}/${n}${n&&d===n?' ✓':''}</div></button>`};
+ $('#sheet').innerHTML=`<div class="hw td"><div class="hd"><div style="min-width:0"><h2>${esc(solto?'Percursos sem trabalho':t.nome)}</h2><div class="m">${t?`${diaLabel(t.inicio)} · ${hora(t.inicio)}–${t.fim?hora(t.fim):'agora'}`:'Feitos antes da versão com trabalhos'}</div></div>${on?'<span class="tag" style="background:var(--ac);color:#111;font-weight:900;font-size:11px;padding:4px 9px;border-radius:99px">ABERTO</span>':''}</div>
+ <div class="tres"><div><b>${r.perc}</b><span>${r.perc===1?'percurso':'percursos'}</span></div><div><b>${r.ent}</b><span>entregas</span></div><div><b>${r.dur}</b><span>${on?'até agora':'trabalhado'}</span></div></div>
+ ${on?`<div class="acts"><button class="pri" id="tnovo">${I.plus}Novo percurso</button><button class="ghost" id="tenc2">Encerrar</button></div>`:''}
+ <div class="sh"><h4>Percursos</h4></div>${ps.length?ps.map(card).join(''):'<p class="mu sm">Nenhum percurso neste trabalho ainda.</p>'}</div>`;
+ if($('#tnovo'))$('#tnovo').onclick=()=>{unlockVoice();cur=novoPercurso().id;expandido=false;show('edit')};
+ if($('#tenc2'))$('#tenc2').onclick=()=>encerrarTrabalho();
+ $('#sheet').querySelectorAll('.hc').forEach(b=>b.onclick=()=>{cur=b.dataset.id;show(b.dataset.st==='finalizado'?'detail':'edit')})}
+
 /* ---------- trabalhos (cada lugar onde o entregador trabalha) ---------- */
 const trabAtual=()=>db.trabalhoAtual?db.trabalhos.find(t=>t.id===db.trabalhoAtual)||null:null;
 const percDoTrab=t=>db.percursos.filter(p=>p.trabalho===t.id);
@@ -788,14 +816,14 @@ function dlgTrab(){return new Promise(ok=>{const nomes=[...new Set(db.trabalhos.
  $('#tdlg').classList.add('on');setTimeout(()=>$('#tnome').focus(),50)})}
 async function iniciarTrabalho(){const n=await dlgTrab();if(!n)return null;const t={id:uid(),nome:n,inicio:Date.now(),fim:null};
  db.trabalhos.push(t);db.trabalhoAtual=t.id;cfg.loja=n;save();
- toast(`Trabalho iniciado: <b>${esc(n)}</b>`);renderHome();return t}
+ toast(`Trabalho iniciado: <b>${esc(n)}</b>`);if(view==='home')renderHome();return t}
 async function encerrarTrabalho(){const t=trabAtual();if(!t)return;
  if(percDoTrab(t).some(p=>p.status==='andamento')){await ask('Percurso em rota','Finalize o percurso em rota antes de encerrar o trabalho.','Entendi');return}
  const r=resumoTrab(t);
  $('#tT').textContent='Encerrar trabalho?';$('#tM').innerHTML=`Em <b style="color:var(--ink)">${esc(t.nome)}</b>, desde ${hora(t.inicio)}.`;$('#tY').textContent='Encerrar';
  $('#tB').innerHTML=`<div class="tres"><div><b>${r.perc}</b><span>${r.perc===1?'percurso':'percursos'}</span></div><div><b>${r.ent}</b><span>entregas</span></div><div><b>${r.dur}</b><span>trabalhado</span></div></div><p class="mu sm" style="margin:10px 0 0">Percursos que ainda estão sendo montados ficam guardados neste trabalho.</p>`;
  const ok=await new Promise(res=>{$('#tY').onclick=()=>res(true);$('#tN').onclick=()=>res(false);$('#tdlg').classList.add('on')});$('#tdlg').classList.remove('on');
- if(!ok)return;t.fim=Date.now();db.trabalhoAtual=null;save();toast(`Trabalho encerrado: ${r.perc} percursos, ${r.ent} entregas`);renderHome()}
+ if(!ok)return;t.fim=Date.now();db.trabalhoAtual=null;save();toast(`Trabalho encerrado: ${r.perc} percursos, ${r.ent} entregas`);if(view==='trab')renderTrab();else renderHome()}
 
 /* ---------- modo admin: PIN de 6 dígitos guardado só no aparelho (criptografado) ---------- */
 const ADMIN_UID='Dp5uoQEoA0hOgnng4ZOkUyUlOwN2';
