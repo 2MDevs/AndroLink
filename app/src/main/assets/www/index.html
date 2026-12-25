@@ -7,7 +7,12 @@
 <title>Motool</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Motool">
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -61,6 +66,30 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 </style>
 </head>
 <body data-v="home">
+<script>/* Portão da versão web: Android usa o APK; iPhone só pelo app instalado na tela inicial */
+(()=>{if(window.AndroidTTS)return;const h=location.hostname;if(h==='localhost'||h==='127.0.0.1'||/[?&]web=1/.test(location.search))return;
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+inst=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;window.__IOS=ios;
+if(ios&&inst)return;
+const site='https://'+location.host+'/';let c;
+if(/Android/i.test(ua))c=`<div class="gi"><svg viewBox="0 0 24 24" style="width:48px;height:48px;fill:#3ddc84"><path d="M6 18c0 .6.4 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.6 0 1-.4 1-1V8H6zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zm-5-5.8.9-1.6c.1-.1 0-.3-.1-.3s-.3 0-.3.1l-.9 1.6a6 6 0 0 0-5.2 0L9 .4C8.9.3 8.7.3 8.6.3c-.1.1-.2.2-.1.3l.9 1.6A5.4 5.4 0 0 0 6 7h12a5.4 5.4 0 0 0-2.5-4.8z"/></svg></div>
+<h1>No Android, use o app</h1><p>O Motool pro Android é instalado pelo APK. Assim a voz e o GPS continuam funcionando mesmo com a tela bloqueada.</p>
+<a class="gb" href="/baixar">⬇ Baixar o APK</a><small>Grátis · Android 8 ou mais novo</small>`;
+else if(ios)c=`<img src="apple-touch-icon.png" class="ga"><h1>Instalar o Motool</h1><p>No iPhone o Motool funciona instalado na tela inicial. Leva 10 segundos:</p>
+<div class="gp"><i>1</i><div>Toque em <b>Compartilhar</b> <span class="gc"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v8h14v-8"/></svg></span><br><small>na barra do Safari</small></div></div>
+<div class="gp"><i>2</i><div>Toque em <span class="gk">Adicionar à Tela de Início</span></div></div>
+<div class="gp"><i>3</i><div>Toque em <b>Adicionar</b> e abra o Motool pelo ícone</div></div>
+<div class="gw">Precisa ser pelo <b>Safari</b>. Se abriu em outro navegador, copie o link e cole no Safari.</div><div style="margin-top:22px;color:#ffcc00;font-size:15px">O botão Compartilhar fica aqui embaixo ↓</div>`;
+else c=`<img src="logo.png" style="height:44px"><h1>Abra no celular</h1><p>O Motool é feito pro celular do entregador: APK no Android e instalação pela tela inicial no iPhone.</p><a class="gb" href="${site}">Ver como instalar</a>`;
+document.write(`<style>#portao{position:fixed;inset:0;z-index:2147483647;background:#121417;color:#f3f4f6;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(30px + env(safe-area-inset-top)) 26px 30px;font:16px/1.5 system-ui,-apple-system,sans-serif}
+#portao h1{font-size:25px;margin:20px 0 8px}#portao p{color:#cfd3d8;margin:0 0 6px;max-width:420px}#portao small{color:#9aa1ab;font-size:13px;margin-top:12px}
+#portao .gi{width:88px;height:88px;border-radius:24px;background:#1b1e23;display:grid;place-items:center}#portao .ga{width:76px;height:76px;border-radius:18px}
+#portao .gb{background:#ffcc00;color:#111;font-weight:800;border-radius:16px;padding:16px 26px;font-size:18px;text-decoration:none;width:100%;max-width:420px;margin-top:22px}
+#portao .gp{display:flex;gap:14px;text-align:left;width:100%;max-width:420px;margin-top:16px;font-size:16px}#portao .gp i{flex:none;width:30px;height:30px;border-radius:50%;background:#ffcc00;color:#111;font-style:normal;font-weight:800;display:grid;place-items:center}
+#portao .gc{display:inline-grid;place-items:center;width:28px;height:28px;background:#2a2e35;border-radius:8px;vertical-align:middle}#portao .gc svg{width:17px;height:17px;stroke:#4c8dff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#portao .gk{display:inline-block;background:#f3f4f6;color:#111;border-radius:9px;padding:4px 10px;font-weight:600;font-size:15px;margin-top:4px}
+#portao .gw{margin-top:20px;background:#26221a;border:1px solid #5a4a12;color:#ffd84d;border-radius:14px;padding:11px 14px;font-size:14px;max-width:420px;text-align:left}</style><div id="portao">${c}</div>`);
+window.__PORTAO=true})();</script>
 
 <style>
 #top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--ln);flex:none;z-index:5}
@@ -1146,7 +1175,7 @@ function setBanner(dist,txt,st){$('#ndist').textContent=dist==null?'':tela(dist)
 function muteIcon(){$('#nmute').innerHTML=cfg.mute?I.mute:I.vol}
 async function iniciar(){const p=P();unlockVoice();if(p.status==='aberto'){p.status='andamento';p.inicio=Date.now();save()}
  acordado(true);try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
- nav={idx:-1,r:null,k:1,said:{},off:0,lastRe:0,arrived:false,first:true};follow=true;manualZoom=false;$('#center').style.display='none';muteIcon();show('nav');proxima();glStart()}
+ nav={idx:-1,r:null,k:1,said:{},off:0,lastRe:0,arrived:false,first:true};if(window.__IOS&&!AN)setTimeout(()=>{toast('📱 Deixe o Motool aberto na tela durante a rota. Se trocar de app, a voz pausa.');const t=$('#toast');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),6000)},900);follow=true;manualZoom=false;$('#center').style.display='none';muteIcon();show('nav');proxima();glStart()}
 function proxima(){const p=P();const i=p.paradas.findIndex(s=>!s.entregue);if(i<0)return finalizar(true);
  nav.idx=i;nav.arrived=false;nav.r=null;const s=p.paradas[i];
  $('#nname').textContent=s.rua;$('#nend').textContent=s.end||'próxima entrega';$('#nnum').textContent=i+1;$('#ncount').textContent=`Entrega ${i+1} de ${p.paradas.length}`;$('#nrest').textContent='';$('#ndone').classList.remove('go');

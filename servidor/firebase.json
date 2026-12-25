@@ -32,6 +32,17 @@
           "region": "southamerica-east1"
         }
       }
+    ],
+    "headers": [
+      {
+        "source": "/app/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
     ]
   }
 }

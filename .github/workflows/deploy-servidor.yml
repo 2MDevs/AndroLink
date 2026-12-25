@@ -2,7 +2,7 @@ name: Publicar servidor (Firebase)
 on:
   push:
     branches: [main]
-    paths: ['servidor/**', '.github/workflows/deploy-servidor.yml']
+    paths: ['servidor/**', 'app/src/main/assets/www/**', '.github/workflows/deploy-servidor.yml']
   workflow_dispatch:
 jobs:
   deploy:
@@ -30,6 +30,11 @@ jobs:
         run: |
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: App web (iPhone)
+        if: env.TEM_SA == 'true'
+        run: |
+          W=../app/src/main/assets/www
+          cp $W/index.html $W/config.js $W/logo.png $W/icon-192.png $W/icon-512.png $W/admin.html site/app/
       - name: Firebase CLI
         if: env.TEM_SA == 'true'
         run: npm install -g firebase-tools@14

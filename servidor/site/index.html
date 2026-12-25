@@ -25,8 +25,8 @@ footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:
 <section class="hero"><div class="l"><img class="lg" src="/logo.png" alt="Motool">
 <h1>A ferramenta do<br><b>entregador de moto</b></h1>
 <p>Monte o percurso com as notas do dia, veja cada entrega no mapa e chegue no lugar certo.</p>
-<div class="dl"><a class="btn" href="/baixar">⬇ Baixar o Motool</a><div class="qr"><div id="q"></div><small>Aponte a câmera<br>do celular para<br>baixar o app</small></div></div>
-<div class="note">Android · grátis pra começar · 20 créditos de boas-vindas</div></div>
+<div class="dl"><a class="btn" id="bt" href="/baixar">⬇ Baixar o Motool</a><div class="qr"><div id="q"></div><small>Aponte a câmera<br>do celular para<br>instalar o app</small></div></div>
+<div class="note" id="nt">Android · grátis pra começar</div></div>
 <div class="ph vid"><video id="vd" src="/motool.mp4" poster="/video-capa.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: o que o Motool faz"></video>
 <button class="som" id="som" aria-label="Ativar som"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Ouvir</span></button></div></section>
 <section class="feat">
@@ -42,5 +42,11 @@ footer{border-top:1px solid #23272e;padding:18px 0 28px;color:#9aa1ab;font-size:
 </main>
 <script>(()=>{const v=document.getElementById('vd'),b=document.getElementById('som');b.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}b.classList.toggle('on',!v.muted);b.querySelector('span').textContent=v.muted?'Ouvir':'Som ligado'}})()</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>try{new QRCode(document.getElementById('q'),{text:'https://appmotool.web.app/baixar',width:172,height:172,colorDark:'#121417',colorLight:'#ffffff'})}catch(e){document.querySelector('.qr').style.display='none'}</script>
+<script>try{new QRCode(document.getElementById('q'),{text:'https://'+location.host+'/',width:172,height:172,colorDark:'#121417',colorLight:'#ffffff'})}catch(e){document.querySelector('.qr').style.display='none'}</script>
+<script>(()=>{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(!ios)return;
+const ap='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#111"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9s-1.9-.9-3.2-.8C6.5 7.2 5 8.2 4.1 9.7c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.5zM14 5.4c.7-.8 1.2-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z"/></svg>';
+const b=document.getElementById('bt');b.innerHTML=ap+'Instalar no iPhone';b.href='/app/';
+document.getElementById('nt').textContent='iPhone · instala pelo Safari, sem App Store';
+const v=document.getElementById('vd');v.src='/motool-iphone.mp4';v.poster='/video-capa-iphone.jpg';
+})()</script>
 </body></html>

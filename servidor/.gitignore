@@ -1,4 +1,5 @@
-functions/node_modules/
-functions/.env
-*.log
-.firebase/
+site/app/index.html
+site/app/config.js
+site/app/logo.png
+site/app/icon-*.png
+site/app/admin.html
