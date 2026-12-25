@@ -29,15 +29,18 @@ jobs:
           from kokoro import KPipeline
           linhas=[l.strip() for l in open('video/roteiro.txt',encoding='utf-8') if l.strip()]
           p=KPipeline(lang_code='p')
-          for i,t in enumerate(linhas,1):
-              partes=[a for _,_,a in p(t,voice='pm_alex',speed=1.0)]
-              sf.write(f'saida/alex/{i:02d}.wav',np.concatenate(partes),24000)
+          import os
+          for voz,vel in [('pf_dora',1.08),('pm_alex',1.0)]:
+              pasta='saida/'+voz.split('_')[1]; os.makedirs(pasta,exist_ok=True)
+              for i,t in enumerate(linhas,1):
+                  partes=[a for _,_,a in p(t,voice=voz,speed=vel)]
+                  sf.write(f'{pasta}/{i:02d}.wav',np.concatenate(partes),24000)
           print('kokoro ok')
           PY
           i=0; while IFS= read -r t; do [ -z "$t" ] && continue; i=$((i+1)); n=$(printf %02d $i)
             echo "$t" | piper -m modelos/faber.onnx -f saida/faber/$n.wav 2>/dev/null || echo "$t" | python -m piper -m modelos/faber.onnx -f saida/faber/$n.wav
           done < video/roteiro.txt
-          for v in alex faber; do for f in saida/$v/*.wav; do ffmpeg -loglevel error -y -i $f -ar 44100 -ac 1 ${f%.wav}.m4a && rm $f; done; done
+          for v in dora alex faber; do for f in saida/$v/*.wav; do ffmpeg -loglevel error -y -i $f -ar 44100 -ac 1 ${f%.wav}.m4a && rm $f; done; done
           ls -la saida/*
       - name: Guardar no branch midia
         run: |
