@@ -695,7 +695,7 @@ function scriptJs(u){return new Promise((ok,no)=>{const e=document.createElement
 function iniciaFirebase(){if(!window.PERCURSO_FB)return Promise.resolve(false);if(fbPronto)return fbPronto;
  fbPronto=(async()=>{try{const b=`https://www.gstatic.com/firebasejs/${FBV}/`;await scriptJs(b+'firebase-app-compat.js');
   await Promise.all(['auth','firestore','functions'].map(n=>scriptJs(b+`firebase-${n}-compat.js`)));
-  firebase.initializeApp(window.PERCURSO_FB);try{firebase.firestore().settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}firebase.auth().onAuthStateChanged(conta);return true}catch(e){fbPronto=null;return false}})();return fbPronto}
+  firebase.initializeApp(window.PERCURSO_FB);try{firebase.firestore().settings({experimentalForceLongPolling:true,merge:true})}catch(e){}firebase.auth().onAuthStateChanged(conta);return true}catch(e){fbPronto=null;return false}})();return fbPronto}
 function redesenha(){const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&view!=='home')return;if(view==='home')renderHome();else if(view==='cfg')renderCfg();else if(view==='edit')renderEdit()}
 function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u;perfil=null;statusMap={};
  if(view==='login'&&u){show('home');}
@@ -715,7 +715,7 @@ async function buscarPendentes(base){if(!base)return;try{
  const [l,m]=await Promise.all([base.collection('localizacoes').where('aplicado','==',false).get(),base.collection('mensagens').where('aplicado','==',false).get()]);
  l.forEach(d=>locRemota(d));m.forEach(d=>msgRemota(d))}catch(e){erroEscuta('localizações',e)}}
 setInterval(()=>{if(!fbUser||!window.firebase)return;const aguardando=db.percursos.some(p=>p.status!=='finalizado'&&p.paradas.some(s=>s.avisado&&!s.loc&&!s.entregue));
- if(aguardando)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))},20000);
+ if(aguardando)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))},10000);
 function acharPorId(id){for(const pp of db.percursos){const i=pp.paradas.findIndex(s=>s.id===id);if(i>=0)return{pp,i,s:pp.paradas[i]}}return null}
 async function locRemota(doc){if(jaAplicados.has(doc.id))return;jaAplicados.add(doc.id);const d=doc.data();const x=acharPorId(d.paradaId);doc.ref.update({aplicado:true}).catch(()=>{});
  if(!x||x.s.entregue)return;const s=x.s;s.lat=d.lat;s.lon=d.lon;s.loc=Date.now();
@@ -1009,7 +1009,8 @@ function telaFila(){const p=filaP(),n=fila.idx.length,k=fila.pos;
 function fimFila(tudo){$('#fdlg').classList.remove('on');if(!fila)return;const d=fila.depois,n=fila.pos;fila=null;
  if(n)toast(tudo?'✓ Todos os clientes avisados':`${n} ${n===1?'cliente avisado':'clientes avisados'}`);if(view==='edit')renderEdit();if(d)d()}
 function voltouProApp(){if(view==='cfg'&&window.__cfgUpd)window.__cfgUpd();if(fila&&fila.aguardando){fila.aguardando=false;setTimeout(telaFila,250)}}
-window.__voltou=voltouProApp;
+window.__voltou=()=>{try{voltouProApp()}catch(e){}if(fbUser&&window.firebase)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fbUser&&window.firebase)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')voltouProApp()});
 
 /* ---------- localização recebida ---------- */
