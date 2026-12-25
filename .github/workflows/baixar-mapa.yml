@@ -1,0 +1,35 @@
+name: Baixar mapa do vídeo
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  mapa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar
+        run: |
+          set -e; mkdir -p m/tiles m/lib; cd m
+          UA="Motool-video/1.0 (github.com/2MDevs/AndroLink)"
+          curl -sfL -o lib/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js
+          curl -sfL -o lib/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css
+          python3 - <<'PY'
+          import math,os,subprocess,time
+          S,N,W,E=-22.772,-22.748,-43.466,-43.436
+          def t(lat,lon,z):
+              n=2**z; x=int((lon+180)/360*n); y=int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n); return x,y
+          c=0
+          for z in (14,15,16,17):
+              x0,y0=t(N,W,z); x1,y1=t(S,E,z)
+              for x in range(x0-1,x1+2):
+                  for y in range(y0-1,y1+2):
+                      os.makedirs(f'tiles/{z}/{x}',exist_ok=True)
+                      subprocess.run(['curl','-sfL','-A',os.environ.get('UA','Motool-video/1.0'),'-o',f'tiles/{z}/{x}/{y}.png',f'https://tile.openstreetmap.org/{z}/{x}/{y}.png']); c+=1; time.sleep(0.15)
+          print('tiles',c)
+          PY
+          curl -sf -A "$UA" --data-urlencode 'data=[out:json][timeout:60];way["highway"~"residential|tertiary|secondary|primary|unclassified"]["name"](-22.772,-43.466,-22.748,-43.436);out geom;' https://overpass-api.de/api/interpreter -o ruas.json || echo falhou overpass
+          ls -la; du -sh tiles
+        env: { UA: "Motool-video/1.0 (github.com/2MDevs/AndroLink)" }
+      - name: Enviar
+        run: |
+          cd m; git init -q; git config user.name bot; git config user.email bot@x
+          git checkout -q -b mapa; git add -A; git commit -qm mapa
+          git push -fq https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} mapa
