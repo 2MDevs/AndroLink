@@ -257,12 +257,15 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
           lat: ev.lat, lon: ev.lon, endereco: ev.endereco, local: ev.nome,
           aplicado: false, em: FV.serverTimestamp(),
         });
+        // Sinal no perfil: o app (que já escuta o perfil) busca as localizações novas na hora
+        await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
         const conf = WA_CONFIRMAR.value();
         if (conf) await graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: ev.de, type: 'text', text: { body: conf } });
       } else if (ev.tipo === 'texto' && ev.texto) {
         await db.collection(`usuarios/${c.uid}/mensagens`).doc(ev.id).set({
           paradaId: c.paradaId, rua: c.rua, nome: c.nome, texto: ev.texto, aplicado: false, em: FV.serverTimestamp(),
         });
+        await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
       }
     }
   } catch (e) {
