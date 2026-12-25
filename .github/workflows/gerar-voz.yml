@@ -1,0 +1,48 @@
+name: Gerar locução do vídeo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['video/roteiro.txt', '.github/workflows/gerar-voz.yml']
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q "kokoro>=0.9" soundfile piper-tts
+          mkdir -p modelos && cd modelos
+          curl -sSL -o faber.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx"
+          curl -sSL -o faber.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json"
+      - name: Gerar vozes
+        run: |
+          mkdir -p saida/alex saida/faber
+          python - <<'PY'
+          import soundfile as sf, numpy as np
+          from kokoro import KPipeline
+          linhas=[l.strip() for l in open('video/roteiro.txt',encoding='utf-8') if l.strip()]
+          p=KPipeline(lang_code='p')
+          for i,t in enumerate(linhas,1):
+              partes=[a for _,_,a in p(t,voice='pm_alex',speed=1.0)]
+              sf.write(f'saida/alex/{i:02d}.wav',np.concatenate(partes),24000)
+          print('kokoro ok')
+          PY
+          i=0; while IFS= read -r t; do [ -z "$t" ] && continue; i=$((i+1)); n=$(printf %02d $i)
+            echo "$t" | piper -m modelos/faber.onnx -f saida/faber/$n.wav 2>/dev/null || echo "$t" | python -m piper -m modelos/faber.onnx -f saida/faber/$n.wav
+          done < video/roteiro.txt
+          for v in alex faber; do for f in saida/$v/*.wav; do ffmpeg -loglevel error -y -i $f -ar 44100 -ac 1 ${f%.wav}.m4a && rm $f; done; done
+          ls -la saida/*
+      - name: Guardar no branch midia
+        run: |
+          git config user.name "motool-bot"; git config user.email "bot@users.noreply.github.com"
+          git fetch origin midia || true
+          git checkout -B midia
+          rm -rf video/voz && mkdir -p video/voz && cp -r saida/* video/voz/
+          git add video/voz && git commit -qm "Locução do vídeo" && git push -f origin midia
