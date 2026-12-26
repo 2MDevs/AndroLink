@@ -112,6 +112,7 @@ window.__PORTAO=true})();</script>
 .leaflet-container{background:#0d0f12;font:inherit}
 .pin{width:36px;height:36px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--ac);border:3px solid #111;display:grid;place-items:center;box-shadow:0 3px 8px #0008}
 .pin span{transform:rotate(45deg);font:700 17px "Barlow Condensed",sans-serif;color:#111}
+.pin.lj{background:#f97316}.pin.az{background:#3b82f6}.pin.vd{background:#22c55e}.pin.lj span,.pin.az span,.pin.vd span{color:#fff}
 .pin.ok{background:#59606b}.pin.ok span{color:#fff}
 .pin.at{background:#fff;outline:4px solid var(--ac)}
 .me{width:30px;height:30px;display:grid;place-items:center}
@@ -280,6 +281,7 @@ window.__PORTAO=true})();</script>
 label{display:block;font-weight:600;margin:14px 0 6px}
 .wab{background:#1f8f4e;color:#fff;font-weight:600}
 .cmask{display:flex;align-items:center;justify-content:space-between;background:var(--pn2,#23272e);border:1px solid #2e333b;border-radius:14px;padding:13px 14px;font-size:16px}
+.tg.lj{background:#f9731622;color:#fb923c}.tg.az{background:#3b82f622;color:#60a5fa}.num.lj{background:#f97316!important;color:#fff!important}.num.az{background:#3b82f6!important;color:#fff!important}.num.vd{background:#22c55e!important;color:#fff!important}
 .tg{display:inline-block;margin-top:5px;font-size:12px;border-radius:10px;padding:2px 9px;font-weight:600}.tg.ok{background:#5fd38d22;color:#5fd38d}.tg.wait{background:#ffcc0022;color:#ffcc00}.tg.if{background:#ffb02022;color:#ffb020}.tg.no{background:#9aa1ab22;color:#9aa1ab}
 .cred{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1b1e23e6;border:1px solid var(--ln);border-radius:99px;padding:0 12px;min-height:38px;font-size:14px;font-weight:600}
 .cred b{color:#5fd38d}.cred.zero b{color:var(--bad)}
@@ -447,7 +449,9 @@ if(hasL){
 }
 $('#attrb').onclick=()=>{const a=$('#attr');a.classList.toggle('on');$('#attrb').setAttribute('aria-expanded',a.classList.contains('on'))};
 $('#center').onclick=()=>{follow=true;manualZoom=false;if(view==='nav')$('#center').style.display='none';if(gl&&view==='nav'){camNav(true);return}if(myPos&&map)map.setView(myPos,view==='nav'?17:16)};
-const pinIcon=(n,ok,at)=>L.divIcon({className:'',iconSize:[36,36],iconAnchor:[4,36],popupAnchor:[14,-34],html:`<div class="pin${ok?' ok':''}${at?' at':''}"><span>${ok?'✓':n}</span></div>`});
+const RANK_ST={sent:1,delivered:2,read:3},maxSt={};
+function corCli(s){if(!s||s.entregue)return '';if(s.loc)return 'vd';if(!s.avisado)return '';const st=statusMap[s.id];const r=Math.max(maxSt[s.id]||0,st?RANK_ST[st.status]||0:0);if(r)maxSt[s.id]=r;return r===3?'az':r===2?'lj':''}
+const pinIcon=(n,ok,at,c)=>L.divIcon({className:'',iconSize:[36,36],iconAnchor:[4,36],popupAnchor:[14,-34],html:`<div class="pin${ok?' ok':''}${at?' at':''}${c?' '+c:''}"><span>${ok?'✓':n}</span></div>`});
 
 /* ---------- GPS ---------- */
 let myPos=null,myHead=null,lastPos=null,simTimer=null,mySpeed=0,lastT=0,lastP=null;
@@ -567,7 +571,7 @@ ${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl">
 let expandido=false;
 function drawStops(p,editable,fit){if(!map)return;stopsLayer.clearLayers();const pts=[];
  p.paradas.forEach((s,i)=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);
-  const m=L.marker([s.lat,s.lon],{icon:pinIcon(i+1,s.entregue,nav&&nav.idx===i),draggable:false}).addTo(stopsLayer);
+  const m=L.marker([s.lat,s.lon],{icon:pinIcon(i+1,s.entregue,nav&&nav.idx===i,corCli(s)),draggable:false}).addTo(stopsLayer);
   if(editable&&!s.entregue)m.bindPopup(()=>popEl(p,i));
   else m.bindPopup(`<b>${i+1}. ${esc(s.rua)}</b>${s.hora?'<br>Entregue às '+hora(s.hora):''}`)});
  if(fit){if(pts.length>1)map.fitBounds(pts,{paddingTopLeft:[40,150],paddingBottomRight:[40,260],maxZoom:16});else if(pts.length)map.setView(pts[0],16);else if(myPos)map.setView(myPos,15)}}
@@ -581,12 +585,12 @@ function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearT
 function tagCli(s){if(s.entregue)return '';
  if(s.ifood)return '<span class="tg if">iFood · vai pelo endereço</span>';
  if(s.loc)return '<span class="tg ok">✓ Localizado</span>';
- if(s.avisado){const st=statusMap[s.id];return st&&st.status==='failed'?'<span class="tg no">Não chegou ao cliente</span>':'<span class="tg wait">● Aguardando o cliente</span>'}
+ if(s.avisado){const st=statusMap[s.id];if(st&&st.status==='failed')return '<span class="tg no">Não chegou ao cliente</span>';const c=corCli(s);return c==='az'?'<span class="tg az">● Visualizou, não respondeu</span>':c==='lj'?'<span class="tg lj">● Recebeu, ainda não abriu</span>':'<span class="tg wait">● Aguardando o cliente</span>'}
  return s.tel?'<span class="tg no">Não localizado ainda</span>':'<span class="tg no">Sem telefone · só endereço</span>'}
 function renderEdit(fit){const p=P();if(!p)return show('home');
  const n=p.paradas.length,done=p.paradas.filter(s=>s.entregue).length;
  $('#ettl').textContent=p.nome;$('#ecnt').textContent=n+(n===1?' rua':' ruas');$('#ecnt').classList.toggle('dim',!n);
- const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.cliente||s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.cliente?s.rua:s.end)}</small>${tagCli(s)}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente">${I.user}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
+ const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num ${corCli(s)}">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.cliente||s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.cliente?s.rua:s.end)}</small>${tagCli(s)}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente">${I.user}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
  const chips=p.paradas.map((s,i)=>`<button class="chip${s.entregue?' ok':''}" data-c="${i}"><i>${s.entregue?'✓':i+1}</i>${esc(s.cliente||s.rua)}</button>`).join('');
  $('#ebot').innerHTML=`<button class="grip" id="grip" aria-label="${expandido?'Recolher lista':'Abrir lista de ruas'}" aria-expanded="${expandido}"><span></span></button>
  <div class="erow"><div class="enotas"><button id="nm" aria-label="Menos notas">−</button><b>${p.notas}</b><button id="np" aria-label="Mais notas">+</button></div><div class="lab">notas<br>saindo da loja</div><div class="ecount"><b>${n}</b><span class="lab">${n===1?'rua adicionada':'ruas adicionadas'}</span></div></div>
@@ -736,7 +740,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),e=>erroEscuta('localizações',e)));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),e=>erroEscuta('mensagens',e)));
  buscarPendentes(base);
- ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit()},()=>{}))}
+ ouvintes.push(base.collection('status').onSnapshot(q=>{q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit();else if(view==='nav'&&P()){drawStops(P(),false,false);if(typeof glStops==='function')glStops()}},()=>{}))}
 let ultimoSinal=0;const jaAplicados=new Set();
 function erroEscuta(o,e){console.warn('escuta',o,e);toast(`Erro ao receber ${o}: ${esc((e&&(e.code||e.message))||'')}`)}
 // Busca direta (sem depender da escuta em tempo real): ao abrir, ao chegar o sinal e a cada 20s enquanto houver cliente aguardando
@@ -1160,7 +1164,7 @@ function glMeUpd(){if(!glReady||!myPos)return;
  glMe.setLngLat([myPos[1],myPos[0]]);if(myHead!=null)glMe.setRotation(myHead)}
 function glRoute(co){if(!glReady)return;gl.getSource('rota').setData({type:'Feature',geometry:{type:'LineString',coordinates:(co||[]).map(([a,b])=>[b,a])}})}
 function glStops(){if(!glReady)return;glPins.forEach(m=>m.remove());glPins=[];const p=P();if(!p)return;
- p.paradas.forEach((s,i)=>{if(s.entregue||s.lat==null)return;const el=document.createElement('div');el.innerHTML=`<div class="pin${nav&&nav.idx===i?' at':''}"><span>${i+1}</span></div>`;
+ p.paradas.forEach((s,i)=>{if(s.entregue||s.lat==null)return;const el=document.createElement('div');el.innerHTML=`<div class="pin${nav&&nav.idx===i?' at':''} ${corCli(s)}"><span>${i+1}</span></div>`;
   glPins.push(new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[-4,0]}).setLngLat([s.lon,s.lat]).addTo(gl))})}
 function camNav(now){if(!glReady||!myPos||!follow)return;
  const z=manualZoom?gl.getZoom():(mySpeed>16?16.2:mySpeed>9?16.9:17.6);
