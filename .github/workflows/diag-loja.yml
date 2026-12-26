@@ -1,0 +1,23 @@
+name: Diagnóstico do painel da loja
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['servidor/diag/**', '.github/workflows/diag-loja.yml']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    env:
+      PROJETO: appmotool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Credencial
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - run: cd servidor/functions && npm install --no-audit --no-fund --omit=dev >/dev/null
+      - run: node servidor/diag/loja.js
