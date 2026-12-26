@@ -95,7 +95,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   <h3 style="font-size:20px">Cadastrar a loja</h3><p class="mu sm">O endereço da loja é o centro dos raios da taxa de entrega.</p>
   <label>Nome da loja</label><input id="cN" maxlength="60" placeholder="Ex.: Hummm Pizzas KM 32">
   <label>Endereço da loja</label><input id="cE" placeholder="Rua, número, bairro, cidade"><div id="cS" class="sug hide"></div>
-  <div id="cOk" class="sm ok" style="margin-top:6px"></div>
+  <div id="cOk" class="sm ok" style="margin-top:6px"></div><button class="btn s p" id="cMapa" style="margin-top:8px">📍 Marcar no mapa</button>
   <button class="btn" id="cB" style="width:100%;margin-top:16px">Criar loja</button>
   <button class="btn s" id="cSair" style="width:100%;margin-top:8px">Sair da conta</button>
 </div>
@@ -135,7 +135,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   <div id="pCli"></div>
   <label>Nome do cliente</label><input id="pNome" maxlength="60">
   <label>Endereço</label><input id="pEnd" placeholder="Rua, número, bairro"><div id="pSug" class="sug hide"></div>
-  <div id="pTaxa" class="sm" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:6px;align-items:center"><div id="pTaxa" class="sm" style="flex:1"></div><button class="btn s p" id="pMapa">📍 Mapa</button></div>
   <label>Referência</label><input id="pRef" maxlength="100" placeholder="Ex.: portão azul">
   <div class="g2"><div><label>Origem</label><select id="pOri"><option value="balcao">Balcão</option><option value="telefone">Telefone</option><option value="whatsapp">WhatsApp</option><option value="deliverydireto">Delivery Direto</option><option value="ifood">iFood</option><option value="outro">Outro</option></select></div>
   <div><label>Pagamento</label><select id="pPag"><option>Pago online</option><option>Dinheiro</option><option>Cartão na entrega</option><option>Pix na entrega</option></select></div>
@@ -149,6 +149,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   <div class="qrb" id="qrBox" style="margin:14px auto"></div><div style="font-size:22px;font-weight:800;letter-spacing:3px" id="qrCod"></div><p class="mu sm">Muda todo dia. Pode imprimir e deixar no balcão.</p>
   <div class="row" style="justify-content:center;margin-top:12px"><button class="btn s" id="qrImp">🖨 Imprimir</button><button class="btn" data-fecha>Fechar</button></div></div></div>
 <div class="dlg" id="dLojas"><div class="card"><h3>Suas lojas</h3><div id="lLojas"></div><button class="btn s" id="bNovaLoja" style="width:100%;margin-top:10px">+ Cadastrar outra loja</button><button class="btn s" id="bSair" style="width:100%;margin-top:8px">Sair da conta</button><button class="btn" data-fecha style="width:100%;margin-top:8px">Fechar</button></div></div>
+<div class="dlg" id="dMapa"><div class="card" style="width:640px"><h3>Marque o ponto no mapa</h3><p class="mu sm">Arraste o mapa e toque no lugar exato.</p><input id="mBusca" placeholder="Ir para bairro ou cidade (opcional)" style="margin:8px 0"><div id="mapaM" style="height:380px;border-radius:12px"></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn s" data-fecha>Cancelar</button><button class="btn" id="mOk" disabled>Usar este ponto</button></div></div></div>
 <div id="toast"></div>
 <iframe id="pf" style="position:absolute;width:0;height:0;border:0;visibility:hidden"></iframe>
 
@@ -195,16 +197,34 @@ $('#lR').onclick=async()=>{const e=$('#lE').value.trim();if(!e)return toast('Dig
 $('#cSair').onclick=$('#bSair').onclick=()=>{fecha('#dLojas');auth.signOut()};
 
 /* ---------- busca de endereço (Photon) ---------- */
-async function geobusca(q,perto){if(q.length<4)return[];const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','6');u.searchParams.set('lang','default');
+const comTempo=(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+async function nomi(q,perto){const u=new URL('https://nominatim.openstreetmap.org/search');u.search=new URLSearchParams({format:'jsonv2',q,countrycodes:'br',limit:'6',addressdetails:'1','accept-language':'pt-BR'});
+ if(perto)u.searchParams.set('viewbox',[perto.lng-.4,perto.lat+.4,perto.lng+.4,perto.lat-.4].join(','));
+ const j=await (await comTempo(u,6000)).json();return (j||[]).map(x=>{const a=x.address||{};const t=[[a.road||x.name,a.house_number].filter(Boolean).join(', '),a.suburb||a.neighbourhood||a.city_district,a.city||a.town||a.village].filter(Boolean).join(' — ');return{t:t||x.display_name,lat:+x.lat,lng:+x.lon}})}
+async function geobusca(q,perto){if(q.length<4)return[];try{const r=await geobusca1(q,perto);if(r.length)return r}catch(e){}try{return await nomi(q,perto)}catch(e){return null}}
+async function geobusca1(q,perto){const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','6');u.searchParams.set('lang','default');
  if(perto){u.searchParams.set('lat',perto.lat);u.searchParams.set('lon',perto.lng)}
- try{const j=await (await fetch(u)).json();return (j.features||[]).filter(f=>!f.properties.countrycode||f.properties.countrycode==='BR').map(f=>{const p=f.properties;const t=[[p.street||p.name,p.housenumber].filter(Boolean).join(', '),p.district||p.locality,p.city].filter(Boolean).join(' — ');return{t,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}})}catch(e){return[]}}
-function autoEnd(inp,box,perto,escolhe){let tm;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(async()=>{const r=await geobusca(inp.value.trim(),perto&&perto());if(!r.length){box.classList.add('hide');return}
- box.innerHTML=r.map((x,i)=>`<div data-i="${i}">${esc(x.t)}</div>`).join('');box.classList.remove('hide');
- box.querySelectorAll('div').forEach(d=>d.onclick=()=>{const x=r[d.dataset.i];inp.value=x.t;box.classList.add('hide');escolhe(x)})},350)})}
-let novaLojaPos=null;autoEnd($('#cE'),$('#cS'),null,x=>{novaLojaPos=x;$('#cOk').textContent='✓ Endereço encontrado no mapa'});
+ {const j=await (await comTempo(u,4500)).json();return (j.features||[]).filter(f=>!f.properties.countrycode||f.properties.countrycode==='BR').map(f=>{const p=f.properties;const t=[[p.street||p.name,p.housenumber].filter(Boolean).join(', '),p.district||p.locality,p.city].filter(Boolean).join(' — ');return{t,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}})}}
+function autoEnd(inp,box,perto,escolhe){let tm;const mapa1=()=>`<div data-m style="color:var(--am)">📍 Marcar o ponto no mapa</div>`;
+ const ligaM=()=>{const m=box.querySelector('[data-m]');if(m)m.onclick=()=>{box.classList.add('hide');escolherNoMapa(perto&&perto(),x=>escolhe({...x,t:inp.value}))}};
+ inp.addEventListener('input',()=>{clearTimeout(tm);const q=inp.value.trim();if(q.length<4){box.classList.add('hide');return}box.innerHTML='<div class="mu">Buscando…</div>';box.classList.remove('hide');tm=setTimeout(async()=>{const r=await geobusca(q,perto&&perto());
+ if(!r||!r.length){box.innerHTML=`<div class="mu">${r===null?'A busca de endereços não respondeu agora.':'Nada encontrado. Tente com número, bairro e cidade.'}</div>${mapa1()}`;ligaM();return}
+ box.innerHTML=r.map((x,i)=>`<div data-i="${i}">${esc(x.t)}</div>`).join('')+mapa1();box.classList.remove('hide');ligaM();
+ box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const x=r[d.dataset.i];inp.value=x.t;box.classList.add('hide');escolhe(x)})},350)})}
+let novaLojaPos=null;autoEnd($('#cE'),$('#cS'),null,x=>{novaLojaPos=x;$('#cOk').textContent='✓ Local da loja definido no mapa'});
 $('#cE').addEventListener('input',()=>{novaLojaPos=null;$('#cOk').textContent=''});
-$('#cB').onclick=async()=>{const nome=$('#cN').value.trim();if(!nome)return toast('Informe o nome da loja');if(!novaLojaPos)return toast('Escolha o endereço na lista');
+$('#cMapa').onclick=()=>escolherNoMapa(null,x=>{novaLojaPos=x;$('#cOk').textContent='✓ Ponto marcado no mapa'});
+$('#cB').onclick=async()=>{const nome=$('#cN').value.trim();if(!nome)return toast('Informe o nome da loja');if(!novaLojaPos)return toast('Escolha o endereço na lista ou marque no mapa');
  $('#cB').disabled=true;try{const r=await chama('lojaCriar',{nome,endereco:$('#cE').value,lat:novaLojaPos.lat,lng:novaLojaPos.lng});lojaId=r.id;localStorage.setItem('mt_loja',lojaId);location.reload()}catch(e){}$('#cB').disabled=false};
+
+let mapaM=null,marcaM=null,pontoM=null,cbM=null;
+function escolherNoMapa(perto,cb){cbM=cb;pontoM=null;$('#mOk').disabled=true;abre('#dMapa');const c=perto||(loja&&loja.local)||{lat:-22.9,lng:-43.4};
+ setTimeout(()=>{if(!mapaM){mapaM=L.map('mapaM').setView([c.lat,c.lng],perto?15:11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapaM);
+  mapaM.on('click',e=>{pontoM={lat:e.latlng.lat,lng:e.latlng.lng};if(marcaM)marcaM.setLatLng(e.latlng);else marcaM=L.marker(e.latlng).addTo(mapaM);$('#mOk').disabled=false})}
+  else{mapaM.setView([c.lat,c.lng],perto?15:11);if(marcaM){marcaM.remove();marcaM=null}}mapaM.invalidateSize();
+  if(!perto&&!loja&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mapaM.setView([p.coords.latitude,p.coords.longitude],15),()=>{},{timeout:5000})},60)}
+$('#mOk').onclick=()=>{if(!pontoM)return;fecha('#dMapa');cbM&&cbM(pontoM)};
+let tmM;$('#mBusca').addEventListener('input',()=>{clearTimeout(tmM);tmM=setTimeout(async()=>{const r=await geobusca($('#mBusca').value.trim());if(r&&r[0]&&mapaM)mapaM.setView([r[0].lat,r[0].lng],15)},600)});
 
 /* ---------- loja aberta ---------- */
 function abrirLoja(id){lojaId=id;localStorage.setItem('mt_loja',id);mostra('#vApp');ouv.forEach(f=>f());ouv=[];
@@ -257,7 +277,8 @@ let novoPos=null,cliMem=null;
 $('#bNovo').onclick=()=>{['#pTel','#pNum','#pNome','#pEnd','#pRef','#pTot','#pTro','#pIt'].forEach(s=>$(s).value='');$('#pCli').innerHTML='';$('#pTaxa').innerHTML='';novoPos=null;cliMem=null;abre('#dNovo');setTimeout(()=>$('#pTel').focus(),50)};
 autoEnd($('#pEnd'),$('#pSug'),()=>loja&&loja.local,x=>{novoPos={lat:x.lat,lng:x.lng,ver:false};mostraTaxa()});
 $('#pEnd').addEventListener('input',()=>{novoPos=null;mostraTaxa()});
-function mostraTaxa(){const t=novoPos?calcTaxa(novoPos):null;$('#pTaxa').innerHTML=!novoPos?'<span class="mu">Escolha o endereço na lista para calcular a taxa.</span>':t&&t.fora?`<span style="color:#fb923c">⚠ Fora das áreas de entrega (${t.km.toFixed(1)} km)</span>`:t?`Taxa de entrega: <b class="tx">${brl(t.valor)}</b> <span class="mu">· ${esc(t.area)}${t.km?` · ${t.km.toFixed(1)} km`:''}</span>${novoPos.ver?' <span class="ok">· 📍 localização verificada</span>':''}`:''}
+$('#pMapa').onclick=()=>escolherNoMapa(novoPos||(loja&&loja.local),x=>{novoPos={lat:x.lat,lng:x.lng,ver:false};mostraTaxa()});
+function mostraTaxa(){const t=novoPos?calcTaxa(novoPos):null;$('#pTaxa').innerHTML=!novoPos?'<span class="mu">Escolha o endereço na lista ou marque no mapa para calcular a taxa.</span>':t&&t.fora?`<span style="color:#fb923c">⚠ Fora das áreas de entrega (${t.km.toFixed(1)} km)</span>`:t?`Taxa de entrega: <b class="tx">${brl(t.valor)}</b> <span class="mu">· ${esc(t.area)}${t.km?` · ${t.km.toFixed(1)} km`:''}</span>${novoPos.ver?' <span class="ok">· 📍 localização verificada</span>':''}`:''}
 $('#pTel').addEventListener('blur',async()=>{const d=$('#pTel').value.replace(/\D/g,'');if(d.length<10)return;try{const r=await chama('clienteBuscar',{tel:d});cliMem=r.achou?r:null}catch(e){cliMem=null}
  if(!cliMem){$('#pCli').innerHTML='';return}if(cliMem.nome&&!$('#pNome').value)$('#pNome').value=cliMem.nome;
  $('#pCli').innerHTML=`<div class="cli"><b class="ok">✓ Cliente já conhecido</b>${(cliMem.enderecos||[]).map((e,i)=>`<div class="e" data-i="${i}">${e.lat!=null?'🟢':'🟡'} ${esc(e.end||'Localização enviada')} ${e.locEm?`<span class="mu sm">· 📍 ${new Date(e.locEm).toLocaleDateString('pt-BR')}</span>`:''}</div>`).join('')}</div>`;
