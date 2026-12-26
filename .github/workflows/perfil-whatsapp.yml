@@ -1,0 +1,38 @@
+name: Perfil do WhatsApp (foto e descrição)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['servidor/perfil-whatsapp.jpg', '.github/workflows/perfil-whatsapp.yml']
+jobs:
+  perfil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Foto e dados do perfil
+        env:
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+          PHONE: ${{ vars.WA_PHONE_ID || '1552468424613503' }}
+          APP_ID_VAR: ${{ vars.META_APP_ID }}
+        run: |
+          set -e
+          G=https://graph.facebook.com/v21.0
+          IMG=servidor/perfil-whatsapp.jpg
+          APP_ID="$APP_ID_VAR"
+          if [ -z "$APP_ID" ]; then APP_ID=$(curl -s "$G/app" -H "Authorization: Bearer $WA_TOKEN" | jq -r '.id // empty'); fi
+          if [ -z "$APP_ID" ]; then echo "::error::Não consegui descobrir o ID do app da Meta. Crie a variável META_APP_ID no GitHub."; exit 1; fi
+          echo "App: $APP_ID"
+          LEN=$(stat -c%s "$IMG")
+          R=$(curl -s -X POST "$G/$APP_ID/uploads?file_length=$LEN&file_type=image/jpeg&file_name=perfil.jpg" -H "Authorization: OAuth $WA_TOKEN")
+          SES=$(echo "$R" | jq -r '.id // empty'); [ -n "$SES" ] || { echo "Sessão: $R"; exit 1; }
+          R=$(curl -s -X POST "$G/$SES" -H "Authorization: OAuth $WA_TOKEN" -H "file_offset: 0" --data-binary @"$IMG")
+          H=$(echo "$R" | jq -r '.h // empty'); [ -n "$H" ] || { echo "Upload: $R"; exit 1; }
+          BODY=$(jq -n --arg h "$H" '{messaging_product:"whatsapp",profile_picture_handle:$h,
+            about:"Motool · Envie sua localização e receba mais rápido 🛵",
+            description:"Mensagens do Motool, o app do entregador. Quando receber nossa mensagem, toque em Enviar localização para o entregador chegar no lugar certo, sem precisar procurar.",
+            websites:["https://appmotool.web.app"],vertical:"OTHER"}')
+          R=$(curl -s -X POST "$G/$PHONE/whatsapp_business_profile" -H "Authorization: Bearer $WA_TOKEN" -H "Content-Type: application/json" -d "$BODY")
+          echo "Resposta: $R"
+          echo "$R" | jq -e '.success == true' >/dev/null
+          curl -s "$G/$PHONE/whatsapp_business_profile?fields=about,description,websites,vertical,profile_picture_url" -H "Authorization: Bearer $WA_TOKEN" | jq '.data[0] | {about,description,websites,vertical,foto:(.profile_picture_url!=null)}'
+          curl -s "$G/$PHONE?fields=verified_name,name_status,display_phone_number,quality_rating" -H "Authorization: Bearer $WA_TOKEN" | jq '{verified_name,name_status,display_phone_number,quality_rating}'
