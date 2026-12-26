@@ -21,3 +21,9 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - run: cd servidor/functions && npm install --no-audit --no-fund --omit=dev >/dev/null
       - run: node servidor/diag/loja.js
+      - name: WhatsApp
+        env:
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+          PHONE: ${{ vars.WA_PHONE_ID || '1552468424613503' }}
+          WABA: '2397282491105199'
+        run: node servidor/diag/whatsapp.js
