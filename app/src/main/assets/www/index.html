@@ -502,7 +502,7 @@ function unlockVoice(){if(AN)return;try{const u=new SpeechSynthesisUtterance(' '
 /* ---------- dados ---------- */
 let view='home',cur=null,pendente=null;
 const P=()=>db.percursos.find(p=>p.id===cur);
-function novoPercurso(){const n=db.percursos.filter(p=>hoje(p.criado)).length+1;
+function novoPercurso(){const ab=percursoAberto();if(ab){toast('Você já tem um percurso aberto. Finalize ele para abrir outro.');return ab}const n=db.percursos.filter(p=>hoje(p.criado)).length+1;
  const p={id:uid(),nome:'Percurso '+n,notas:5,criado:Date.now(),status:'aberto',paradas:[],trabalho:db.trabalhoAtual||null};db.percursos.unshift(p);save();return p}
 let telPend='';
 function addStop(rua,lat,lon,end){const p=P();const st={id:uid(),rua,end:end||'',lat,lon,entregue:false};if(telPend){st.tel=telPend;telPend=''}p.paradas.push(st);save();expandido=false;renderEdit(true);
@@ -1073,6 +1073,16 @@ function parseGeo(raw){let t=String(raw||'');try{t=decodeURIComponent(t.replace(
  if(t&&!/^(geo|google\.navigation|https?):/i.test(t.trim()))return{q:t.trim()};return null}
 async function nomeDoPonto(lat,lon){try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);const j=await r.json();const p=(j.features||[])[0]?.properties||{};
  return{rua:[p.street||p.name,p.housenumber].filter(Boolean).join(', '),end:[p.district||p.locality,p.city].filter(Boolean).join(' · ')}}catch(e){return{rua:'',end:''}}}
+// Só pode existir um percurso aberto: junta os que ficaram abertos a mais
+function juntarAbertos(){const ab=db.percursos.filter(p=>p.status!=='finalizado');if(ab.length<2)return;
+ const pend=p=>p.paradas.filter(x=>!x.entregue).length;
+ const fica=ab.find(p=>p.status==='andamento')||ab.slice().sort((a,b)=>pend(b)-pend(a)||b.criado-a.criado)[0];
+ const chave=x=>(x.pedido&&x.pedido.id)||((x.rua||'')+'|'+(x.tel||''));const tem=new Set(fica.paradas.map(chave));
+ for(const p of ab){if(p===fica||p.status==='andamento')continue;
+  for(const x of p.paradas.filter(x=>!x.entregue)){if(!tem.has(chave(x))){fica.paradas.push(x);tem.add(chave(x))}}
+  p.paradas=p.paradas.filter(x=>x.entregue);
+  if(p.paradas.length){p.status='finalizado';p.fim=p.fim||Date.now();p.inicio=p.inicio||p.criado}else db.percursos.splice(db.percursos.indexOf(p),1)}
+ if(!db.percursos.find(p=>p.id===cur))cur=fica.id;save()}
 function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||db.percursos.find(p=>p.status==='aberto')}
 let aguardaLoc=null;
 function acharParada(o){const pp=db.percursos.find(x=>x.id===o.pid);if(!pp)return null;let i=pp.paradas.findIndex(s=>s.id===o.id);if(i<0)i=o.idx;const s=pp.paradas[i];return s&&!s.entregue?{pp,i,s}:null}
@@ -1353,7 +1363,7 @@ function mostraChamado(){const c=filaCh[0];if(!c){tocar(false);$('#pdlg').classL
  $('#pdY').onclick=()=>aceitarChamado(c);$('#pdN').onclick=()=>{tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');setTimeout(mostraChamado,300)}}
 async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');const d=c.d;c.ref.update({visto:true}).catch(()=>{});
  if(!trabAtual())await iniciarTrabalho({nome:d.lojaNome||'Loja',tipo:''});
- let p=P();if(!p||p.status==='finalizado'||p.trabalho!==db.trabalhoAtual){p=db.percursos.find(x=>x.trabalho===db.trabalhoAtual&&x.status!=='finalizado')||novoPercurso();cur=p.id}
+ let p=percursoAberto()||novoPercurso();cur=p.id;
  let lat=d.lat,lon=d.lng;if(lat==null&&d.end){try{const r=await photon(d.end,null);if(r[0]){lat=r[0].lat;lon=r[0].lon}}catch(e){}}
  const st={id:uid(),rua:d.end||'Pedido #'+d.num,end:'',lat,lon,entregue:false,tel:d.tel||'',cliente:d.cliente||'',pedido:{lojaId:d.lojaId,id:d.pedidoId||c.id,num:d.num||''}};
  if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true}
@@ -1379,6 +1389,7 @@ async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;try{r=(await f
  s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
  toast(`📍 Cliente conhecido${r.nome?': <b>'+esc(r.nome)+'</b>':''}. Usei a localização que ele já enviou.`);return true}
 
+try{juntarAbertos()}catch(e){console.warn('juntar',e)}
 }
 </script>
 </body>
