@@ -1,0 +1,238 @@
+// Painel da loja: lojas, QR do dia, pedidos, envio ao motoboy e memória de clientes
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const crypto = require('crypto');
+
+const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+const num = (v) => (v === '' || v == null || !isFinite(Number(v)) ? null : Number(v));
+const chaveEnd = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|estr|praca|pc)\b\.?/g, '').replace(/[^a-z0-9]/g, '').slice(0, 40);
+const distKm = (a, b) => {
+  const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+};
+const STATUS_MOTOBOY = ['aceito', 'em_rota', 'entregue'];
+
+module.exports = (db, FV, W) => {
+  const login = (req) => { if (!req.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta.'); return req.auth.uid; };
+  async function membro(uid, lojaId) {
+    const ref = db.doc(`lojas/${txt(lojaId, 40) || '-'}`);
+    const d = await ref.get();
+    if (!d.exists || !(d.data().membros || []).includes(uid)) throw new HttpsError('permission-denied', 'Sem acesso a esta loja.');
+    return { ref, loja: d.data() };
+  }
+  const nomeDe = async (uid) => txt(((await db.doc(`usuarios/${uid}`).get()).data() || {}).nome, 40) || 'Motoboy';
+
+  // ---------- memória de clientes (base única do Motool) ----------
+  async function lembrar(tel, dados) {
+    const n = W.normTel(tel);
+    if (!n) return;
+    const ref = db.doc(`clientes/${n}`);
+    await db.runTransaction(async (t) => {
+      const d = (await t.get(ref)).data() || {};
+      const ends = Array.isArray(d.enderecos) ? d.enderecos : [];
+      const end = txt(dados.end, 140), k = chaveEnd(end);
+      const temLoc = dados.lat != null && dados.lng != null;
+      let e = k ? ends.find((x) => chaveEnd(x.end) === k) : null;
+      if (!e && temLoc) e = ends.find((x) => x.lat != null && distKm(x, dados) < 0.08);
+      if (!e && (end || temLoc)) { e = { end, criado: Date.now() }; ends.unshift(e); }
+      if (e) {
+        if (end && !e.end) e.end = end;
+        if (temLoc) Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
+        e.usadoEm = Date.now();
+      }
+      const up = { enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 8), atualizado: FV.serverTimestamp() };
+      if (dados.nome) up.nome = txt(dados.nome, 60);
+      t.set(ref, up, { merge: true });
+    });
+  }
+  async function buscar(tel) {
+    for (const v of W.variacoes(W.normTel(tel))) {
+      const d = await db.doc(`clientes/${v}`).get();
+      if (d.exists) return d.data();
+    }
+    return null;
+  }
+  const VALIDADE_LOC = 180 * 86400e3;
+  const locValida = (e) => e && e.lat != null && e.locEm && Date.now() - e.locEm < VALIDADE_LOC;
+
+  const clienteBuscar = onCall(async (req) => {
+    login(req);
+    const c = await buscar(req.data && req.data.tel);
+    if (!c) return { achou: false };
+    return {
+      achou: true, nome: c.nome || '',
+      enderecos: (c.enderecos || []).map((e) => ({ end: e.end || '', lat: locValida(e) ? e.lat : null, lng: locValida(e) ? e.lng : null, locEm: locValida(e) ? e.locEm : null })),
+    };
+  });
+  const clienteLembrar = onCall(async (req) => {
+    login(req);
+    const d = req.data || {};
+    const lat = num(d.lat), lng = num(d.lng);
+    await lembrar(d.tel, { nome: d.nome, end: d.end, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}) });
+    return { ok: true };
+  });
+
+  // ---------- lojas ----------
+  const novoCodigo = () => crypto.randomBytes(8).toString('hex').toUpperCase().replace(/[01]/g, 'K').slice(0, 8);
+  async function qrDoDia(ref, loja) {
+    const h = hojeBR();
+    if (loja.qr && loja.qr.dia === h) return loja.qr.codigo;
+    const c = novoCodigo();
+    await db.doc(`qrs/${c}`).set({ lojaId: ref.id, dia: h });
+    await ref.update({ qr: { codigo: c, dia: h } });
+    return c;
+  }
+
+  const lojaCriar = onCall(async (req) => {
+    const uid = login(req);
+    const d = req.data || {};
+    const nome = txt(d.nome, 60);
+    if (!nome) throw new HttpsError('invalid-argument', 'Informe o nome da loja.');
+    const lat = num(d.lat), lng = num(d.lng);
+    if (lat == null || lng == null) throw new HttpsError('invalid-argument', 'Marque o endereço da loja no mapa.');
+    const minhas = (await db.collection('lojas').where('dono', '==', uid).count().get()).data().count;
+    if (minhas >= 10) throw new HttpsError('resource-exhausted', 'Limite de lojas atingido.');
+    const ref = db.collection('lojas').doc();
+    await ref.set({
+      nome, endereco: txt(d.endereco, 140), local: { lat, lng }, dono: uid, membros: [uid], criado: FV.serverTimestamp(),
+      taxas: { raios: [{ km: 3, valor: 7 }, { km: 5, valor: 10 }, { km: 8, valor: 14 }], areas: [], repasse: 100 },
+      impressao: { logo: true, numGrande: true, motoboy: true, endereco: true, itens: false, pagamento: true, qr: true, copias: 1, auto: true, papel: 80, rodape: 'Obrigado pela preferência!' },
+      seq: 0,
+    });
+    return { id: ref.id };
+  });
+
+  const lojaQr = onCall(async (req) => {
+    const uid = login(req);
+    const { ref, loja } = await membro(uid, req.data && req.data.lojaId);
+    return { codigo: await qrDoDia(ref, loja), dia: hojeBR() };
+  });
+
+  // Motoboy lê o QR do dia e entra no quadro da loja
+  const lojaEntrar = onCall(async (req) => {
+    const uid = login(req);
+    const c = txt(req.data && req.data.codigo, 80).toUpperCase().replace(/.*[?&]C=/, '').replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    const q = c ? await db.doc(`qrs/${c}`).get() : null;
+    if (!q || !q.exists || q.data().dia !== hojeBR()) throw new HttpsError('not-found', 'QR Code inválido ou de outro dia. Leia o QR de hoje no balcão.');
+    const lojaId = q.data().lojaId;
+    const loja = (await db.doc(`lojas/${lojaId}`).get()).data() || {};
+    const nome = await nomeDe(uid);
+    await db.doc(`lojas/${lojaId}/motoboys/${uid}`).set({ nome, dia: hojeBR(), entrada: FV.serverTimestamp(), status: 'loja', ativo: true }, { merge: true });
+    await db.doc(`usuarios/${uid}`).set({ lojaAtual: { id: lojaId, nome: loja.nome || '', dia: hojeBR() } }, { merge: true });
+    return { lojaId, nome: loja.nome || '' };
+  });
+
+  const lojaSair = onCall(async (req) => {
+    const uid = login(req);
+    const u = (await db.doc(`usuarios/${uid}`).get()).data() || {};
+    if (u.lojaAtual && u.lojaAtual.id) await db.doc(`lojas/${u.lojaAtual.id}/motoboys/${uid}`).set({ ativo: false, status: 'saiu' }, { merge: true });
+    await db.doc(`usuarios/${uid}`).set({ lojaAtual: FV.delete() }, { merge: true });
+    return { ok: true };
+  });
+
+  // Pedido novo (manual no painel ou vindo de integração)
+  const lojaPedido = onCall(async (req) => {
+    const uid = login(req);
+    const { ref } = await membro(uid, req.data && req.data.lojaId);
+    const p = (req.data && req.data.pedido) || {};
+    const tel = W.normTel(p.tel) || '';
+    let lat = num(p.lat), lng = num(p.lng), locVerificada = false, locEm = null;
+    const end = txt(p.end, 160);
+    if (tel) {
+      const c = await buscar(tel);
+      const k = chaveEnd(end);
+      const e = c && (c.enderecos || []).find((x) => locValida(x) && (!k || chaveEnd(x.end) === k));
+      if (e) { lat = e.lat; lng = e.lng; locVerificada = true; locEm = e.locEm; }
+    }
+    const numero = await db.runTransaction(async (t) => {
+      const s = ((await t.get(ref)).data().seq || 0) + 1;
+      t.update(ref, { seq: s });
+      return s;
+    });
+    const doc = {
+      num: txt(p.num, 20) || String(numero), origem: txt(p.origem, 20) || 'manual',
+      cliente: txt(p.cliente, 60), tel, end, ref: txt(p.ref, 100), bairro: txt(p.bairro, 60),
+      lat, lng, locVerificada, locEm, taxa: num(p.taxa) || 0, area: txt(p.area, 40),
+      pagamento: txt(p.pagamento, 30), total: num(p.total), troco: num(p.troco), itens: txt(p.itens, 600), nf: txt(p.nf, 30),
+      status: 'aguardando', dia: hojeBR(), criado: FV.serverTimestamp(), por: uid,
+    };
+    const r = await ref.collection('pedidos').add(doc);
+    if (tel) await lembrar(tel, { nome: doc.cliente, end }).catch(() => {});
+    return { id: r.id, locVerificada, lat, lng };
+  });
+
+  // Envia o pedido para o motoboy: toca no app dele
+  const lojaEnviar = onCall(async (req) => {
+    const uid = login(req);
+    const d = req.data || {};
+    const { ref, loja } = await membro(uid, d.lojaId);
+    const mb = txt(d.motoboy, 60);
+    const mdoc = await ref.collection('motoboys').doc(mb).get();
+    if (!mdoc.exists || mdoc.data().ativo !== true || mdoc.data().dia !== hojeBR()) throw new HttpsError('failed-precondition', 'Esse motoboy não está no quadro hoje.');
+    const pref = ref.collection('pedidos').doc(txt(d.pedidoId, 40) || '-');
+    const p = (await pref.get()).data();
+    if (!p) throw new HttpsError('not-found', 'Pedido não encontrado.');
+    if (p.status === 'entregue') throw new HttpsError('failed-precondition', 'Esse pedido já foi entregue.');
+    const antigo = p.motoboy && p.motoboy !== mb ? p.motoboy : null;
+    const lote = db.batch();
+    lote.update(pref, { status: 'enviado', motoboy: mb, motoboyNome: mdoc.data().nome || '', enviadoEm: FV.serverTimestamp() });
+    lote.set(db.doc(`usuarios/${mb}/chamados/${pref.id}`), {
+      lojaId: ref.id, lojaNome: loja.nome || '', pedidoId: pref.id, num: p.num, cliente: p.cliente || '', tel: p.tel || '',
+      end: p.end || '', ref: p.ref || '', lat: p.lat, lng: p.lng, locVerificada: !!p.locVerificada, taxa: p.taxa || 0,
+      pagamento: p.pagamento || '', troco: p.troco, visto: false, cancelado: false, em: FV.serverTimestamp(),
+    });
+    if (antigo) lote.set(db.doc(`usuarios/${antigo}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
+    await lote.commit();
+    return { ok: true };
+  });
+
+  // Loja devolve o pedido para "aguardando" (tira do motoboy)
+  const lojaDevolver = onCall(async (req) => {
+    const uid = login(req);
+    const d = req.data || {};
+    const { ref } = await membro(uid, d.lojaId);
+    const pref = ref.collection('pedidos').doc(txt(d.pedidoId, 40) || '-');
+    const p = (await pref.get()).data();
+    if (!p) throw new HttpsError('not-found', 'Pedido não encontrado.');
+    const lote = db.batch();
+    lote.update(pref, { status: 'aguardando', motoboy: FV.delete(), motoboyNome: FV.delete() });
+    if (p.motoboy) lote.set(db.doc(`usuarios/${p.motoboy}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
+    await lote.commit();
+    return { ok: true };
+  });
+
+  // Motoboy atualiza o pedido: aceito, em rota, entregue
+  const pedidoStatus = onCall(async (req) => {
+    const uid = login(req);
+    const d = req.data || {};
+    const st = txt(d.status, 20);
+    if (!STATUS_MOTOBOY.includes(st)) throw new HttpsError('invalid-argument', 'Status inválido.');
+    const lojaRef = db.doc(`lojas/${txt(d.lojaId, 40) || '-'}`);
+    const pref = lojaRef.collection('pedidos').doc(txt(d.pedidoId, 40) || '-');
+    const p = (await pref.get()).data();
+    if (!p || p.motoboy !== uid) throw new HttpsError('permission-denied', 'Esse pedido não é seu.');
+    const up = { status: st, [`${st}Em`]: FV.serverTimestamp() };
+    await pref.update(up);
+    const mst = st === 'entregue' ? 'voltando' : 'rota';
+    await lojaRef.collection('motoboys').doc(uid).set({ status: mst, ultimo: FV.serverTimestamp() }, { merge: true });
+    if (st === 'entregue' && p.tel && d.lat != null && d.confirmada) await lembrar(p.tel, { end: p.end, lat: num(d.lat), lng: num(d.lng), fonte: 'entrega' }).catch(() => {});
+    return { ok: true };
+  });
+
+  // Motoboy voltou para a loja (entra de novo na fila da vez)
+  const motoboyNaLoja = onCall(async (req) => {
+    const uid = login(req);
+    const u = (await db.doc(`usuarios/${uid}`).get()).data() || {};
+    if (!u.lojaAtual || u.lojaAtual.dia !== hojeBR()) return { ok: false };
+    await db.doc(`lojas/${u.lojaAtual.id}/motoboys/${uid}`).set({ status: 'loja', chegou: FV.serverTimestamp() }, { merge: true });
+    return { ok: true };
+  });
+
+  return {
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja },
+    lembrar,
+  };
+};
+module.exports.puras = { hojeBR, chaveEnd, distKm };

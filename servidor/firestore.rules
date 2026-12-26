@@ -16,16 +16,38 @@ service cloud.firestore {
       // Localizações, mensagens e status que chegam dos clientes: o app lê e marca como aplicado
       match /{col}/{doc} {
         allow read: if request.auth != null && request.auth.uid == uid
-          && col in ['localizacoes', 'mensagens', 'status', 'envios'];
+          && col in ['localizacoes', 'mensagens', 'status', 'envios', 'chamados'];
         allow update: if request.auth != null && request.auth.uid == uid
-          && col in ['localizacoes', 'mensagens']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aplicado']);
+          && ((col in ['localizacoes', 'mensagens']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aplicado']))
+          || (col == 'chamados'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto'])));
       }
     }
     // Recargas: o dono só lê
     match /recargas/{id} { allow read: if request.auth != null && resource.data.uid == request.auth.uid; }
     // Configuração pública do mapa (chave do Google Maps restrita ao app)
     match /publico/{doc} { allow read: if request.auth != null; }
+    // Painel da loja: só quem é membro da loja
+    function membro(id) {
+      return request.auth != null
+        && request.auth.uid in get(/databases/$(db)/documents/lojas/$(id)).data.membros;
+    }
+    match /lojas/{id} {
+      allow read: if membro(id);
+      allow update: if membro(id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'endereco', 'local', 'taxas', 'impressao']);
+      match /pedidos/{p} {
+        allow read, delete: if membro(id);
+        allow update: if membro(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cliente', 'end', 'ref', 'lat', 'lng', 'taxa', 'area', 'pagamento', 'total', 'troco', 'itens', 'nf', 'pago', 'impresso', 'cancelado']);
+      }
+      match /motoboys/{m} { allow read: if membro(id); }
+      match /acertos/{a} { allow read, write: if membro(id); }
+    }
+    // Memória de clientes e QR do dia: só o servidor
+    match /clientes/{id} { allow read, write: if false; }
+    match /qrs/{id} { allow read, write: if false; }
     // Ligação telefone -> entrega: só o servidor
     match /contatos/{id} { allow read, write: if false; }
   }

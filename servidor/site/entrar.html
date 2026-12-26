@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motool · Entrar no quadro da loja</title>
+<style>body{margin:0;font-family:Inter,Arial,sans-serif;background:#121417;color:#e8eaed;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.c{max-width:360px}img{height:36px}b.cod{display:block;font-size:30px;letter-spacing:4px;margin:18px 0;color:#ffcc00}a{display:block;background:#ffcc00;color:#111;font-weight:800;padding:15px;border-radius:14px;text-decoration:none;margin-top:18px}p{color:#9aa0aa;line-height:1.5}</style></head>
+<body><div class="c"><img src="/logo.png" alt="Motool"><h2>Entrar no quadro da loja</h2><p>Abra o app <b style="color:#fff">Motool</b>, toque em <b style="color:#fff">“Entrar no quadro da loja”</b> e leia o QR Code do balcão. Se pedir, digite o código:</p>
+<b class="cod" id="c"></b><a href="/baixar">Baixar o app Motool</a></div>
+<script>document.getElementById('c').textContent=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)</script></body></html>

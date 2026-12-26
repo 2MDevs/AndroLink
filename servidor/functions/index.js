@@ -10,6 +10,8 @@ admin.initializeApp();
 const db = admin.firestore();
 const FV = admin.firestore.FieldValue;
 const TS = admin.firestore.Timestamp;
+const L = require('./loja')(db, FV, W);
+Object.assign(exports, L.fns);
 
 const REGIAO = 'southamerica-east1';
 setGlobalOptions({ region: REGIAO, maxInstances: 5 });
@@ -222,6 +224,7 @@ exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
     lote.set(db.doc(`usuarios/${uid}/status/${id}`), { status: situacao === 'held_for_quality_assessment' ? 'retida pela Meta' : 'enviando', wamid: wamid || '', em: FV.serverTimestamp() });
     if (wamid) lote.set(db.doc(`wamids/${wamid}`), { uid, paradaId: id, enviadoMs: Date.now(), situacao, em: FV.serverTimestamp() });
     await lote.commit();
+    L.lembrar(para, { nome: it.nome, end: it.rua }).catch(() => {});
     resultados[k] = { id, ok: true, situacao };
   }));
   const fim = (await refU.get()).data() || {};
@@ -270,6 +273,7 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
           lat: ev.lat, lon: ev.lon, endereco: ev.endereco, local: ev.nome,
           aplicado: false, em: FV.serverTimestamp(),
         });
+        await L.lembrar(ev.de, { end: c.rua, nome: c.nome, lat: ev.lat, lng: ev.lon, fonte: 'whatsapp' }).catch((e) => logger.warn('memória cliente', e.message));
         // Sinal no perfil: o app (que já escuta o perfil) busca as localizações novas na hora
         await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
         const conf = WA_CONFIRMAR.value();

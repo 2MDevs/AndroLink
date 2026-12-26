@@ -49,7 +49,7 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .trab .tn{font-size:19px;font-weight:800;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trab .tm{font-size:12.5px;color:var(--mu)}
 .trab button{min-height:40px;padding:0 12px;border-radius:12px;font-size:13.5px;font-weight:700;flex:none}
 .trab.off{border-style:dashed}.trab.off .tn{font-size:16px}
-.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tchips button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13.5px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tchips button.on{background:var(--am);color:#111;border-color:var(--am);font-weight:700}.tchips button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--pn2);border:1px solid var(--ln);font-size:13.5px}
 .th{display:flex;justify-content:space-between;align-items:flex-end;margin:16px 0 6px;gap:10px}.th .n{font-weight:800;font-size:15px}.th .m{font-size:12px;color:var(--mu)}.th .r{font-size:12px;color:var(--mu);text-align:right;white-space:nowrap}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.tres div{background:var(--pn2);border-radius:12px;padding:10px;text-align:center}.tres b{display:block;font-size:20px}.tres span{font-size:11.5px;color:var(--mu)}
 #upd{position:fixed;inset:0;background:#000c;z-index:95;display:none;align-items:flex-end;justify-content:center;padding:16px}#upd.on{display:flex}
@@ -383,6 +383,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
   </div>
 </div>
 
+<div class="dlg" id="pdlg"><div class="card" style="border:2px solid var(--am)"><div style="font-size:13px;color:var(--am);font-weight:800;letter-spacing:.5px">🔔 NOVO PEDIDO</div><h3 id="pdT" style="font-size:24px;margin-top:4px"></h3><div id="pdB" class="sm" style="margin-top:6px;line-height:1.5"></div><div class="row2"><button class="ghost" id="pdN">Agora não</button><button class="pri" id="pdY">Aceitar</button></div></div></div>
+<input type="file" id="qrcam" accept="image/*" capture="environment" hidden>
 <div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Entrega</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
  <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza">
  <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
@@ -554,16 +556,16 @@ function renderHome(){title('<b>Per</b>curso');
  $('#sheet').innerHTML=`<div class="hero">${MAPBG}<div class="hr"><div class="logo"><img src="logo.png" alt="Motool" style="height:30px;display:block"></div><button class="ic ghost" id="hgear" aria-label="Configurações" style="position:relative;background:#121417aa">${$('#gear').innerHTML}</button></div>
  <div class="date">${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</div>
  ${window.PERCURSO_FB?(fbUser?`<button class="cred${creditos()>0?'':' zero'}" id="hcred">${I.pin}<b>${creditos()==null?'…':creditos()}</b> créditos de localização</button>`:`<button class="cred" id="hcred">${I.pin}Entrar para localizar clientes</button>`):''}
-${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl"><div class="tn">Nenhum trabalho aberto</div><div class="tm">Inicie quando chegar no restaurante</div></div><button class="pri" id="tini">Iniciar trabalho</button></div>`;const r=resumoTrab(t);return `<div class="trab"><div class="tl"><div class="tk"><i></i>TRABALHANDO EM</div><div class="tn">${esc(t.nome)}</div><div class="tm">desde ${hora(t.inicio)} · ${r.perc} ${r.perc===1?'percurso':'percursos'} · ${r.ent} entregas</div></div><button class="ghost" id="tenc">Encerrar</button></div>`})()}
+${(()=>{const t=trabAtual();if(!t)return `<div class="trab off"><div class="tl"><div class="tn">Nenhum trabalho aberto</div><div class="tm">Inicie quando chegar no restaurante</div></div><button class="pri" id="tini">Iniciar trabalho</button></div>`;const r=resumoTrab(t);return `<div class="trab"><div class="tl"><div class="tk"><i></i>TRABALHANDO EM${t.tipo?' · '+esc(t.tipo.toUpperCase()):''}</div><div class="tn">${esc(t.nome)}</div><div class="tm">desde ${hora(t.inicio)} · ${r.perc} ${r.perc===1?'percurso':'percursos'} · ${r.ent} entregas</div></div><button class="ghost" id="tenc">Encerrar</button></div>`})()}
  <div class="kp"><div class="k big"><b>${ent}</b><span>entregas hoje</span></div><div class="k"><b>${hj.reduce((a,p)=>a+(+p.notas||0),0)}</b><span>notas</span></div><div class="k"><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>
- <div class="hw"><button class="pri cta" id="novo">${I.plus}Novo percurso</button>
+ <div class="hw">${quadroCard()}<button class="pri cta" id="novo">${I.plus}Novo percurso</button>
  ${ativos.map(liveCard).join('')}
  ${vazio?`<div class="empty"><h3>Pronto pra ${db.percursos.length?'próxima':'primeira'} saída?</h3><div class="sm" style="margin-top:4px">Monte o percurso em 3 passos</div><div class="steps"><div class="stp"><b>1</b>Informe as notas</div><div class="stp"><b>2</b>Busque ou fotografe as ruas</div><div class="stp"><b>3</b>Inicie e siga a voz</div></div></div>`:''}
  <div class="sh"><h4>Trabalhos</h4>${total>8&&!q?`<button id="todos">${todos?'Mostrar menos':'Ver todos ('+total+')'}</button>`:''}</div>
  ${total||soltos.length||q?`<label class="hsrch">${I.srch}<input id="busca" placeholder="Buscar trabalho ou rua" value="${esc(busca)}" aria-label="Buscar nos trabalhos"></label>`:''}
  <div id="finl">${hist||`<p class="mu sm">${q?'Nada encontrado.':'Seus trabalhos aparecem aqui.'}</p>`}</div></div>`;
  $('#novo').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
- if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
+ if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#qentrar'))$('#qentrar').onclick=()=>lerQrLoja();if($('#qsair'))$('#qsair').onclick=sairQuadro;if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
  const tcard=$('#sheet .trab:not(.off)');if(tcard){tcard.style.cursor='pointer';tcard.onclick=e=>{if(e.target.closest('#tenc'))return;curTrab=db.trabalhoAtual;show('trab')}}
  $('#hgear').onclick=()=>show('cfg');
  const lg=$('#sheet .hero .logo');if(lg&&fbUser&&fbUser.uid===ADMIN_UID){lg.style.cursor='pointer';lg.onclick=()=>{pinModo=null;show('pin')}}
@@ -720,7 +722,8 @@ function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
   save();return novo?'tel':true};
  const fecha=()=>{$('#cdlg').classList.remove('on');if(view==='edit')renderEdit()};
  $('#cN').onclick=fecha;
- $('#cS').onclick=()=>{const r=salvar();if(!r){toast('Telefone inválido: use DDD + número');return}fecha();
+ $('#cS').onclick=async()=>{const r=salvar();if(!r){toast('Telefone inválido: use DDD + número');return}fecha();
+  if(r==='tel'&&s.tel&&await memoria(s,p)){if(view==='edit')renderEdit();return}
   // Já pede a localização assim que o telefone é salvo (sem esperar o botão Localizar)
   const c=creditos();if(r==='tel'&&s.tel&&fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))avisarApi(p,[i],false)};
  $('#cdlg').classList.add('on');setTimeout(()=>{if(nova||!s.cliente)$('#cnome').focus()},150)}
@@ -744,6 +747,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
  firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
  ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;const sinal=perfil&&perfil.locSinal&&perfil.locSinal.toMillis?perfil.locSinal.toMillis():0;if(sinal&&sinal!==ultimoSinal){ultimoSinal=sinal;buscarPendentes(base)}if(d.exists&&portao())return;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
+ ouvintes.push(base.collection('chamados').where('visto','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type!=='removed')chamado(c.doc)}),()=>{}));
  ouvintes.push(base.collection('presentes').where('visto','==',false).onSnapshot(q=>{const novos=[];q.docChanges().forEach(c=>{if(c.type==='added')novos.push(c.doc)});if(novos.length)presente(novos)},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),e=>erroEscuta('localizações',e)));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),e=>erroEscuta('mensagens',e)));
@@ -861,12 +865,13 @@ const durTxt=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60);re
 function resumoTrab(t){const ps=percDoTrab(t);return{perc:ps.length,ent:ps.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0),dur:durTxt((t.fim||Date.now())-t.inicio)}}
 function dlgTrab(){return new Promise(ok=>{const nomes=[...new Set(db.trabalhos.slice().reverse().map(t=>t.nome))].slice(0,4);
  $('#tT').textContent='Iniciar trabalho';$('#tM').textContent='Onde você vai trabalhar agora? Os percursos ficam guardados nesse trabalho.';$('#tY').textContent='Iniciar';
- $('#tB').innerHTML=`<label for="tnome" style="margin-top:12px">Nome do trabalho</label><input id="tnome" placeholder="Ex.: Pizzaria do Zé" maxlength="40" autocomplete="off">${nomes.length?`<div class="mu sm" style="margin-top:10px">Recentes</div><div class="tchips">${nomes.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;
+ $('#tB').innerHTML=`<label for="tnome" style="margin-top:12px">Nome do trabalho</label><input id="tnome" placeholder="Ex.: Pizzaria do Zé" maxlength="40" autocomplete="off"><label style="margin-top:12px">Tipo de trabalho</label><div class="tchips" id="ttipo">${TIPOS.map(x=>`<button data-t="${x}">${x}</button>`).join('')}</div>${nomes.length?`<div class="mu sm" style="margin-top:10px">Recentes</div><div class="tchips">${nomes.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;
  const fim=v=>{$('#tdlg').classList.remove('on');ok(v)};
  $('#tB').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('#tnome').value=b.dataset.n});
- $('#tY').onclick=()=>{const n=$('#tnome').value.trim();if(!n){$('#tnome').focus();return}fim(n)};$('#tN').onclick=()=>fim(null);
+ let tipoSel='';$('#tB').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tipoSel=b.dataset.t;$('#tB').querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b))});
+ $('#tY').onclick=()=>{const n=$('#tnome').value.trim();if(!n){$('#tnome').focus();return}fim({nome:n,tipo:tipoSel})};$('#tN').onclick=()=>fim(null);
  $('#tdlg').classList.add('on');setTimeout(()=>$('#tnome').focus(),50)})}
-async function iniciarTrabalho(){const n=await dlgTrab();if(!n)return null;const t={id:uid(),nome:n,inicio:Date.now(),fim:null};
+async function iniciarTrabalho(pre){const r=pre||await dlgTrab();if(!r)return null;const n=typeof r==='string'?r:r.nome;const t={id:uid(),nome:n,tipo:(r&&r.tipo)||'',inicio:Date.now(),fim:null};
  db.trabalhos.push(t);db.trabalhoAtual=t.id;cfg.loja=n;save();
  toast(`Trabalho iniciado: <b>${esc(n)}</b>`);if(view==='home')renderHome();return t}
 async function encerrarTrabalho(){const t=trabAtual();if(!t)return;
@@ -1185,7 +1190,7 @@ async function glStart(){const ok=await ensureGL();if(!ok||view!=='nav')return;d
 /* ---------- navegação ---------- */
 function setBanner(dist,txt,st){$('#ndist').textContent=dist==null?'':tela(dist);$('#ntxt').textContent=txt;$('#narr').innerHTML=st?arrowSvg(st):''}
 function muteIcon(){$('#nmute').innerHTML=cfg.mute?I.mute:I.vol}
-async function iniciar(){const p=P();unlockVoice();if(p.status==='aberto'){p.status='andamento';p.inicio=Date.now();save()}
+async function iniciar(){const p=P();unlockVoice();if(p.status==='aberto'){p.status='andamento';p.inicio=Date.now();save();p.paradas.filter(x=>!x.entregue).forEach(x=>pedidoLoja(x,'em_rota'))}
  acordado(true);try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  nav={idx:-1,r:null,k:1,said:{},off:0,lastRe:0,arrived:false,first:true};if(window.__IOS&&!AN)setTimeout(()=>{toast('📱 Deixe o Motool aberto na tela durante a rota. Se trocar de app, a voz pausa.');const t=$('#toast');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),6000)},900);follow=true;manualZoom=false;$('#center').style.display='none';muteIcon();show('nav');proxima();glStart()}
 function proxima(){const p=P();const i=p.paradas.findIndex(s=>!s.entregue);if(i<0)return finalizar(true);
@@ -1228,14 +1233,14 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
 function chegou(){nav.arrived=true;const p=P(),s=p.paradas[nav.idx];simStop();
  setBanner(null,'Você chegou: '+s.rua,{maneuver:{type:'arrive'}});$('#nthen').style.display='none';$('#ndone').classList.add('go');
  say(`Você chegou. ${s.rua}. Quando entregar, toque em entregue.`,true)}
-$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();
+$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');
  const falta=p.paradas.filter(x=>!x.entregue).length;if(falta)say(`Entregue. ${falta===1?"Falta 1":"Faltam "+falta}.`,true);proxima()};
 $('#nskip').onclick=()=>{const p=P();const i=nav.idx;const pend=p.paradas.filter(x=>!x.entregue);if(pend.length<2){say('Esta é a última entrega.',true);return}
  const last=p.paradas.length-1;moveStop(p,i,last);say('Entrega movida para o final.',true);proxima()};
 $('#nmute').onclick=()=>{cfg.mute=!cfg.mute;save();muteIcon();if(cfg.mute)calar();else say('Som ligado.',true)};
 $('#nexit').onclick=()=>{document.body.classList.remove('gl');simStop();calar();acordado(false);try{wake?.release()}catch(e){}nav=null;if(routeLine){routeLine.remove();routeLine=null}show('edit')};
 document.addEventListener('visibilitychange',async()=>{if(nav&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
-function finalizar(auto){const p=P();simStop();p.status='finalizado';p.fim=Date.now();p.inicio=p.inicio||p.criado;save();
+function finalizar(auto){const p=P();simStop();p.status='finalizado';if(perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())fnC('motoboyNaLoja')({}).catch(()=>{});p.fim=Date.now();p.inicio=p.inicio||p.criado;save();
  if(auto)say(`Percurso finalizado. ${p.paradas.length} entregas concluídas. Bom trabalho!`,true);
  document.body.classList.remove('gl');acordado(false);try{wake?.release()}catch(e){}nav=null;if(routeLine){routeLine.remove();routeLine=null}show('detail')}
 
@@ -1307,6 +1312,56 @@ syncClientes();
 show('home');
 window.__onBack=()=>{if($('#upd').classList.contains('on'))return true;if(view==='pin'){if($('#pinsh')){$('#pinsh').remove();return true}show('home');return true}if($('#gift').classList.contains('on')){$('#gok').click();return true}if(view==='verif'||(view==='cadastro'&&fbUser))return true;if(view==='cadastro'){show('login');return true}if($('#dlg').classList.contains('on')){$('#dlgN').click();return true}if($('#cdlg').classList.contains('on')){$('#cN').click();return true}if($('#gdlg').classList.contains('on')){$('#gN').click();return true}if($('#rdlg').classList.contains('on')){$('#rN').click();return true}if($('#fdlg').classList.contains('on')){$('#fN').click();return true}if(view==='edit'&&($('#res').innerHTML||$('#ocr').innerHTML)){limpaDrop();$('#addr').blur();return true}if(view==='edit'&&expandido){expandido=false;renderEdit();return true}if(view==='nav'){$('#nexit').click();return true}if(view!=='home'){$('#back').click();return true}return false};
 if(!AN&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- quadro da loja, chamados e memória de clientes ---------- */
+const TIPOS=['Restaurante','Pizzaria','Hamburgueria','Japonês','Lanchonete','Farmácia','Mercado','Outro'];
+const hojeBR=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+function quadroCard(){const q=perfil&&perfil.lojaAtual;if(!fbUser)return '';
+ if(q&&q.dia===hojeBR())return `<div class="trab" style="margin:0 0 12px"><div class="tl"><div class="tk"><i></i>NO QUADRO DA LOJA</div><div class="tn">${esc(q.nome||'Loja')}</div><div class="tm">Os pedidos que a loja mandar tocam aqui</div></div><button class="ghost" id="qsair">Sair</button></div>`;
+ return `<button class="ghost" id="qentrar" style="width:100%;margin:0 0 12px;padding:13px;border-style:dashed">📷 Entrar no quadro da loja (QR Code)</button>`}
+function scriptUma(u){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`)){ok();return}scriptJs(u).then(ok,no)})}
+async function decodificaQr(f){const img=await createImageBitmap(f);
+ if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(img);if(r[0])return r[0].rawValue}catch(e){}}
+ await scriptUma('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js');const esc2=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*esc2|0;c.height=img.height*esc2|0;
+ const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const r=window.jsQR&&jsQR(d.data,c.width,c.height);return r?r.data:''}
+function lerQrLoja(){if(!fbUser){toast('Entre na sua conta primeiro');return}const inp=$('#qrcam');inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Lendo o QR Code…');
+  let cod='';try{cod=await decodificaQr(f)}catch(x){}if(!cod){cod=prompt('Não consegui ler o QR Code. Digite o código que aparece embaixo dele:')||''}if(cod)entrarQuadro(cod)};inp.click()}
+async function entrarQuadro(cod){try{const r=(await fnC('lojaEntrar')({codigo:cod})).data;toast(`✓ Você entrou no quadro: <b>${esc(r.nome)}</b>`);say(`Você entrou no quadro da ${r.nome}.`,false);
+  if(!trabAtual())await iniciarTrabalho({nome:r.nome,tipo:''})}catch(e){toast(esc(e.message||'Não foi possível entrar'))}}
+async function sairQuadro(){if(!(await ask('Sair do quadro?','A loja deixa de te mandar pedidos hoje.','Sair')))return;try{await fnC('lojaSair')({});toast('Você saiu do quadro')}catch(e){}}
+function pedidoLoja(s,st){if(!s||!s.pedido)return;const d={lojaId:s.pedido.lojaId,pedidoId:s.pedido.id,status:st};
+ if(st==='entregue'&&s.lat!=null&&s.loc){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('pedidoStatus')(d).catch(()=>{})}
+let toque=null,filaCh=[];
+function tocar(on){clearInterval(toque);toque=null;if(!on)return;let ac;try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ const bip=()=>{try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}if(!ac)return;[0,.22].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=t?1320:880;g.gain.setValueAtTime(.0001,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.5,ac.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+.18);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})};
+ bip();toque=setInterval(bip,1600);setTimeout(()=>{if(toque)tocar(false)},45000)}
+function acharPedido(pid){for(const p of db.percursos)for(const s of p.paradas)if(s.pedido&&s.pedido.id===pid)return{p,s};return null}
+function chamado(doc){const d=doc.data();if(filaCh.some(x=>x.id===doc.id))return;
+ if(d.cancelado){doc.ref.update({visto:true}).catch(()=>{});const x=acharPedido(doc.id);if(x&&!x.s.entregue){x.p.paradas.splice(x.p.paradas.indexOf(x.s),1);save();redesenha();toast(`A loja tirou o pedido #${esc(d.num||'')} de você`);say('A loja tirou um pedido de você.',true)}return}
+ if(acharPedido(doc.id)){doc.ref.update({visto:true}).catch(()=>{});return}
+ filaCh.push({id:doc.id,ref:doc.ref,d});if(filaCh.length===1)mostraChamado()}
+function mostraChamado(){const c=filaCh[0];if(!c){tocar(false);$('#pdlg').classList.remove('on');return}const d=c.d;
+ $('#pdT').textContent=`${d.lojaNome||'Loja'} · #${d.num||''}`;
+ $('#pdB').innerHTML=`<b style="font-size:16px;color:var(--ink)">${esc(d.end||'')}</b>${d.ref?`<br>Ref: ${esc(d.ref)}`:''}${d.cliente?`<br>${esc(d.cliente)}`:''}${d.pagamento?`<br>💳 ${esc(d.pagamento)}${d.troco?` · troco p/ R$ ${Number(d.troco).toFixed(2).replace('.',',')}`:''}`:''}${d.taxa?`<br>Taxa: <b style="color:var(--am)">R$ ${Number(d.taxa).toFixed(2).replace('.',',')}</b>`:''}${d.locVerificada?'<br><span style="color:#4ade80">📍 Localização do cliente já verificada</span>':''}`;
+ $('#pdlg').classList.add('on');tocar(true);say(`Novo pedido da ${d.lojaNome||'loja'}. ${d.end||''}`,true);
+ $('#pdY').onclick=()=>aceitarChamado(c);$('#pdN').onclick=()=>{tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');setTimeout(mostraChamado,300)}}
+async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');const d=c.d;c.ref.update({visto:true}).catch(()=>{});
+ if(!trabAtual())await iniciarTrabalho({nome:d.lojaNome||'Loja',tipo:''});
+ let p=P();if(!p||p.status==='finalizado'||p.trabalho!==db.trabalhoAtual){p=db.percursos.find(x=>x.trabalho===db.trabalhoAtual&&x.status!=='finalizado')||novoPercurso();cur=p.id}
+ let lat=d.lat,lon=d.lng;if(lat==null&&d.end){try{const r=await photon(d.end,null);if(r[0]){lat=r[0].lat;lon=r[0].lon}}catch(e){}}
+ const st={id:uid(),rua:d.end||'Pedido #'+d.num,end:'',lat,lon,entregue:false,tel:d.tel||'',cliente:d.cliente||'',pedido:{lojaId:d.lojaId,id:d.pedidoId||c.id,num:d.num||''}};
+ if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true}
+ p.paradas.push(st);if(p.status==='andamento')pedidoLoja(st,'em_rota');save();fnC('pedidoStatus')({lojaId:d.lojaId,pedidoId:st.pedido.id,status:'aceito'}).catch(()=>{});
+ toast(`✓ Pedido #${esc(d.num||'')} adicionado ao percurso`);if(view!=='nav'){expandido=false;show('edit')}else redesenha();setTimeout(mostraChamado,400)}
+const chaveEnd=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(rua|r|avenida|av|travessa|tv|estrada|estr|praca|pc)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+function kmEntre(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;try{r=(await fnC('clienteBuscar')({tel:s.tel})).data}catch(e){return false}if(!r||!r.achou)return false;
+ if(r.nome&&!s.cliente)s.cliente=r.nome;const k=chaveEnd(s.rua);const com=(r.enderecos||[]).filter(e=>e.lat!=null);
+ let e=com.find(x=>{const kx=chaveEnd(x.end);return k&&kx&&(kx.includes(k)||k.includes(kx))});
+ if(!e&&s.lat!=null)e=com.find(x=>kmEntre({lat:s.lat,lon:s.lon},{lat:x.lat,lon:x.lng})<1.5);
+ if(!e&&com.length===1&&!k)e=com[0];save();if(!e)return false;
+ s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
+ toast(`📍 Cliente conhecido${r.nome?': <b>'+esc(r.nome)+'</b>':''}. Usei a localização que ele já enviou.`);return true}
+
 }
 </script>
 </body>
