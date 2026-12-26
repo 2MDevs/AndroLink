@@ -25,6 +25,9 @@ const t = (x) => (x && x.toDate ? x.toDate().toISOString().slice(11, 19) : x || 
       if (m.data().teste) continue;
       const u = (await db.doc(`usuarios/${m.id}`).get()).data() || {};
       const chs = await db.collection(`usuarios/${m.id}/chamados`).get();
+      const env = await db.collection(`usuarios/${m.id}/envios`).where('em', '>=', admin.firestore.Timestamp.fromDate(new Date(hoje + 'T03:00:00Z'))).get();
+      console.log(`  envios de localização hoje=${env.size} ${env.docs.map((e) => t(e.data().em) + ':' + (e.data().situacao || '')).join(' ')}`);
+      console.log(`  créditos=${u.ilimitado ? '∞' : u.creditos} cadastroOk=${!!u.cadastroOk} loja="${u.loja || ''}"`);
       console.log(`  conta ${m.id.slice(0, 6)} lojaAtual=${u.lojaAtual ? u.lojaAtual.dia : '-'} chamados=${chs.size} naoVistos=${chs.docs.filter((c) => !c.data().visto).length}`);
     }
   }
