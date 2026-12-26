@@ -29,12 +29,15 @@ service cloud.firestore {
     // Configuração pública do mapa (chave do Google Maps restrita ao app)
     match /publico/{doc} { allow read: if request.auth != null; }
     // Painel da loja: só quem é membro da loja
+    function admin() {
+      return request.auth != null && request.auth.uid in ['Dp5uoQEoA0hOgnng4ZOkUyUlOwN2'];
+    }
     function membro(id) {
-      return request.auth != null
-        && request.auth.uid in get(/databases/$(db)/documents/lojas/$(id)).data.membros;
+      return admin() || (request.auth != null
+        && request.auth.uid in get(/databases/$(db)/documents/lojas/$(id)).data.membros);
     }
     match /lojas/{id} {
-      allow read: if membro(id);
+      allow read: if admin() || membro(id);
       allow update: if membro(id)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'endereco', 'local', 'taxas', 'impressao']);
       match /pedidos/{p} {

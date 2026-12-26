@@ -14,12 +14,13 @@ const distKm = (a, b) => {
 };
 const STATUS_MOTOBOY = ['aceito', 'em_rota', 'entregue'];
 
-module.exports = (db, FV, W) => {
+module.exports = (db, FV, W, admins = () => []) => {
+  const ehAdmin = (uid) => admins().includes(uid);
   const login = (req) => { if (!req.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta.'); return req.auth.uid; };
   async function membro(uid, lojaId) {
     const ref = db.doc(`lojas/${txt(lojaId, 40) || '-'}`);
     const d = await ref.get();
-    if (!d.exists || !(d.data().membros || []).includes(uid)) throw new HttpsError('permission-denied', 'Sem acesso a esta loja.');
+    if (!d.exists || !((d.data().membros || []).includes(uid) || ehAdmin(uid))) throw new HttpsError('permission-denied', 'Sem acesso a esta loja.');
     return { ref, loja: d.data() };
   }
   const nomeDe = async (uid) => txt(((await db.doc(`usuarios/${uid}`).get()).data() || {}).nome, 40) || 'Motoboy';
@@ -178,12 +179,12 @@ module.exports = (db, FV, W) => {
     const antigo = p.motoboy && p.motoboy !== mb ? p.motoboy : null;
     const lote = db.batch();
     lote.update(pref, { status: 'enviado', motoboy: mb, motoboyNome: mdoc.data().nome || '', enviadoEm: FV.serverTimestamp() });
-    lote.set(db.doc(`usuarios/${mb}/chamados/${pref.id}`), {
+    if (!mdoc.data().teste) lote.set(db.doc(`usuarios/${mb}/chamados/${pref.id}`), {
       lojaId: ref.id, lojaNome: loja.nome || '', pedidoId: pref.id, num: p.num, cliente: p.cliente || '', tel: p.tel || '',
       end: p.end || '', ref: p.ref || '', lat: p.lat, lng: p.lng, locVerificada: !!p.locVerificada, taxa: p.taxa || 0,
       pagamento: p.pagamento || '', troco: p.troco, visto: false, cancelado: false, em: FV.serverTimestamp(),
     });
-    if (antigo) lote.set(db.doc(`usuarios/${antigo}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
+    if (antigo && !String(antigo).startsWith('teste-')) lote.set(db.doc(`usuarios/${antigo}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
     await lote.commit();
     return { ok: true };
   });
@@ -198,7 +199,7 @@ module.exports = (db, FV, W) => {
     if (!p) throw new HttpsError('not-found', 'Pedido não encontrado.');
     const lote = db.batch();
     lote.update(pref, { status: 'aguardando', motoboy: FV.delete(), motoboyNome: FV.delete() });
-    if (p.motoboy) lote.set(db.doc(`usuarios/${p.motoboy}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
+    if (p.motoboy && !String(p.motoboy).startsWith('teste-')) lote.set(db.doc(`usuarios/${p.motoboy}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
     await lote.commit();
     return { ok: true };
   });
@@ -230,8 +231,40 @@ module.exports = (db, FV, W) => {
     return { ok: true };
   });
 
+  // Modo teste (só admin): motoboys simulados e ações por eles
+  const lojaTeste = onCall(async (req) => {
+    const uid = login(req);
+    if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só o admin usa o modo teste.');
+    const d = req.data || {};
+    const { ref } = await membro(uid, d.lojaId);
+    if (d.acao === 'motoboy') {
+      const n = (await ref.collection('motoboys').where('dia', '==', hojeBR()).get()).docs.filter((x) => x.data().teste).length + 1;
+      const id = 'teste-' + crypto.randomBytes(4).toString('hex');
+      await ref.collection('motoboys').doc(id).set({ nome: `Teste ${n}`, teste: true, dia: hojeBR(), entrada: FV.serverTimestamp(), status: 'loja', ativo: true });
+      return { id };
+    }
+    if (d.acao === 'remover') {
+      const id = txt(d.motoboy, 60);
+      if (!id.startsWith('teste-')) throw new HttpsError('invalid-argument', 'Só dá para remover motoboy de teste.');
+      await ref.collection('motoboys').doc(id).set({ ativo: false, status: 'saiu' }, { merge: true });
+      return { ok: true };
+    }
+    if (d.acao === 'status') {
+      const st = txt(d.status, 20);
+      if (!STATUS_MOTOBOY.includes(st)) throw new HttpsError('invalid-argument', 'Status inválido.');
+      const pref = ref.collection('pedidos').doc(txt(d.pedidoId, 40) || '-');
+      const p = (await pref.get()).data();
+      if (!p || !String(p.motoboy || '').startsWith('teste-')) throw new HttpsError('failed-precondition', 'Esse pedido não está com um motoboy de teste.');
+      await pref.update({ status: st, [`${st}Em`]: FV.serverTimestamp() });
+      await ref.collection('motoboys').doc(p.motoboy).set({ status: st === 'entregue' ? 'loja' : 'rota', ultimo: FV.serverTimestamp(), ...(st === 'entregue' ? { chegou: FV.serverTimestamp() } : {}) }, { merge: true });
+      return { ok: true };
+    }
+    throw new HttpsError('invalid-argument', 'Ação inválida.');
+  });
+  const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
+
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin },
     lembrar,
   };
 };

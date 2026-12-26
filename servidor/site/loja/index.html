@@ -53,7 +53,7 @@ h3{font-size:15px;margin-bottom:10px}
 .kb{display:flex;gap:12px;height:100%;overflow-x:auto;padding-bottom:6px}
 .colk{width:262px;flex:none;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto}
 .colk.over{border-color:var(--am);background:#1d1c14}
-.ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}.ch b{font-size:14px}.cnt{margin-left:auto;font-size:12px;background:#232832;padding:2px 8px;border-radius:10px;color:#c9cdd4}
+.ch{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}.ch b{font-size:14px;white-space:nowrap}.cnt{margin-left:auto;font-size:12px;background:#232832;padding:2px 8px;border-radius:10px;color:#c9cdd4}
 .k{background:#1f232b;border:1px solid var(--ln2);border-radius:11px;padding:10px;font-size:12px;cursor:grab}.k b{font-size:13px}.k .a{color:#c9cdd4;margin:4px 0 6px}
 .k.ent{opacity:.55;cursor:default}.k.rota{border-color:var(--az)}
 .kf{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -178,13 +178,14 @@ firebase.initializeApp(window.PERCURSO_FB);
 const auth=firebase.auth(),fs=firebase.firestore(),fn=n=>firebase.app().functions('southamerica-east1').httpsCallable(n);
 const chama=async(n,d)=>{try{return (await fn(n)(d)).data}catch(e){toast('⚠ '+esc(e.message||'Falhou'));throw e}};
 
-let user=null,lojas=[],loja=null,lojaId=localStorage.getItem('mt_loja')||'',pedidos=[],motoboys=[],ouv=[],aba='pedidos';
+let souAdm=false,user=null,lojas=[],loja=null,lojaId=localStorage.getItem('mt_loja')||'',pedidos=[],motoboys=[],ouv=[],aba='pedidos';
 const TABS=[['pedidos','Pedidos'],['quadro','Quadro'],['acerto','Acerto'],['taxa','Taxa de entrega'],['impressao','Impressão'],['integracoes','Integrações']];
 function mostra(v){['#vLogin','#vCriar','#vApp'].forEach(x=>$(x).classList.toggle('hide',x!==v))}
 
 /* ---------- conta ---------- */
 auth.onAuthStateChanged(async u=>{user=u;ouv.forEach(f=>f());ouv=[];if(!u){mostra('#vLogin');return}
- const q=await fs.collection('lojas').where('membros','array-contains',u.uid).get();lojas=q.docs.map(d=>({id:d.id,...d.data()}));
+ try{souAdm=!!(await fn('souAdmin')({})).data.admin}catch(e){souAdm=false}
+ const q=souAdm?await fs.collection('lojas').get():await fs.collection('lojas').where('membros','array-contains',u.uid).get();lojas=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.membros||[]).includes(u.uid)?-1:1);
  if(!lojas.length){mostra('#vCriar');return}
  if(!lojas.find(l=>l.id===lojaId))lojaId=lojas[0].id;abrirLoja(lojaId)});
 $('#lB').onclick=async()=>{const e=$('#lE').value.trim(),s=$('#lS').value;if(!e||!s)return toast('Preencha e-mail e senha');$('#lB').disabled=true;
@@ -208,15 +209,16 @@ $('#cB').onclick=async()=>{const nome=$('#cN').value.trim();if(!nome)return toas
 /* ---------- loja aberta ---------- */
 function abrirLoja(id){lojaId=id;localStorage.setItem('mt_loja',id);mostra('#vApp');ouv.forEach(f=>f());ouv=[];
  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab" data-t="${k}">${n}</button>`).join('');$$('#tabs .tab').forEach(b=>b.onclick=()=>irAba(b.dataset.t));
- ouv.push(fs.doc('lojas/'+id).onSnapshot(d=>{loja={id,...d.data()};$('#tLoja').innerHTML=`Painel da loja · <b>${esc(loja.nome)}</b> ▾`;if(!taxaEdit)taxaEdit=JSON.parse(JSON.stringify(loja.taxas||{raios:[],areas:[]}));if(!impEdit)impEdit={...(loja.impressao||{})};desenha()},e=>toast('Sem acesso a esta loja')));
+ ouv.push(fs.doc('lojas/'+id).onSnapshot(d=>{loja={id,...d.data()};$('#tLoja').innerHTML=`${souAdm?'<span class="st s-voltando" style="margin-right:6px">ADMIN</span>':''}Painel da loja · <b>${esc(loja.nome)}</b> ▾`;if(!taxaEdit)taxaEdit=JSON.parse(JSON.stringify(loja.taxas||{raios:[],areas:[]}));if(!impEdit)impEdit={...(loja.impressao||{})};desenha()},e=>toast('Sem acesso a esta loja')));
  ouv.push(fs.collection(`lojas/${id}/pedidos`).where('dia','==',hojeBR()).onSnapshot(q=>{const novos=q.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).length;pedidos=q.docs.map(d=>({id:d.id,...d.data()}));desenha()},()=>{}));
  ouv.push(fs.collection(`lojas/${id}/motoboys`).where('dia','==',hojeBR()).onSnapshot(q=>{motoboys=q.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>m.ativo);desenha()},()=>{}));
  irAba(aba)}
-$('#tLoja').onclick=()=>{$('#lLojas').innerHTML=lojas.map(l=>`<div class="opt${l.id===lojaId?' on':''}" data-id="${l.id}"><b>${esc(l.nome)}</b><span class="sp"></span><span class="mu sm">${esc(l.endereco||'')}</span></div>`).join('');
+$('#tLoja').onclick=()=>{$('#lLojas').innerHTML=lojas.map(l=>`<div class="opt${l.id===lojaId?' on':''}" data-id="${l.id}"><b>${esc(l.nome)}</b><span class="sp"></span><span class="mu sm">${esc(l.endereco||'')}${souAdm&&!(l.membros||[]).includes(user.uid)?' · <span style="color:#fb923c">de outro dono</span>':''}</span></div>`).join('');
  $$('#lLojas .opt').forEach(o=>o.onclick=()=>{fecha('#dLojas');taxaEdit=null;impEdit=null;abrirLoja(o.dataset.id)});abre('#dLojas')};
 $('#bNovaLoja').onclick=()=>{fecha('#dLojas');mostra('#vCriar')};
 function irAba(t){aba=t;$$('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));TABS.forEach(([k])=>$('#v-'+k).classList.toggle('hide',k!==t));
- $('#tAcao').innerHTML=t==='quadro'||t==='pedidos'?'<button class="btn s" id="bQr">📱 QR Code do dia</button>':'';const q=$('#bQr');if(q)q.onclick=verQr;
+ $('#tAcao').innerHTML=(t==='quadro'&&souAdm?'<button class="btn s" id="bTeste" style="margin-right:8px">🧪 + Motoboy de teste</button>':'')+(t==='quadro'||t==='pedidos'?'<button class="btn s" id="bQr">📱 QR Code do dia</button>':'');const q=$('#bQr');if(q)q.onclick=verQr;
+ const bt=$('#bTeste');if(bt)bt.onclick=async()=>{await chama('lojaTeste',{lojaId,acao:'motoboy'});toast('🧪 Motoboy de teste entrou no quadro')};
  if(t==='pedidos')setTimeout(()=>{iniMapa();mapa.invalidateSize()},30);if(t==='taxa')setTimeout(()=>{iniMapaT();mapaT.invalidateSize();desenhaTaxa()},30);if(t==='acerto')carregaAcerto();desenha()}
 function desenha(){if(!loja)return;if(aba==='pedidos')desenhaPedidos();if(aba==='quadro')desenhaQuadro();if(aba==='impressao')desenhaImp();if(aba==='integracoes')desenhaInt();if(aba==='taxa'&&!desenhando)desenhaTaxaLista()}
 
@@ -278,15 +280,18 @@ async function enviar(pid,mb,imp){await chama('lojaEnviar',{lojaId,pedidoId:pid,
  if(imp){const p=pedidos.find(x=>x.id===pid);if(p)imprimir({...p,motoboyNome:m?m.nome:''})}}
 
 /* ---------- quadro (kanban) ---------- */
-function cardK(p,arr){const ent=p.status==='entregue';return `<div class="k${ent?' ent':''}${p.status==='em_rota'?' rota':''}" ${arr?`draggable="true" data-drag="${p.id}"`:''}><div class="kf"><b>#${esc(p.num)}</b>${ent?`<span>✓ Entregue ${hora(p.entregueEm)}</span>`:p.status==='aguardando'?`<span class="src" style="background:${ORIGC[p.origem]||'#475569'}">${esc(ORIG[p.origem]||p.origem)}</span>`:`<span style="color:#60a5fa">${({enviado:'🔔 Tocando',aceito:'✓ Aceitou',em_rota:'🛵 Em rota'})[p.status]||''}</span>`}</div>
- <div class="a">${esc(p.end)}</div><div class="kf"><span class="mu">${esc(p.area||'')}</span><span class="tx">${p.taxa?brl(p.taxa):''}</span></div>${p.status==='aguardando'?`<button class="btn p" data-env="${p.id}" style="width:100%;margin-top:8px">Enviar p/ motoboy</button>`:''}</div>`}
+const PROX={enviado:['aceito','✓ Aceitar'],aceito:['em_rota','🛵 Saiu'],em_rota:['entregue','📦 Entregar']};
+function cardK(p,arr){const ent=p.status==='entregue';const sim=souAdm&&String(p.motoboy||'').startsWith('teste-')&&PROX[p.status];return `<div class="k${ent?' ent':''}${p.status==='em_rota'?' rota':''}" ${arr?`draggable="true" data-drag="${p.id}"`:''}><div class="kf"><b>#${esc(p.num)}</b>${ent?`<span>✓ Entregue ${hora(p.entregueEm)}</span>`:p.status==='aguardando'?`<span class="src" style="background:${ORIGC[p.origem]||'#475569'}">${esc(ORIG[p.origem]||p.origem)}</span>`:`<span style="color:#60a5fa">${({enviado:'🔔 Tocando',aceito:'✓ Aceitou',em_rota:'🛵 Em rota'})[p.status]||''}</span>`}</div>
+ <div class="a">${esc(p.end)}</div><div class="kf"><span class="mu">${esc(p.area||'')}</span><span class="tx">${p.taxa?brl(p.taxa):''}</span></div>${p.status==='aguardando'?`<button class="btn p" data-env="${p.id}" style="width:100%;margin-top:8px">Enviar p/ motoboy</button>`:''}${sim?`<button class="btn s p" data-sim="${p.id}" data-st="${PROX[p.status][0]}" style="width:100%;margin-top:8px">🧪 ${PROX[p.status][1]}</button>`:''}</div>`}
 function desenhaQuadro(){const ag=pedidos.filter(p=>p.status==='aguardando'&&!p.cancelado);const mb=motoboys.slice().sort(ordFila);
  let h=`<div class="colk" data-col="" style="border-color:#ffcc0066"><div class="ch"><b>Pedidos aguardando</b><span class="cnt">${ag.length}</span></div>${ag.map(p=>cardK(p,true)).join('')||'<p class="mu sm">Nenhum pedido aguardando.</p>'}</div>`;
  for(const m of mb){const ps=pedidos.filter(p=>p.motoboy===m.uid&&!p.cancelado).sort((a,b)=>(a.status==='entregue')-(b.status==='entregue')||(((b.enviadoEm||{}).seconds||0)-((a.enviadoEm||{}).seconds||0)));
   const saldo=ps.filter(p=>p.status==='entregue').reduce((a,p)=>a+(p.taxa||0),0);
-  h+=`<div class="colk" data-col="${m.uid}"><div class="ch"><div class="av">${esc(ini(m.nome))}</div><b>${esc(m.nome)}</b><span class="st s-${m.status||'loja'}">${({loja:'Na loja',rota:'Em rota',voltando:'Voltando'})[m.status]||'Na loja'}</span><span class="cnt">${brl(saldo)}</span></div>${ps.map(p=>cardK(p,p.status!=='entregue')).join('')||'<p class="mu sm">Arraste um pedido para cá.</p>'}</div>`}
+  h+=`<div class="colk" data-col="${m.uid}"><div class="ch"><div class="av">${esc(ini(m.nome))}</div><b>${m.teste?"🧪 ":""}${esc(m.nome)}</b>${m.teste?`<button class="btn r p" data-rmt="${m.uid}" title="Tirar do quadro" style="padding:2px 7px">✕</button>`:''}<span class="st s-${m.status||'loja'}">${({loja:'Na loja',rota:'Em rota',voltando:'Voltando'})[m.status]||'Na loja'}</span><span class="cnt">${brl(saldo)}</span></div>${ps.map(p=>cardK(p,p.status!=='entregue')).join('')||'<p class="mu sm">Arraste um pedido para cá.</p>'}</div>`}
  if(!mb.length)h+=`<div class="colk" style="justify-content:center;text-align:center"><p class="mu">Nenhum motoboy no quadro.<br>Mostre o QR Code do dia para eles lerem no app.</p><button class="btn" id="bQr2" style="margin-top:10px">📱 QR Code do dia</button></div>`;
- $('#kb').innerHTML=h;ligaBotoes($('#kb'));const q2=$('#bQr2');if(q2)q2.onclick=verQr;
+ $('#kb').innerHTML=h;ligaBotoes($('#kb'));
+ $$('#kb [data-sim]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await chama('lojaTeste',{lojaId,acao:'status',pedidoId:b.dataset.sim,status:b.dataset.st})}catch(e){b.disabled=false}});
+ $$('#kb [data-rmt]').forEach(b=>b.onclick=async()=>{await chama('lojaTeste',{lojaId,acao:'remover',motoboy:b.dataset.rmt})});const q2=$('#bQr2');if(q2)q2.onclick=verQr;
  $$('#kb [data-drag]').forEach(c=>c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.drag)});
  $$('#kb .colk[data-col]').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
   col.ondrop=async e=>{e.preventDefault();col.classList.remove('over');const pid=e.dataTransfer.getData('text/plain');const p=pedidos.find(x=>x.id===pid);if(!p)return;const alvo=col.dataset.col;

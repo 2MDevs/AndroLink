@@ -10,7 +10,7 @@ admin.initializeApp();
 const db = admin.firestore();
 const FV = admin.firestore.FieldValue;
 const TS = admin.firestore.Timestamp;
-const L = require('./loja')(db, FV, W);
+const L = require('./loja')(db, FV, W, () => String(ADMIN_UIDS.value() || '').split(',').map((x) => x.trim()).filter(Boolean));
 Object.assign(exports, L.fns);
 
 const REGIAO = 'southamerica-east1';
