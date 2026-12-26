@@ -747,7 +747,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
  firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
  ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;const sinal=perfil&&perfil.locSinal&&perfil.locSinal.toMillis?perfil.locSinal.toMillis():0;if(sinal&&sinal!==ultimoSinal){ultimoSinal=sinal;buscarPendentes(base)}if(d.exists&&portao())return;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
- ouvintes.push(base.collection('chamados').where('visto','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type!=='removed')chamado(c.doc)}),e=>erroEscuta('pedidos da loja',e)));setTimeout(buscarChamados,2500);
+ ouvintes.push(base.collection('chamados').where('visto','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type!=='removed')chamado(c.doc)}),e=>erroEscuta('pedidos da loja',e)));setTimeout(buscarChamados,2500);setTimeout(registrarPush,3000);
  ouvintes.push(base.collection('presentes').where('visto','==',false).onSnapshot(q=>{const novos=[];q.docChanges().forEach(c=>{if(c.type==='added')novos.push(c.doc)});if(novos.length)presente(novos)},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),e=>erroEscuta('localizações',e)));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),e=>erroEscuta('mensagens',e)));
@@ -1325,9 +1325,13 @@ async function decodificaQr(f){const img=await createImageBitmap(f);
  const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const r=window.jsQR&&jsQR(d.data,c.width,c.height);return r?r.data:''}
 function lerQrLoja(){if(!fbUser){toast('Entre na sua conta primeiro');return}const inp=$('#qrcam');inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Lendo o QR Code…');
   let cod='';try{cod=await decodificaQr(f)}catch(x){}if(!cod){cod=prompt('Não consegui ler o QR Code. Digite o código que aparece embaixo dele:')||''}if(cod)entrarQuadro(cod)};inp.click()}
-async function entrarQuadro(cod){try{const r=(await fnC('lojaEntrar')({codigo:cod})).data;toast(`✓ Você entrou no quadro: <b>${esc(r.nome)}</b>`);say(`Você entrou no quadro da ${r.nome}.`,false);
+async function entrarQuadro(cod){try{const r=(await fnC('lojaEntrar')({codigo:cod})).data;try{if(window.AndroidTTS&&AndroidTTS.pedirPush)AndroidTTS.pedirPush()}catch(e){}registrarPush();toast(`✓ Você entrou no quadro: <b>${esc(r.nome)}</b>`);say(`Você entrou no quadro da ${r.nome}.`,false);
   if(!trabAtual())await iniciarTrabalho({nome:r.nome,tipo:''})}catch(e){toast(esc(e.message||'Não foi possível entrar'))}}
 async function sairQuadro(){if(!(await ask('Sair do quadro?','A loja deixa de te mandar pedidos hoje.','Sair')))return;try{await fnC('lojaSair')({});toast('Você saiu do quadro')}catch(e){}}
+window.__pedidoPush=()=>buscarChamados();
+async function registrarPush(){if(!window.AndroidTTS||!AndroidTTS.fcm||!fbUser)return;let t='';try{t=AndroidTTS.fcm()}catch(e){}
+ if(!t){setTimeout(registrarPush,4000);return}if(localStorage.getItem('mt_fcm')===fbUser.uid+':'+t)return;
+ try{await fnC('salvarPush')({token:t});localStorage.setItem('mt_fcm',fbUser.uid+':'+t)}catch(e){}}
 async function buscarChamados(){if(!fbUser||!window.firebase)return;try{const q=await firebase.firestore().collection(`usuarios/${fbUser.uid}/chamados`).where('visto','==',false).get();q.forEach(d=>chamado(d))}catch(e){console.warn('chamados',e)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarChamados()});
 setInterval(()=>{if(!document.hidden&&perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())buscarChamados()},15000);

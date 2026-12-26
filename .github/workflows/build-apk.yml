@@ -31,6 +31,23 @@ jobs:
         run: |
           if [ -n "$FB" ]; then printf 'window.PERCURSO_FB = %s;\n' "$FB" > app/src/main/assets/www/config.js; fi
           cat app/src/main/assets/www/config.js | head -c 120; echo
+      - name: Firebase do Android (gera o google-services.json para o push)
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -e
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm install -g firebase-tools@14 >/dev/null 2>&1 || npm install -g firebase-tools@13.29.3 >/dev/null 2>&1
+          acha() { firebase apps:list ANDROID --project appmotool --json | jq -r '.result[]? | select(.packageName=="com.hummm.percurso") | .appId' | head -1; }
+          ID=$(acha)
+          if [ -z "$ID" ]; then
+            firebase apps:create ANDROID "Motool Android" --package-name com.hummm.percurso --project appmotool --non-interactive
+            sleep 10; ID=$(acha)
+          fi
+          echo "App Android: $ID"
+          firebase apps:sdkconfig ANDROID "$ID" --project appmotool --out app/google-services.json
+          jq -r '.project_info.project_id' app/google-services.json
       - name: Compilar
         run: gradle assembleRelease --no-daemon --stacktrace
       - name: Renomear

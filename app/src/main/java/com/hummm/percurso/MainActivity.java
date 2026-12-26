@@ -47,6 +47,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         a.runOnUiThread(() -> a.web.evaluateJavascript("window.__locRobo&&window.__locRobo(" + org.json.JSONObject.quote(cli.toString()) + ")", null));
     }
 
+    /** Push de pedido chegou: se o app está aberto, busca o chamado na hora. */
+    static void pedidoPush() {
+        final MainActivity a = atual == null ? null : atual.get();
+        if (a == null || !a.pronto) return;
+        a.runOnUiThread(() -> a.web.evaluateJavascript("window.__pedidoPush&&window.__pedidoPush()", null));
+    }
+
+    void tokenPush() {
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t ->
+                    getSharedPreferences("percurso", MODE_PRIVATE).edit().putString("fcm", t).apply());
+        } catch (Exception e) { }
+    }
+
     void abrirConversa(String cliJson) {
         try {
             org.json.JSONObject c = new org.json.JSONObject(cliJson);
@@ -82,6 +96,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        tokenPush();
         atual = new java.lang.ref.WeakReference<>(this);
         tts = new TextToSpeech(this, this);
         web = new WebView(this);
@@ -167,6 +182,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     protected void onResume() {
         super.onResume();
         visivel = true;
+        Pedidos.limpar(this);
         if (web != null && pronto) web.evaluateJavascript("window.__voltou&&window.__voltou()", null);
     }
 
@@ -260,6 +276,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     class Ponte {
         @JavascriptInterface public boolean disponivel() { return ttsOk; }
+        @JavascriptInterface public String fcm() { tokenPush(); return getSharedPreferences("percurso", MODE_PRIVATE).getString("fcm", ""); }
+        @JavascriptInterface public boolean pushPermitido() {
+            return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+        }
+        @JavascriptInterface public void pedirPush() {
+            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 13); });
+        }
         // Versão instalada do app (para o aviso de atualização)
         @JavascriptInterface public String versao() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }

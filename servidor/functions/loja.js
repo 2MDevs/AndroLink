@@ -1,6 +1,7 @@
 // Painel da loja: lojas, QR do dia, pedidos, envio ao motoboy e memória de clientes
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const crypto = require('crypto');
+const admin = require('firebase-admin');
 
 const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -24,6 +25,32 @@ module.exports = (db, FV, W, admins = () => []) => {
     return { ref, loja: d.data() };
   }
   const nomeDe = async (uid) => txt(((await db.doc(`usuarios/${uid}`).get()).data() || {}).nome, 40) || 'Motoboy';
+
+  // ---------- push (toca no celular do motoboy com o app fechado) ----------
+  async function push(uid, dados) {
+    if (!uid || String(uid).startsWith('teste-')) return;
+    try {
+      const u = (await db.doc(`usuarios/${uid}`).get()).data() || {};
+      const toks = (Array.isArray(u.fcm) ? u.fcm : []).slice(-5);
+      if (!toks.length) return;
+      const data = {};
+      for (const [k, v] of Object.entries(dados)) data[k] = String(v == null ? '' : v).slice(0, 200);
+      const r = await admin.messaging().sendEachForMulticast({ tokens: toks, data, android: { priority: 'high', ttl: 10 * 60 * 1000 } });
+      const ruins = [];
+      r.responses.forEach((x, i) => { if (!x.success && /not-registered|invalid-registration|invalid-argument/.test((x.error && x.error.code) || '')) ruins.push(toks[i]); });
+      if (ruins.length) await db.doc(`usuarios/${uid}`).update({ fcm: FV.arrayRemove(...ruins) });
+    } catch (e) { console.warn('push', e.message); }
+  }
+  const salvarPush = onCall(async (req) => {
+    const uid = login(req);
+    const t = txt(req.data && req.data.token, 400);
+    if (t.length < 20) throw new HttpsError('invalid-argument', 'Token inválido.');
+    const ref = db.doc(`usuarios/${uid}`);
+    const atual = ((await ref.get()).data() || {}).fcm || [];
+    const lista = [...atual.filter((x) => x !== t), t].slice(-5);
+    await ref.set({ fcm: lista }, { merge: true });
+    return { ok: true };
+  });
 
   // ---------- memória de clientes (base única do Motool) ----------
   async function lembrar(tel, dados) {
@@ -186,6 +213,10 @@ module.exports = (db, FV, W, admins = () => []) => {
     });
     if (antigo && !String(antigo).startsWith('teste-')) lote.set(db.doc(`usuarios/${antigo}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
     await lote.commit();
+    await Promise.all([
+      push(mb, { tipo: 'pedido', loja: loja.nome || '', num: p.num, end: p.end || '', pedidoId: pref.id }),
+      antigo ? push(antigo, { tipo: 'cancelado', loja: loja.nome || '', num: p.num, pedidoId: pref.id }) : null,
+    ]);
     return { ok: true };
   });
 
@@ -201,6 +232,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     lote.update(pref, { status: 'aguardando', motoboy: FV.delete(), motoboyNome: FV.delete() });
     if (p.motoboy && !String(p.motoboy).startsWith('teste-')) lote.set(db.doc(`usuarios/${p.motoboy}/chamados/${pref.id}`), { cancelado: true, visto: false, em: FV.serverTimestamp() }, { merge: true });
     await lote.commit();
+    if (p.motoboy) await push(p.motoboy, { tipo: 'cancelado', num: p.num, pedidoId: pref.id });
     return { ok: true };
   });
 
@@ -264,7 +296,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush },
     lembrar,
   };
 };
