@@ -747,7 +747,7 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
  const fs=firebase.firestore(),base=fs.doc('usuarios/'+u.uid);
  firebase.app().functions('southamerica-east1').httpsCallable('criarPerfil')({}).catch(()=>{});
  ouvintes.push(base.onSnapshot(d=>{const ant=perfil?perfil.creditos||0:null;perfil=d.data()||null;const sinal=perfil&&perfil.locSinal&&perfil.locSinal.toMillis?perfil.locSinal.toMillis():0;if(sinal&&sinal!==ultimoSinal){ultimoSinal=sinal;buscarPendentes(base)}if(d.exists&&portao())return;if(credAntes!=null&&perfil&&(perfil.creditos||0)>credAntes){const g=(perfil.creditos||0)-credAntes;credAntes=null;toast(`✓ Recarga confirmada: +${g} créditos`);say(`Recarga confirmada. Mais ${g} créditos.`,false)}if(perfil&&perfil.loja&&!cfg.loja){cfg.loja=perfil.loja;save()}if(perfil&&cfg.loja&&!perfil.loja){base.update({loja:cfg.loja}).catch(()=>{})}redesenha()},()=>{}));
- ouvintes.push(base.collection('chamados').where('visto','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type!=='removed')chamado(c.doc)}),()=>{}));
+ ouvintes.push(base.collection('chamados').where('visto','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type!=='removed')chamado(c.doc)}),e=>erroEscuta('pedidos da loja',e)));setTimeout(buscarChamados,2500);
  ouvintes.push(base.collection('presentes').where('visto','==',false).onSnapshot(q=>{const novos=[];q.docChanges().forEach(c=>{if(c.type==='added')novos.push(c.doc)});if(novos.length)presente(novos)},()=>{}));
  ouvintes.push(base.collection('localizacoes').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')locRemota(c.doc)}),e=>erroEscuta('localizações',e)));
  ouvintes.push(base.collection('mensagens').where('aplicado','==',false).onSnapshot(q=>q.docChanges().forEach(c=>{if(c.type==='added')msgRemota(c.doc)}),e=>erroEscuta('mensagens',e)));
@@ -1328,6 +1328,9 @@ function lerQrLoja(){if(!fbUser){toast('Entre na sua conta primeiro');return}con
 async function entrarQuadro(cod){try{const r=(await fnC('lojaEntrar')({codigo:cod})).data;toast(`✓ Você entrou no quadro: <b>${esc(r.nome)}</b>`);say(`Você entrou no quadro da ${r.nome}.`,false);
   if(!trabAtual())await iniciarTrabalho({nome:r.nome,tipo:''})}catch(e){toast(esc(e.message||'Não foi possível entrar'))}}
 async function sairQuadro(){if(!(await ask('Sair do quadro?','A loja deixa de te mandar pedidos hoje.','Sair')))return;try{await fnC('lojaSair')({});toast('Você saiu do quadro')}catch(e){}}
+async function buscarChamados(){if(!fbUser||!window.firebase)return;try{const q=await firebase.firestore().collection(`usuarios/${fbUser.uid}/chamados`).where('visto','==',false).get();q.forEach(d=>chamado(d))}catch(e){console.warn('chamados',e)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarChamados()});
+setInterval(()=>{if(!document.hidden&&perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())buscarChamados()},15000);
 function pedidoLoja(s,st){if(!s||!s.pedido)return;const d={lojaId:s.pedido.lojaId,pedidoId:s.pedido.id,status:st};
  if(st==='entregue'&&s.lat!=null&&s.loc){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('pedidoStatus')(d).catch(()=>{})}
 let toque=null,filaCh=[];
@@ -1351,7 +1354,9 @@ async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classLis
  const st={id:uid(),rua:d.end||'Pedido #'+d.num,end:'',lat,lon,entregue:false,tel:d.tel||'',cliente:d.cliente||'',pedido:{lojaId:d.lojaId,id:d.pedidoId||c.id,num:d.num||''}};
  if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true}
  p.paradas.push(st);if(p.status==='andamento')pedidoLoja(st,'em_rota');save();fnC('pedidoStatus')({lojaId:d.lojaId,pedidoId:st.pedido.id,status:'aceito'}).catch(()=>{});
- toast(`✓ Pedido #${esc(d.num||'')} adicionado ao percurso`);if(view!=='nav'){expandido=false;show('edit')}else redesenha();setTimeout(mostraChamado,400)}
+ toast(`✓ Pedido #${esc(d.num||'')} adicionado ao percurso`);
+ // Sem localização verificada: o motoboy pede a localização ao cliente (usa os créditos dele)
+ if(!st.loc&&st.tel){const c=creditos();if(fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))setTimeout(()=>avisarApi(p,[p.paradas.indexOf(st)],false),600);else toast('Sem créditos para pedir a localização do cliente. Recarregue nos Ajustes.')}if(view!=='nav'){expandido=false;show('edit')}else redesenha();setTimeout(mostraChamado,400)}
 const chaveEnd=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(rua|r|avenida|av|travessa|tv|estrada|estr|praca|pc)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
 function kmEntre(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;try{r=(await fnC('clienteBuscar')({tel:s.tel})).data}catch(e){return false}if(!r||!r.achou)return false;
