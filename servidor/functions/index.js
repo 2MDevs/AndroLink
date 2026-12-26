@@ -10,11 +10,11 @@ admin.initializeApp();
 const db = admin.firestore();
 const FV = admin.firestore.FieldValue;
 const TS = admin.firestore.Timestamp;
-const L = require('./loja')(db, FV, W, () => String(ADMIN_UIDS.value() || '').split(',').map((x) => x.trim()).filter(Boolean));
-Object.assign(exports, L.fns);
 
 const REGIAO = 'southamerica-east1';
 setGlobalOptions({ region: REGIAO, maxInstances: 5 });
+const L = require('./loja')(db, FV, W, () => String(ADMIN_UIDS.value() || '').split(',').map((x) => x.trim()).filter(Boolean));
+Object.assign(exports, L.fns);
 
 // Segredos (ficam no Secret Manager, nunca no app)
 const WA_TOKEN = defineSecret('WA_TOKEN');
