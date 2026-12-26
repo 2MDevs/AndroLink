@@ -1359,14 +1359,22 @@ async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classLis
  if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true}
  p.paradas.push(st);if(p.status==='andamento')pedidoLoja(st,'em_rota');save();fnC('pedidoStatus')({lojaId:d.lojaId,pedidoId:st.pedido.id,status:'aceito'}).catch(()=>{});
  toast(`✓ Pedido #${esc(d.num||'')} adicionado ao percurso`);
- // Sem localização verificada: o motoboy pede a localização ao cliente (usa os créditos dele)
- if(!st.loc&&st.tel){const c=creditos();if(fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))setTimeout(()=>avisarApi(p,[p.paradas.indexOf(st)],false),600);else toast('Sem créditos para pedir a localização do cliente. Recarregue nos Ajustes.')}if(view!=='nav'){expandido=false;show('edit')}else redesenha();setTimeout(mostraChamado,400)}
+ // Sem localização verificada pela loja: igual ao uso normal, o Motool pede a localização ao cliente
+ if(!st.loc&&st.tel)setTimeout(()=>localizarPedido(p,st),700);if(view!=='nav'){expandido=false;show('edit')}else redesenha();setTimeout(mostraChamado,400)}
+async function localizarPedido(p,st){
+ if(await memoria(st,p)){redesenha();return}            // cliente já conhecido: pino verde sem mensagem
+ const c=creditos();let motivo='';
+ if(!fbUser)motivo='entre na sua conta';else if(!fbUser.emailVerified)motivo='confirme seu e-mail';else if(!perfil||!perfil.cadastroOk)motivo='complete o cadastro';
+ else if(perfil.bloqueado)motivo='conta bloqueada';else if(!(c==='∞'||c>0))motivo='sem créditos (recarregue nos Ajustes)';
+ if(motivo){toast(`⚠ Não deu para pedir a localização do cliente: ${motivo}. Toque em Localizar depois.`);say('Não consegui pedir a localização do cliente.',false);return}
+ if(!cfg.loja){const t=trabAtual();cfg.loja=(t&&t.nome)||(perfil&&perfil.lojaAtual&&perfil.lojaAtual.nome)||'Loja';save()}
+ const i=p.paradas.indexOf(st);if(i<0)return;await avisarApi(p,[i],false);if(view==='edit')renderEdit()}
 const chaveEnd=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(rua|r|avenida|av|travessa|tv|estrada|estr|praca|pc)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
 function kmEntre(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;try{r=(await fnC('clienteBuscar')({tel:s.tel})).data}catch(e){return false}if(!r||!r.achou)return false;
  if(r.nome&&!s.cliente)s.cliente=r.nome;const k=chaveEnd(s.rua);const com=(r.enderecos||[]).filter(e=>e.lat!=null);
  let e=com.find(x=>{const kx=chaveEnd(x.end);return k&&kx&&(kx.includes(k)||k.includes(kx))});
- if(!e&&s.lat!=null)e=com.find(x=>kmEntre({lat:s.lat,lon:s.lon},{lat:x.lat,lon:x.lng})<1.5);
+ if(!e&&s.lat!=null)e=com.find(x=>kmEntre({lat:s.lat,lon:s.lon},{lat:x.lat,lon:x.lng})<0.4);
  if(!e&&com.length===1&&!k)e=com[0];save();if(!e)return false;
  s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
  toast(`📍 Cliente conhecido${r.nome?': <b>'+esc(r.nome)+'</b>':''}. Usei a localização que ele já enviou.`);return true}
