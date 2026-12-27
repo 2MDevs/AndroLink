@@ -88,6 +88,56 @@ module.exports = (db, FV, W, admins = () => []) => {
       t.set(ref, up, { merge: true });
     });
   }
+  // ---------- mapa de demanda (registros anônimos por região) ----------
+  const SAL = () => process.env.DEMANDA_SAL || 'motool-demanda';
+  async function registrarDemanda(tel, lat, lng, tipo) {
+    if (lat == null || lng == null || !isFinite(lat) || !isFinite(lng)) return;
+    const agora = new Date(Date.now() - 3 * 3600e3);
+    const cli = crypto.createHash('sha256').update(SAL() + W.normTel(tel)).digest('hex').slice(0, 16);
+    await db.collection('demanda').add({
+      lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000, // ~100 m, nunca o ponto exato
+      cat: txt(tipo, 30) || 'Outro', mes: agora.toISOString().slice(0, 7), dow: agora.getUTCDay(), hora: agora.getUTCHours(), cli, em: FV.serverTimestamp(),
+    });
+  }
+  const DOW = { semana: [1, 2, 3, 4], fim: [5, 6, 0] };
+  const demandaMapa = onCall(async (req) => {
+    const uid = login(req);
+    if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só o admin vê o mapa de demanda.');
+    const d = req.data || {};
+    const mes = /^\d{4}-\d{2}$/.test(d.mes || '') ? d.mes : hojeBR().slice(0, 7);
+    const ant = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
+    const MIN = Math.max(3, Math.min(50, Number(d.minimo) || 10));
+    const [q, qa] = await Promise.all([db.collection('demanda').where('mes', '==', mes).get(), db.collection('demanda').where('mes', '==', ant).get()]);
+    const filtra = (x) => (!d.cat || x.cat === d.cat) && (!DOW[d.dias] || DOW[d.dias].includes(x.dow)) && (d.faixa !== 'almoco' || (x.hora >= 10 && x.hora < 15)) && (d.faixa !== 'noite' || x.hora >= 18 || x.hora < 2);
+    const regs = q.docs.map((x) => x.data()).filter(filtra);
+    // grade hexagonal de ~550 m (coordenadas axiais em graus)
+    const S = 0.0032, cel = (lat, lng) => {
+      const x = lng / S, y = lat / S, qx = (Math.sqrt(3) / 3 * x - y / 3), rx = 2 / 3 * y;
+      let rq = Math.round(qx), rr = Math.round(rx), rs = Math.round(-qx - rx);
+      const dq = Math.abs(rq - qx), dr = Math.abs(rr - rx), ds = Math.abs(rs + qx + rx);
+      if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
+      return { q: rq, r: rr };
+    };
+    const centro = (c) => ({ lng: S * Math.sqrt(3) * (c.q + c.r / 2), lat: S * 1.5 * c.r });
+    const cels = {}, cats = {}, horas = Array(24).fill(0), clis = new Set();
+    for (const x of regs) {
+      const c = cel(x.lat, x.lng), k = c.q + ':' + c.r;
+      const o = cels[k] || (cels[k] = { ...centro(c), n: 0, cli: new Set(), cats: {}, horas: Array(24).fill(0), dows: Array(7).fill(0) });
+      o.n++; o.cli.add(x.cli); o.cats[x.cat] = (o.cats[x.cat] || 0) + 1; o.horas[x.hora]++; o.dows[x.dow]++;
+      cats[x.cat] = (cats[x.cat] || 0) + 1; horas[x.hora]++; clis.add(x.cli);
+    }
+    const catsAnt = {};
+    qa.docs.map((x) => x.data()).filter(filtra).forEach((x) => { catsAnt[x.cat] = (catsAnt[x.cat] || 0) + 1; });
+    const visiveis = Object.values(cels).filter((o) => o.cli.size >= MIN).map((o) => ({
+      lat: o.lat, lng: o.lng, n: o.n, clientes: o.cli.size, cats: o.cats,
+      pico: { hora: o.horas.indexOf(Math.max(...o.horas)), dow: o.dows.indexOf(Math.max(...o.dows)) },
+    }));
+    return {
+      mes, ant, minimo: MIN, tamanhoGraus: S, total: regs.length, totalAnt: qa.size, clientes: clis.size,
+      escondidas: Object.keys(cels).length - visiveis.length, celulas: visiveis, cats, catsAnt, horas,
+    };
+  });
+
   async function buscar(tel) {
     for (const v of W.variacoes(W.normTel(tel))) {
       const d = await db.doc(`clientes/${v}`).get();
@@ -113,6 +163,11 @@ module.exports = (db, FV, W, admins = () => []) => {
     const d = req.data || {};
     const lat = num(d.lat), lng = num(d.lng);
     await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}) });
+    if (d.compra) {
+      let pl = lat, pg = lng;
+      if (pl == null || pg == null) { const c = await buscar(d.tel); const e = c && (c.enderecos || []).find((x) => x.lat != null && chaveEnd(x.end) === chaveEnd(d.end)); if (e) { pl = e.lat; pg = e.lng; } }
+      await registrarDemanda(d.tel, pl, pg, d.tipo).catch(() => {});
+    }
     return { ok: true };
   });
 
@@ -264,6 +319,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     await pref.update(up);
     const mst = st === 'entregue' ? 'voltando' : 'rota';
     await lojaRef.collection('motoboys').doc(uid).set({ status: mst, ultimo: FV.serverTimestamp() }, { merge: true });
+    if (st === 'entregue' && p.lat != null) { const lj = (await lojaRef.get()).data() || {}; await registrarDemanda(p.tel || pref.id, p.lat, p.lng, lj.tipo || 'Restaurante').catch(() => {}); }
     if (st === 'entregue' && p.tel && d.lat != null && d.confirmada) await lembrar(p.tel, { end: p.end, lat: num(d.lat), lng: num(d.lng), fonte: 'entrega' }).catch(() => {});
     return { ok: true };
   });
@@ -310,7 +366,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa },
     lembrar,
   };
 };

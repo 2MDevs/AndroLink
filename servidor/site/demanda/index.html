@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motool · Mapa de demanda</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1115;--pn:#16191f;--pn2:#1a1e25;--ln:#262a33;--ln2:#2f3540;--mu:#9aa0aa;--ink:#e8eaed;--am:#ffcc00}
+html,body{height:100%}body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
+.btn{background:var(--am);color:#111;font-weight:700;border-radius:10px;padding:9px 13px}.btn.s{background:#232832;color:var(--ink);border:1px solid #333a46}
+input,select{background:#0f1115;border:1px solid #333a46;border-radius:9px;padding:8px 10px}
+.mu{color:var(--mu)}.hide{display:none!important}
+.top{height:60px;display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--pn);border-bottom:1px solid var(--ln)}
+.top img{height:28px}.adm{background:#f9731622;color:#fb923c;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.sp{flex:1}
+.wrap{display:grid;grid-template-columns:1fr 400px;gap:14px;padding:14px;height:calc(100vh - 60px)}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px}
+#mapa{height:100%;border-radius:14px}
+.leaflet-tile-pane{filter:brightness(.62) invert(1) contrast(2.6) hue-rotate(200deg) saturate(.25) brightness(.75)}
+.side{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+h3{font-size:15px}
+.flt{display:flex;gap:6px;flex-wrap:wrap}.f{padding:7px 11px;border-radius:9px;background:#1f232b;border:1px solid #2b303a;font-size:13px}.f.on{background:var(--am);color:#111;font-weight:700;border-color:var(--am)}
+.kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.k{background:var(--pn2);border:1px solid #2b303a;border-radius:12px;padding:10px}.k b{display:block;font-size:20px;color:var(--am)}.k span{font-size:11px;color:var(--mu)}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}.bar i{display:block;height:9px;border-radius:5px;background:var(--am)}.bar span{width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar em{font-style:normal;color:var(--mu);width:48px;text-align:right}
+.hr{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;align-items:end;height:70px}.hr i{background:#3b82f6;border-radius:3px 3px 0 0;min-height:2px}
+.leg{position:absolute;left:14px;bottom:14px;z-index:600;background:#16191fee;border:1px solid #333a46;border-radius:10px;padding:9px 12px;font-size:12px}
+.grad{width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,#22c55e,#facc15,#f97316,#ef4444);margin:6px 0 3px}
+.lock{font-size:11px;color:var(--mu);border:1px dashed #3a404c;border-radius:10px;padding:9px}
+.vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:600;pointer-events:none}
+.vazio div{pointer-events:auto;background:#16191fee;border:1px solid #333a46;border-radius:14px;padding:18px;max-width:420px;text-align:center}
+.demo{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:600;background:#7c2d12;color:#fed7aa;font-weight:800;padding:6px 14px;border-radius:20px;font-size:12px;letter-spacing:.5px}
+.leaflet-tooltip.tt{background:#16191f;color:#e8eaed;border:1px solid var(--am);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px #000a}
+.login{max-width:380px;margin:12vh auto;padding:24px}.login input{width:100%;margin-top:6px}.login label{display:block;font-size:12px;color:var(--mu);margin-top:10px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#232832;border:1px solid #3a404c;padding:12px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:2000}#toast.on{opacity:1}
+@media print{.top .btn,.flt{display:none}.wrap{height:auto;grid-template-columns:1fr}#mapa{height:600px}}
+</style></head><body>
+<div id="vLogin" class="card login hide"><img src="/logo.png" style="height:34px"><h3 style="margin:16px 0 4px;font-size:20px">Mapa de demanda</h3><p class="mu" style="font-size:12px">Só para o admin do Motool.</p>
+ <label>E-mail</label><input id="lE" type="email" autocomplete="username"><label>Senha</label><input id="lS" type="password" autocomplete="current-password">
+ <button class="btn" id="lB" style="width:100%;margin-top:16px">Entrar</button></div>
+<div id="vNeg" class="card login hide"><h3>Sem acesso</h3><p class="mu" style="margin-top:6px">O mapa de demanda é só para a conta de admin.</p><button class="btn s" id="bSair2" style="margin-top:12px">Sair</button></div>
+<div id="vApp" class="hide">
+ <div class="top"><img src="/logo.png"><span class="adm">ADMIN</span><b>Mapa de demanda</b><span class="sp"></span>
+  <select id="mes"></select><button class="btn s" id="bDemo">Ver demonstração</button><button class="btn s" id="bPdf">⬇ Relatório PDF</button><button class="btn s" id="bSair">Sair</button></div>
+ <div class="wrap">
+  <div class="card" style="position:relative;overflow:hidden"><div id="mapa"></div><div id="vazio" class="vazio hide"><div id="vazioT"></div></div><div id="demoTag" class="demo hide">DEMONSTRAÇÃO · DADOS FICTÍCIOS</div>
+   <div class="leg">Entregas por região<div class="grad"></div><span class="mu">menos</span><span class="mu" style="float:right">mais</span></div></div>
+  <div class="card side"><h3>Filtros</h3><div class="flt" id="fCat"></div><div class="flt" id="fDia"></div><div class="flt" id="fFx"></div>
+   <div class="kp"><div class="k"><b id="kT">–</b><span>entregas no mês</span></div><div class="k"><b id="kV">–</b><span>vs. mês anterior</span></div><div class="k"><b id="kC">–</b><span>clientes distintos</span></div></div>
+   <div><h3 style="margin:4px 0 6px">Categorias</h3><div id="lCat"></div></div>
+   <div><h3 style="margin:4px 0 6px">Horário dos pedidos</h3><div class="hr" id="hr"></div><div class="mu" style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px"><span>10h</span><span>16h</span><span>23h</span></div></div>
+   <div><h3 style="margin:4px 0 6px">Regiões mais fortes</h3><div id="lOp" style="font-size:13px;line-height:1.6"></div></div>
+   <div class="lock" id="lock"></div></div>
+ </div></div>
+<div id="toast"></div>
+<script src="/app/config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+const show=v=>['#vLogin','#vNeg','#vApp'].forEach(x=>$(x).classList.toggle('hide',x!==v));
+firebase.initializeApp(window.PERCURSO_FB);const auth=firebase.auth(),fn=n=>firebase.app().functions('southamerica-east1').httpsCallable(n);
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+let filtro={cat:'',dias:'',faixa:''},dados=null,demo=false,mapa=null,cam=null;
+auth.onAuthStateChanged(async u=>{if(!u){show('#vLogin');return}let adm=false;try{adm=(await fn('souAdmin')({})).data.admin}catch(e){}if(!adm){show('#vNeg');return}show('#vApp');ini()});
+$('#lB').onclick=async()=>{try{await auth.signInWithEmailAndPassword($('#lE').value.trim(),$('#lS').value)}catch(e){toast('E-mail ou senha incorretos')}};
+$('#lS').onkeydown=e=>{if(e.key==='Enter')$('#lB').click()};$('#bSair').onclick=$('#bSair2').onclick=()=>auth.signOut();
+$('#bPdf').onclick=()=>window.print();
+$('#bDemo').onclick=()=>{demo=!demo;$('#bDemo').textContent=demo?'Ver dados reais':'Ver demonstração';carrega()};
+function ini(){const m=$('#mes');const d=new Date(Date.now()-3*3600e3);m.innerHTML='';for(let i=0;i<12;i++){const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-i,1));const v=x.toISOString().slice(0,7);m.innerHTML+=`<option value="${v}">${x.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</option>`}
+ m.onchange=carrega;mapa=L.map('mapa').setView([-22.88,-43.45],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapa);cam=L.layerGroup().addTo(mapa);carrega()}
+function chips(id,ops,k){$(id).innerHTML=ops.map(([v,n])=>`<button class="f${filtro[k]===v?' on':''}" data-v="${esc(v)}">${esc(n)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{filtro[k]=b.dataset.v;carrega()})}
+async function carrega(){chips('#fDia',[['','Todos os dias'],['semana','Seg–Qui'],['fim','Sex–Dom']],'dias');chips('#fFx',[['','Dia todo'],['almoco','Almoço'],['noite','Noite']],'faixa');
+ $('#demoTag').classList.toggle('hide',!demo);
+ if(demo){dados=exemplo();desenha();return}
+ try{dados=(await fn('demandaMapa')({mes:$('#mes').value,...filtro})).data}catch(e){toast('⚠ '+esc(e.message));return}desenha()}
+function cor(v){const st=[[0,[34,197,94]],[.4,[250,204,21]],[.7,[249,115,22]],[1,[239,68,68]]];for(let i=0;i<st.length-1;i++){const[a,ca]=st[i],[b,cb]=st[i+1];if(v<=b){const t=(v-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(',')})`}}return'rgb(239,68,68)'}
+function hex(c,S){const p=[];for(let i=0;i<6;i++){const a=Math.PI/180*(60*i+30);p.push([c.lat+S*Math.sin(a),c.lng+S*Math.cos(a)*Math.sqrt(3)/Math.sqrt(3)])}return p}
+function desenha(){const d=dados;const cats=Object.keys(d.cats||{}).sort((a,b)=>d.cats[b]-d.cats[a]);chips('#fCat',[['','Todas'],...cats.map(c=>[c,c])],'cat');
+ $('#kT').textContent=(d.total||0).toLocaleString('pt-BR');$('#kC').textContent=(d.clientes||0).toLocaleString('pt-BR');
+ $('#kV').textContent=d.totalAnt?((d.total-d.totalAnt)/d.totalAnt*100>=0?'+':'')+Math.round((d.total-d.totalAnt)/d.totalAnt*100)+'%':'–';
+ const mx=Math.max(1,...cats.map(c=>d.cats[c]));
+ $('#lCat').innerHTML=cats.length?cats.slice(0,6).map(c=>{const a=(d.catsAnt||{})[c]||0,v=a?Math.round((d.cats[c]-a)/a*100):null;return`<div class="bar"><span>${esc(c)}</span><i style="width:${Math.max(6,d.cats[c]/mx*150)}px;${v!=null&&v<0?'background:#ef4444':''}"></i><em>${v==null?'novo':(v>=0?'+':'')+v+'%'}</em></div>`}).join(''):'<span class="mu">Sem entregas registradas neste filtro.</span>';
+ const hs=(d.horas||[]).slice(10,24),mh=Math.max(1,...hs);$('#hr').innerHTML=hs.map((h,i)=>`<i title="${10+i}h: ${h}" style="height:${h/mh*100}%"></i>`).join('');
+ cam.clearLayers();const cs=d.celulas||[];const mn=Math.max(1,...cs.map(c=>c.n));
+ cs.forEach(c=>{const tot=Object.values(c.cats).reduce((a,b)=>a+b,0);const top=Object.entries(c.cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  L.polygon(hex(c,d.tamanhoGraus),{color:'#0f1115',weight:1.5,fillColor:cor(c.n/mn),fillOpacity:.6}).bindTooltip(`<b>Região (~0,5 km²)</b><br>${top.map(([k,v])=>`${esc(k)} <b style="float:right;margin-left:14px">${Math.round(v/tot*100)}%</b>`).join('<br>')}<br><span style="color:#9aa0aa">Pico: ${DIAS[c.pico.dow]}, ${c.pico.hora}h<br>Entregas no mês: <b style="color:#ffcc00">${c.n}</b></span>`,{className:'tt',sticky:true}).addTo(cam)});
+ if(cs.length)mapa.fitBounds(L.latLngBounds(cs.map(c=>[c.lat,c.lng])).pad(.2));
+ $('#vazio').classList.toggle('hide',cs.length>0);
+ $('#vazioT').innerHTML=`<h3>Ainda não há regiões para mostrar</h3><p class="mu" style="margin-top:6px">${d.total} entrega(s) registrada(s) neste mês. ${d.escondidas?d.escondidas+' região(ões) escondida(s) por terem menos de '+d.minimo+' clientes. ':''}O mapa enche conforme os motoboys concluem entregas.</p>`;
+ $('#lOp').innerHTML=cs.slice().sort((a,b)=>b.n-a.n).slice(0,4).map(c=>{const t=Object.entries(c.cats).sort((a,b)=>b[1]-a[1])[0];return`📍 ${c.n} entregas · mais pedido: <b>${esc(t[0])}</b> · pico ${DIAS[c.pico.dow]} ${c.pico.hora}h`}).join('<br>')||'<span class="mu">–</span>';
+ $('#lock').textContent=`🔒 Só totais por região (~0,5 km²). Regiões com menos de ${d.minimo} clientes não aparecem. Nenhum nome, telefone ou endereço é guardado neste mapa.`}
+function exemplo(){const S=0.0032,cs=[],C=['Pizzaria','Hamburgueria','Açaí','Japonês','Farmácia'];const cen=[[-22.903,-43.56,1],[-22.875,-43.465,.8],[-22.88,-43.4,.6],[-22.86,-43.52,.5]];let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ for(let q=-14;q<=14;q++)for(let r=-9;r<=9;r++){const lng=-43.48+S*Math.sqrt(3)*(q+r/2),lat=-22.88+S*1.5*r;const v=cen.reduce((a,[la,lo,w])=>a+w*Math.exp(-((la-lat)**2+(lo-lng)**2)/(2*0.018**2)),0)+rnd()*.1;if(v<.2)continue;
+  const n=Math.round(v*420),cats={};C.forEach((c,i)=>cats[c]=Math.round(n*[.42,.26,.18,.09,.05][i]*(0.7+rnd()*.6)));cs.push({lat,lng,n,clientes:Math.round(n*.6),cats,pico:{dow:rnd()<.6?5:6,hora:19+Math.floor(rnd()*3)}})}
+ const cats={},catsAnt={};C.forEach((c,i)=>{cats[c]=cs.reduce((a,x)=>a+x.cats[c],0);catsAnt[c]=Math.round(cats[c]*[0.92,0.84,0.76,1.04,1][i])});
+ return{mes:'',minimo:10,tamanhoGraus:S,total:cs.reduce((a,x)=>a+x.n,0),totalAnt:Math.round(cs.reduce((a,x)=>a+x.n,0)*.88),clientes:Math.round(cs.reduce((a,x)=>a+x.n,0)*.41),escondidas:0,celulas:cs,cats,catsAnt,horas:[0,0,0,0,0,0,0,0,0,0,40,60,180,150,90,70,80,140,420,780,690,330,120,40]}}
+</script>
+</body></html>

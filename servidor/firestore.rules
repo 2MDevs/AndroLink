@@ -51,6 +51,7 @@ service cloud.firestore {
     // Memória de clientes e QR do dia: só o servidor
     match /clientes/{id} { allow read, write: if false; }
     match /qrs/{id} { allow read, write: if false; }
+    match /demanda/{id} { allow read, write: if false; }
     // Ligação telefone -> entrega: só o servidor
     match /contatos/{id} { allow read, write: if false; }
   }
