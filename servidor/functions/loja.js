@@ -70,8 +70,21 @@ module.exports = (db, FV, W, admins = () => []) => {
         if (temLoc) Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
         e.usadoEm = Date.now();
       }
-      const up = { enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 8), atualizado: FV.serverTimestamp() };
+      const up = { tel: n, enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 8), atualizado: FV.serverTimestamp() };
       if (dados.nome) up.nome = txt(dados.nome, 60);
+      if (dados.compra) {
+        // compra concluída: último endereço, data e tags (tipo de lugar onde pediu) por mês
+        up.ultimaCompra = Date.now();
+        if (e && e.end) up.ultimoEnd = e.end;
+        const tag = chaveEnd(dados.tipo).slice(0, 20);
+        if (tag) {
+          const mes = hojeBR().slice(0, 7);
+          const tags = d.tags || {};
+          const t = tags[tag] || { nome: txt(dados.tipo, 30), total: 0, meses: {} };
+          t.total = (t.total || 0) + 1; t.meses = t.meses || {}; t.meses[mes] = (t.meses[mes] || 0) + 1;
+          tags[tag] = t; up.tags = tags;
+        }
+      }
       t.set(ref, up, { merge: true });
     });
   }
@@ -90,7 +103,8 @@ module.exports = (db, FV, W, admins = () => []) => {
     const c = await buscar(req.data && req.data.tel);
     if (!c) return { achou: false };
     return {
-      achou: true, nome: c.nome || '',
+      achou: true, nome: c.nome || '', ultimoEnd: c.ultimoEnd || '', ultimaCompra: c.ultimaCompra || null,
+      tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[hojeBR().slice(0, 7)] || 0 })),
       enderecos: (c.enderecos || []).map((e) => ({ end: e.end || '', lat: locValida(e) ? e.lat : null, lng: locValida(e) ? e.lng : null, locEm: locValida(e) ? e.locEm : null })),
     };
   });
@@ -98,7 +112,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     login(req);
     const d = req.data || {};
     const lat = num(d.lat), lng = num(d.lng);
-    await lembrar(d.tel, { nome: d.nome, end: d.end, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}) });
+    await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}) });
     return { ok: true };
   });
 

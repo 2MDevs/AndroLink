@@ -785,7 +785,7 @@ function statusTxt(s){const st=statusMap[s.id];if(!st)return s.ultimaMsg?` <span
  return ` <span class="wst${st.status==='failed'?' f':''}">· ${ST[st.status]||st.status}${st.status==='failed'&&st.erro?' ('+esc(st.erro)+')':''}</span>${s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:''}`}
 async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do local','Antes de localizar, coloque o nome do local nos Ajustes.','Abrir Ajustes');show('cfg');return}
  // Antes de gastar crédito: consulta a memória de clientes do Motool
- const resto=[];for(const i of idxs){const st=p.paradas[i];if(!st)continue;if(st.tel&&!st.loc&&await memoria(st,p,true))continue;resto.push(i)}
+ const resto=[];for(const i of idxs){const st=p.paradas[i];if(!st)continue;if(st.tel&&!st.loc&&await memoria(st,p))continue;resto.push(i)}
  if(!resto.length){save();redesenha();return}idxs=resto;
  const c=creditos(),n=idxs.length;
  if(perguntar&&!(await ask(`Localizar ${n} ${n===1?'cliente':'clientes'}?`,`O Motool pede a localização e o pino se ajusta sozinho quando o cliente responder. Usa ${n} ${n===1?'crédito':'créditos'}${c==='∞'?'':' (você tem '+c+')'}.`,'Localizar')))return;
@@ -1255,7 +1255,7 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
 function chegou(){nav.arrived=true;const p=P(),s=p.paradas[nav.idx];simStop();
  setBanner(null,'Você chegou: '+s.rua,{maneuver:{type:'arrive'}});$('#nthen').style.display='none';$('#ndone').classList.add('go');
  say(`Você chegou. ${s.rua}. Quando entregar, toque em entregue.`,true)}
-$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');
+$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');fichaCliente(s);
  const falta=p.paradas.filter(x=>!x.entregue).length;if(falta)say(`Entregue. ${falta===1?"Falta 1":"Faltam "+falta}.`,true);proxima()};
 $('#nskip').onclick=()=>{const p=P();const i=nav.idx;const pend=p.paradas.filter(x=>!x.entregue);if(pend.length<2){say('Esta é a última entrega.',true);return}
  const last=p.paradas.length-1;moveStop(p,i,last);say('Entrega movida para o final.',true);proxima()};
@@ -1394,17 +1394,23 @@ async function localizarPedido(p,st){
 const chaveEnd=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(rua|r|avenida|av|travessa|tv|estrada|estr|praca|pc)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
 function kmEntre(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const memCache={};
-async function memoria(s,p,perguntar){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
+// Telefone = "uid" do cliente. Mesmo número + mesmo endereço: usa a localização exata salva (sem mensagem, sem crédito).
+// Mesmo número + endereço diferente: segue para o pedido de localização. O motoboy não escolhe.
+const numsEnd=x=>(String(x||'').match(/\d+/g)||[]).join(',');
+function mesmoEnd(a,b){const ka=chaveEnd(a),kb=chaveEnd(b);if(!ka||!kb)return false;if(ka===kb)return true;
+ const na=numsEnd(a),nb=numsEnd(b);if(na&&nb&&na!==nb)return false;const ra=ka.replace(/\d+/g,''),rb=kb.replace(/\d+/g,'');return ra.length>3&&rb.length>3&&(ra.includes(rb)||rb.includes(ra))}
+function fichaCliente(s){if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
+ if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('clienteLembrar')(d).catch(()=>{})}
+async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
  if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel})).data;memCache[ck]={r,t:Date.now()}}catch(e){return false}}if(!r||!r.achou)return false;
- if(r.nome&&!s.cliente)s.cliente=r.nome;const k=chaveEnd(s.rua);const com=(r.enderecos||[]).filter(e=>e.lat!=null);
- let e=com.find(x=>{const kx=chaveEnd(x.end);return k&&kx&&(kx.includes(k)||k.includes(kx))});
- if(!e&&s.lat!=null)e=com.find(x=>kmEntre({lat:s.lat,lon:s.lon},{lat:x.lat,lon:x.lng})<0.4);
- if(!e&&com.length===1&&!k)e=com[0];save();
- if(!e&&perguntar&&com.length){const x=com.slice().sort((a,b)=>(b.locEm||0)-(a.locEm||0))[0];const dt=x.locEm?new Date(x.locEm).toLocaleDateString('pt-BR'):'';
-  if(await ask(`Cliente já conhecido${r.nome?': '+r.nome:''}`,`Ele já mandou a localização de “${x.end||'um endereço'}”${dt?' em '+dt:''}. Usar essa localização e não gastar crédito?`,'Usar a salva','Pedir nova'))e=x}
- if(!e)return false;
+ if(r.nome&&!s.cliente){s.cliente=r.nome;save()}
+ const com=(r.enderecos||[]).filter(e=>e.lat!=null);const txt=String(s.rua||'').trim();let e=null;
+ if(!txt||/^pedido #/i.test(txt))e=com.find(x=>mesmoEnd(x.end,r.ultimoEnd))||null;     // sem endereço digitado: vale o último endereço de entrega
+ else e=com.find(x=>mesmoEnd(txt,x.end))||null;
+ if(!e){if(r.nome)toast(`👤 Cliente: <b>${esc(r.nome)}</b> · endereço novo, pedindo a localização`);return false}
+ if(!txt||/^pedido #/i.test(txt))s.rua=e.end;
  s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
- toast(`📍 Cliente conhecido${r.nome?': <b>'+esc(r.nome)+'</b>':''}. Usei a localização que ele já enviou.`);return true}
+ toast(`📍 Cliente: <b>${esc(r.nome||'conhecido')}</b> · mesmo endereço, usei a localização exata salva`);return true}
 
 try{juntarAbertos()}catch(e){console.warn('juntar',e)}
 }
