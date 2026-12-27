@@ -27,3 +27,7 @@ jobs:
           PHONE: ${{ vars.WA_PHONE_ID || '1552468424613503' }}
           WABA: '2397282491105199'
         run: node servidor/diag/whatsapp.js
+      - name: Logs do webhook (últimas 20h)
+        run: |
+          gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" -q 2>/dev/null
+          gcloud logging read 'resource.labels.service_name="whatsappwebhook" AND (severity>=WARNING OR textPayload:"status da Meta" OR jsonPayload.message:"status da Meta")' --project appmotool --freshness=20h --limit 40 --format="value(timestamp,severity,jsonPayload.message,jsonPayload.status,jsonPayload.erro,textPayload)" 2>&1 | cut -c1-200 | head -45
