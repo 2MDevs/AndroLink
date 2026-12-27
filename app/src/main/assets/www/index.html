@@ -756,11 +756,20 @@ function conta(u){ouvintes.forEach(f=>{try{f()}catch(e){}});ouvintes=[];fbUser=u
 let ultimoSinal=0;const jaAplicados=new Set();
 function erroEscuta(o,e){console.warn('escuta',o,e);toast(`Erro ao receber ${o}: ${esc((e&&(e.code||e.message))||'')}`)}
 // Busca direta (sem depender da escuta em tempo real): ao abrir, ao chegar o sinal e a cada 20s enquanto houver cliente aguardando
+// Ao voltar para o app: reconecta o banco (a conexão em tempo real pode travar em segundo plano) e busca tudo no servidor
+let sincEm=0;
+async function sincronizar(forcar){if(!fbUser||!window.firebase)return;if(!forcar&&Date.now()-sincEm<4000)return;sincEm=Date.now();const fs=firebase.firestore();
+ if(forcar){try{await fs.disableNetwork();await fs.enableNetwork()}catch(e){}}
+ const base=fs.doc('usuarios/'+fbUser.uid);
+ try{const q=await base.collection('status').get({source:'server'});q.forEach(d=>statusMap[d.id]=d.data());if(view==='edit')renderEdit();else if(view==='nav'&&P()){drawStops(P(),false,false);if(typeof glStops==='function')glStops()}else redesenha()}catch(e){console.warn('status',e)}
+ buscarPendentes(base);if(typeof buscarChamados==='function')buscarChamados()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar(true)});
+window.addEventListener('online',()=>sincronizar(true));
 async function buscarPendentes(base){if(!base)return;try{
- const [l,m]=await Promise.all([base.collection('localizacoes').where('aplicado','==',false).get(),base.collection('mensagens').where('aplicado','==',false).get()]);
+ const srv={source:'server'};const [l,m]=await Promise.all([base.collection('localizacoes').where('aplicado','==',false).get(srv),base.collection('mensagens').where('aplicado','==',false).get(srv)]);
  l.forEach(d=>locRemota(d));m.forEach(d=>msgRemota(d))}catch(e){erroEscuta('localizações',e)}}
 setInterval(()=>{if(!fbUser||!window.firebase)return;const aguardando=db.percursos.some(p=>p.status!=='finalizado'&&p.paradas.some(s=>s.avisado&&!s.loc&&!s.entregue));
- if(aguardando)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))},10000);
+ if(aguardando)sincronizar(false)},10000);
 function acharPorId(id){for(const pp of db.percursos){const i=pp.paradas.findIndex(s=>s.id===id);if(i>=0)return{pp,i,s:pp.paradas[i]}}return null}
 async function locRemota(doc){if(jaAplicados.has(doc.id))return;jaAplicados.add(doc.id);const d=doc.data();const x=acharPorId(d.paradaId);doc.ref.update({aplicado:true}).catch(()=>{});
  if(!x||x.s.entregue)return;const s=x.s;s.lat=d.lat;s.lon=d.lon;s.loc=Date.now();
@@ -1061,7 +1070,7 @@ function telaFila(){const p=filaP(),n=fila.idx.length,k=fila.pos;
 function fimFila(tudo){$('#fdlg').classList.remove('on');if(!fila)return;const d=fila.depois,n=fila.pos;fila=null;
  if(n)toast(tudo?'✓ Todos os clientes avisados':`${n} ${n===1?'cliente avisado':'clientes avisados'}`);if(view==='edit')renderEdit();if(d)d()}
 function voltouProApp(){if(view==='cfg'&&window.__cfgUpd)window.__cfgUpd();if(fila&&fila.aguardando){fila.aguardando=false;setTimeout(telaFila,250)}}
-window.__voltou=()=>{try{voltouProApp()}catch(e){}if(fbUser&&window.firebase)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))};
+window.__voltou=()=>{try{voltouProApp()}catch(e){}sincronizar(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fbUser&&window.firebase)buscarPendentes(firebase.firestore().doc('usuarios/'+fbUser.uid))});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')voltouProApp()});
 
