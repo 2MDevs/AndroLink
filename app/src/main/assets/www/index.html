@@ -387,7 +387,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <input type="file" id="qrcam" accept="image/*" capture="environment" hidden>
 <div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Entrega</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
  <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza">
- <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
+ <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000"><div id="cficha"></div>
  <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div></div></div>
 <div class="dlg" id="tdlg"><div class="card"><h3 id="tT" style="font-size:24px"></h3><p id="tM" class="mu sm" style="margin:4px 0 0"></p><div id="tB"></div><div class="row2"><button class="ghost" id="tN">Cancelar</button><button class="pri" id="tY">Iniciar</button></div></div></div>
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
@@ -726,7 +726,22 @@ function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
   if(r==='tel'&&s.tel&&await memoria(s,p)){if(view==='edit')renderEdit();return}
   // Já pede a localização assim que o telefone é salvo (sem esperar o botão Localizar)
   const c=creditos();if(r==='tel'&&s.tel&&fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))avisarApi(p,[i],false)};
+ $('#cficha').innerHTML='';if(s.tel)mostraFicha(s.tel,s);let tmF;$('#ctel').oninput=()=>{clearTimeout(tmF);tmF=setTimeout(()=>{const t=normTel($('#ctel').value.trim());if(t)mostraFicha(t,s);else $('#cficha').innerHTML=''},500)};
  $('#cdlg').classList.add('on');setTimeout(()=>{if(nova||!s.cliente)$('#cnome').focus()},150)}
+async function buscaFicha(tel){const ck=String(tel).replace(/\D/g,'');if(memCache[ck]&&Date.now()-memCache[ck].t<90000)return memCache[ck].r;if(!fbUser)return null;
+ try{const r=(await fnC('clienteBuscar')({tel})).data;memCache[ck]={r,t:Date.now()};return r}catch(e){return null}}
+async function mostraFicha(tel,s){const r=await buscaFicha(tel);const box=$('#cficha');if(!box)return;if(!r||!r.achou){box.innerHTML='';return}
+ if(r.nome&&!$('#cnome').value.trim())$('#cnome').value=r.nome;
+ const com=(r.enderecos||[]).filter(e=>e.lat!=null);const e=s.rua&&!/^pedido #/i.test(s.rua)?com.find(x=>mesmoEnd(s.rua,x.end)):com.find(x=>mesmoEnd(x.end,r.ultimoEnd));
+ const vd=!!e,cor=vd?'#22c55e':'#ffcc00',dt=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'';
+ const tags=(r.tags||[]).sort((a,b)=>b.mes-a.mes||b.total-a.total).slice(0,3).map(t=>`<span style="font-size:12px;padding:3px 9px;border-radius:20px;background:#232832;border:1px solid #333a46">${esc(t.nome)} · ${t.mes?t.mes+' este mês':t.total}</span>`).join('');
+ box.innerHTML=`<div style="margin-top:10px;border:1px solid ${cor};border-radius:14px;padding:12px;background:linear-gradient(135deg,${vd?'#13261a':'#2a2410'},#1a1e25)">
+ <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:${cor}">👤 CLIENTE: ${esc((r.nome||'conhecido').toUpperCase())}${vd?'':' · ENDEREÇO NOVO'}</div>
+ ${tags?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${tags}</div>`:''}
+ ${r.ultimaCompra?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">Última compra</span><b>${dt(r.ultimaCompra)}</b></div>`:''}
+ ${r.ultimoEnd?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px;gap:8px"><span class="mu">Último endereço</span><b style="text-align:right">${esc(r.ultimoEnd)}</b></div>`:''}
+ <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">${vd?'Localização exata':'Este endereço'}</span><b style="color:${cor}">${vd?'✓ salva em '+dt(e.locEm):'sem localização salva'}</b></div>
+ <div class="sm mu" style="margin-top:8px">${vd?'🟢 Mesmo endereço: pino verde, sem mensagem e sem gastar crédito.':'🟡 Ao salvar, o Motool pede a localização (1 crédito).'}</div></div>`}
 $('#nwa').style.display='none';
 
 
@@ -1397,8 +1412,9 @@ const memCache={};
 // Telefone = "uid" do cliente. Mesmo número + mesmo endereço: usa a localização exata salva (sem mensagem, sem crédito).
 // Mesmo número + endereço diferente: segue para o pedido de localização. O motoboy não escolhe.
 const numsEnd=x=>(String(x||'').match(/\d+/g)||[]).join(',');
-function mesmoEnd(a,b){const ka=chaveEnd(a),kb=chaveEnd(b);if(!ka||!kb)return false;if(ka===kb)return true;
- const na=numsEnd(a),nb=numsEnd(b);if(na&&nb&&na!==nb)return false;const ra=ka.replace(/\d+/g,''),rb=kb.replace(/\d+/g,'');return ra.length>3&&rb.length>3&&(ra.includes(rb)||rb.includes(ra))}
+// Basta o nome da rua: número, complemento e "da/das/de/do" não contam ("rua flores" = "Rua das Flores, 120")
+const ruaChave=x=>{const t=String(x||'').split(/[,\-–(]/)[0];return chaveEnd(t.replace(/\b(da|das|de|do|dos|e)\b/gi,' ')).replace(/\d+/g,'')};
+function mesmoEnd(a,b){const ra=ruaChave(a),rb=ruaChave(b);return ra.length>3&&rb.length>3&&(ra===rb||ra.includes(rb)||rb.includes(ra))}
 function fichaCliente(s){if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
  if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('clienteLembrar')(d).catch(()=>{})}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
