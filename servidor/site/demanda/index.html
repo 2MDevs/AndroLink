@@ -33,6 +33,15 @@ h3{font-size:15px}
 .leaflet-tooltip.tt{background:#16191f;color:#e8eaed;border:1px solid var(--am);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px #000a}
 .login{max-width:380px;margin:12vh auto;padding:24px}.login input{width:100%;margin-top:6px}.login label{display:block;font-size:12px;color:var(--mu);margin-top:10px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#232832;border:1px solid #3a404c;padding:12px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:2000}#toast.on{opacity:1}
+@media (max-width:760px){
+ .top{height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px}.top .sp{display:none}.top b{font-size:15px;flex:1;min-width:120px}
+ .top select{order:5;flex:1 1 100%}.top .btn{order:6;flex:1 1 calc(50% - 4px);padding:9px 6px;font-size:13px}
+ .wrap{grid-template-columns:1fr;height:auto;padding:10px;gap:10px}
+ .wrap>.card:first-child{height:58vh;min-height:340px}
+ .side{overflow:visible}.kp b,.k b{font-size:17px}.bar span{width:96px}
+ .leg{left:10px;bottom:10px;padding:7px 10px}.grad{width:140px}.demo{font-size:10px;padding:5px 10px;white-space:nowrap}
+ #dVel .card{padding:14px}
+}
 @media print{.top .btn,.flt{display:none}.wrap{height:auto;grid-template-columns:1fr}#mapa{height:600px}}
 </style></head><body>
 <div id="vLogin" class="card login hide"><img src="/logo.png" style="height:34px"><h3 style="margin:16px 0 4px;font-size:20px">Mapa de demanda</h3><p class="mu" style="font-size:12px">Só para o admin do Motool.</p>
@@ -77,7 +86,7 @@ let camVel=null;
 $('#vFecha').onclick=()=>$('#dVel').style.display='none';
 $('#bVel').onclick=async()=>{let r;try{r=(await fn('velocidadeRuas')({})).data}catch(e){toast('⚠ '+esc(e.message));return}
  const rs=r.ruas||[];const corV=v=>v<15?'#ef4444':v<25?'#f97316':v<35?'#facc15':'#22c55e';
- $('#vLista').innerHTML=rs.length?`<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#9aa0aa;text-align:left"><th style="padding:6px">Rua</th><th>Média</th><th>Passagens</th><th>Km medidos</th><th>Mais lenta às</th></tr>${rs.map(x=>{const hs=Object.entries(x.horas||{}).filter(([h,v])=>v>0).sort((a,b)=>a[1]-b[1]);return`<tr style="border-top:1px solid #22262e"><td style="padding:7px 6px"><b>${esc(x.rua)}</b></td><td><b style="color:${corV(x.kmh)}">${x.kmh} km/h</b></td><td>${x.n}</td><td>${x.km}</td><td class="mu">${hs.length?hs[0][0]+'h ('+hs[0][1]+' km/h)':'–'}</td></tr>`}).join('')}</table>`:'<p class="mu">Ainda sem medições. Elas aparecem conforme os motoboys fazem percursos com o app atualizado.</p>';
+ $("#vLista").innerHTML=rs.length?`<div style="overflow-x:auto"><table style="width:100%;min-width:520px;border-collapse:collapse;font-size:13px"><tr style="color:#9aa0aa;text-align:left"><th style="padding:6px">Rua</th><th>Média</th><th>Passagens</th><th>Km medidos</th><th>Mais lenta às</th></tr>${rs.map(x=>{const hs=Object.entries(x.horas||{}).filter(([h,v])=>v>0).sort((a,b)=>a[1]-b[1]);return`<tr style="border-top:1px solid #22262e"><td style="padding:7px 6px"><b>${esc(x.rua)}</b></td><td><b style="color:${corV(x.kmh)}">${x.kmh} km/h</b></td><td>${x.n}</td><td>${x.km}</td><td class="mu">${hs.length?hs[0][0]+'h ('+hs[0][1]+' km/h)':'–'}</td></tr>`}).join("")}</table></div>`:'<p class="mu">Ainda sem medições. Elas aparecem conforme os motoboys fazem percursos com o app atualizado.</p>';
  if(camVel)camVel.clearLayers();camVel=L.layerGroup().addTo(mapa);rs.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:6+Math.min(14,x.n),color:'#111',weight:1,fillColor:corV(x.kmh),fillOpacity:.85}).bindTooltip(`${esc(x.rua)}: ${x.kmh} km/h`).addTo(camVel));
  $('#dVel').style.display='flex'};
 $('#bDemo').onclick=()=>{demo=!demo;$('#bDemo').textContent=demo?'Ver dados reais':'Ver demonstração';carrega()};
