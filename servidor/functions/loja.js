@@ -391,8 +391,40 @@ module.exports = (db, FV, W, admins = () => []) => {
     rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
       tags: m.tipo ? [{ nome: m.tipo, total: m.n || 1, mes: 0 }] : [], compras: m.n || 1, nEnd: 1, loc: m.fonte || 'motoboy' })); });
     lista.sort((a, b) => b.ultima - a.ultima);
-    return { clientes: lista };
+    return { clientes: juntarClientes(lista) };
   });
+
+  // Junta o mesmo cliente que aparece mais de uma vez: telefone gravado de jeitos diferentes
+  // (com 55, sem o 9) e quem foi salvo também pelo nome + rua na mesma entrega.
+  const chaveTel = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
+    if (d.length === 11 && d[2] === '9') d = d.slice(0, 2) + d.slice(3); return d; };
+  const chaveRuaTxt = (r) => chaveEnd(String(r || '').split(/[,\-–(]/)[0].replace(/\b(da|das|de|do|dos|e)\b/gi, ' ')).replace(/\d+/g, '');
+  function juntarClientes(lista) {
+    const porTel = new Map(), semTel = [];
+    for (const c of lista) {
+      if (!c.tel) { semTel.push(c); continue; }
+      const k = chaveTel(c.tel); const o = porTel.get(k);
+      if (!o) { porTel.set(k, { ...c, ends: [...(c.ends || [])], tags: (c.tags || []).map((t) => ({ ...t })) }); continue; }
+      if (String(c.tel).length > String(o.tel).length) o.tel = c.tel;
+      if ((c.nome || '').length > (o.nome || '').length) o.nome = c.nome;
+      if (c.ultima > o.ultima) { o.ultima = c.ultima; if (c.end) o.end = c.end; }
+      o.compras += c.compras || 0; o.loc = o.loc === 'cliente' || c.loc === 'cliente' ? 'cliente' : (o.loc || c.loc);
+      for (const e of c.ends || []) if (!o.ends.some((x) => chaveRuaTxt(x.end) === chaveRuaTxt(e.end))) o.ends.push(e);
+      for (const t of c.tags || []) { const x = o.tags.find((y) => chaveNome(y.nome) === chaveNome(t.nome)); if (x) { x.total += t.total; x.mes += t.mes; } else o.tags.push({ ...t }); }
+    }
+    const comTel = [...porTel.values()];
+    for (const c of comTel) { c.nEnd = c.ends.length; const d = String(c.tel).replace(/\D/g, ''); c.tel = d.length >= 12 && d.startsWith('55') ? d.slice(2) : d; }
+    const vistos = new Map(); const sobra = [];
+    for (const m of semTel) {
+      const fn = fonetico(m.nome).split(' ')[0], rk = chaveRuaTxt(m.end);
+      // já existe com telefone, mesmo nome e mesma rua: é a mesma pessoa
+      if (comTel.some((c) => fonetico(c.nome).split(' ')[0] === fn && [c.end, ...c.ends.map((e) => e.end)].some((e) => chaveRuaTxt(e) === rk))) continue;
+      const k = fonetico(m.nome) + '|' + rk; const o = vistos.get(k);
+      if (o) { o.compras += m.compras || 0; o.ultima = Math.max(o.ultima, m.ultima); continue; }
+      const n = { ...m }; vistos.set(k, n); sobra.push(n);
+    }
+    return comTel.concat(sobra).sort((a, b) => b.ultima - a.ultima);
+  }
 
   // ---------- moradores por rua: sem telefone, o "uid" é rua + nome ----------
   const chaveNome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
