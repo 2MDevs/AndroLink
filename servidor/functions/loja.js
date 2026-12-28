@@ -382,19 +382,35 @@ module.exports = (db, FV, W, admins = () => []) => {
     if (!k || k.length < 4 || lat == null || lng == null) return null;
     return (k.slice(0, 50) + '_' + (Math.round(lat / 0.05) * 0.05).toFixed(2) + '_' + (Math.round(lng / 0.05) * 0.05).toFixed(2)).replace(/[^a-z0-9_.-]/gi, '');
   };
+  // Nome "parecido": Thamires = Tamires, Kauã = Cauã, Luiz = Luis, Rafaella = Rafaela
+  const fonetico = (n) => chaveNome(n).replace(/th/g, 't').replace(/ph/g, 'f').replace(/y/g, 'i').replace(/w/g, 'v').replace(/k/g, 'c')
+    .replace(/qu/g, 'c').replace(/ç/g, 's').replace(/ss/g, 's').replace(/([aeiou])z/g, '$1s').replace(/z\b/g, 's').replace(/\bh/g, '')
+    .replace(/([^lnc])h/g, '$1').replace(/(.)\1+/g, '$1').replace(/ce/g, 'se').replace(/ci/g, 'si').replace(/ge/g, 'je').replace(/gi/g, 'ji');
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    let v = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const w = [i]; for (let j = 1; j <= b.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = w; }
+    return v[b.length];
+  }
   function acharMorador(lista, nome) {
     const n = chaveNome(nome); if (!n) return null;
+    const unico = (f) => { const r = lista.filter(f); return r.length === 1 ? r[0] : null; };
     const ex = lista.find((m) => m.chave === n); if (ex) return ex;
-    const p1 = n.split(' ')[0]; const mesmos = lista.filter((m) => m.chave.split(' ')[0] === p1);
-    return mesmos.length === 1 ? mesmos[0] : null; // só o primeiro nome: vale se for o único com esse nome na rua
+    const f = fonetico(n), f1 = f.split(' ')[0];
+    const fm = (m) => fonetico(m.chave);
+    return unico((m) => fm(m) === f)
+      || unico((m) => fm(m).split(' ')[0] === f1)
+      || unico((m) => { const o = fm(m).split(' ')[0]; return f1.length >= 4 && lev(o, f1) <= (f1.length >= 7 ? 2 : 1); });
   }
   const ruaBuscar = onCall(async (req) => {
     login(req);
     const d = req.data || {};
-    const id = chaveRuaReg(d.rua, num(d.lat), num(d.lng));
-    if (!id) return { achou: false };
-    const doc = await db.doc(`ruas/${id}`).get();
-    const lista = (doc.data() || {}).moradores || [];
+    const la0 = num(d.lat), lo0 = num(d.lng);
+    const ids = [...new Set([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+      .map(([a, b]) => la0 == null ? null : chaveRuaReg(d.rua, la0 + a * 0.05, lo0 + b * 0.05)).filter(Boolean))];
+    if (!ids.length) return { achou: false };
+    const docs = await db.getAll(...ids.map((i) => db.doc(`ruas/${i}`)));
+    const lista = docs.flatMap((x) => (x.data() || {}).moradores || []);
     const m = acharMorador(lista, d.nome);
     if (!m || m.lat == null || Date.now() - (m.em || 0) > VALIDADE_LOC) return { achou: false, moradores: lista.length };
     return { achou: true, nome: m.nome, lat: m.lat, lng: m.lng, fonte: m.fonte, em: m.em, moradores: lista.length };
