@@ -382,6 +382,26 @@ module.exports = (db, FV, W, admins = () => []) => {
     }
     throw new HttpsError('invalid-argument', 'Ação inválida.');
   });
+  // ---------- anúncio premiado (AdMob): assistir vale crédito ----------
+  // Regras em config/anuncios: porCredito (anúncios por 1 crédito), limiteDia (créditos por dia), ativo.
+  const anuncioAssistido = onCall(async (req) => {
+    const uid = login(req);
+    const cfg = Object.assign({ porCredito: 1, limiteDia: 3, ativo: true }, (await db.doc('config/anuncios').get()).data() || {});
+    if (!cfg.ativo) throw new HttpsError('failed-precondition', 'Anúncios desligados no momento.');
+    const ref = db.doc(`usuarios/${uid}`); const dia = hojeBR();
+    return db.runTransaction(async (t) => {
+      const u = (await t.get(ref)).data() || {};
+      let a = u.anuncios && u.anuncios.dia === dia ? u.anuncios : { dia, vistos: 0, creditos: 0, ultimo: 0 };
+      if (Date.now() - (a.ultimo || 0) < 20000) throw new HttpsError('resource-exhausted', 'Aguarde um pouco antes do próximo anúncio.');
+      if (a.creditos >= cfg.limiteDia) return { ok: false, limite: true, creditosHoje: a.creditos, limiteDia: cfg.limiteDia };
+      a = { ...a, vistos: a.vistos + 1, ultimo: Date.now() };
+      let ganhou = 0;
+      if (a.vistos % cfg.porCredito === 0) { ganhou = 1; a.creditos += 1; }
+      t.set(ref, { anuncios: a, ...(ganhou ? { creditos: FV.increment(1) } : {}) }, { merge: true });
+      return { ok: true, ganhou, faltam: ganhou ? cfg.porCredito : cfg.porCredito - (a.vistos % cfg.porCredito), creditosHoje: a.creditos, limiteDia: cfg.limiteDia, saldo: (u.creditos || 0) + ganhou };
+    });
+  });
+
   // ---------- admin: base de clientes ----------
   const clientesAdmin = onCall({ timeoutSeconds: 120, memory: '512MiB' }, async (req) => {
     const uid = login(req); if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só admin.');
@@ -522,7 +542,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido },
     lembrar, lembrarRua,
   };
 };
