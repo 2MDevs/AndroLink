@@ -74,7 +74,7 @@ module.exports = (db, FV, W, admins = () => []) => {
         if (temLoc) Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
         e.usadoEm = Date.now();
       }
-      const up = { tel: n, enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 8), atualizado: FV.serverTimestamp() };
+      const up = { tel: n, enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 15), atualizado: FV.serverTimestamp() };
       if (dados.nome) up.nome = txt(dados.nome, 60);
       if (dados.compra) {
         // compra concluída: último endereço, data e tags (tipo de lugar onde pediu) por mês
@@ -385,7 +385,8 @@ module.exports = (db, FV, W, admins = () => []) => {
       const loc = ends.find((e) => e.lat != null) ? 'cliente' : ends.find((e) => e.mLat != null) ? 'motoboy' : '';
       return { tel: c.tel || x.id, nome: c.nome || '', end: c.ultimoEnd || (ends[0] && ends[0].end) || '', ultima: c.ultimaCompra || 0,
         tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[mesAt] || 0 })),
-        compras: Object.values(c.tags || {}).reduce((a, t) => a + (t.total || 0), 0), nEnd: ends.length, loc };
+        compras: Object.values(c.tags || {}).reduce((a, t) => a + (t.total || 0), 0), nEnd: ends.length, loc,
+        ends: ends.map((e) => ({ end: e.end || '', loc: e.lat != null ? 'cliente' : e.mLat != null ? 'motoboy' : '', usado: e.usadoEm || 0 })) };
     });
     rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
       tags: m.tipo ? [{ nome: m.tipo, total: m.n || 1, mes: 0 }] : [], compras: m.n || 1, nEnd: 1, loc: m.fonte || 'motoboy' })); });
