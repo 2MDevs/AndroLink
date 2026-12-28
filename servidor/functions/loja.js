@@ -375,6 +375,24 @@ module.exports = (db, FV, W, admins = () => []) => {
     }
     throw new HttpsError('invalid-argument', 'Ação inválida.');
   });
+  // ---------- admin: base de clientes ----------
+  const clientesAdmin = onCall({ timeoutSeconds: 120, memory: '512MiB' }, async (req) => {
+    const uid = login(req); if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só admin.');
+    const mesAt = hojeBR().slice(0, 7);
+    const [cs, rs] = await Promise.all([db.collection('clientes').limit(5000).get(), db.collection('ruas').limit(2000).get()]);
+    const lista = cs.docs.map((x) => {
+      const c = x.data(); const ends = c.enderecos || [];
+      const loc = ends.find((e) => e.lat != null) ? 'cliente' : ends.find((e) => e.mLat != null) ? 'motoboy' : '';
+      return { tel: c.tel || x.id, nome: c.nome || '', end: c.ultimoEnd || (ends[0] && ends[0].end) || '', ultima: c.ultimaCompra || 0,
+        tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[mesAt] || 0 })),
+        compras: Object.values(c.tags || {}).reduce((a, t) => a + (t.total || 0), 0), nEnd: ends.length, loc };
+    });
+    rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
+      tags: m.tipo ? [{ nome: m.tipo, total: m.n || 1, mes: 0 }] : [], compras: m.n || 1, nEnd: 1, loc: m.fonte || 'motoboy' })); });
+    lista.sort((a, b) => b.ultima - a.ultima);
+    return { clientes: lista };
+  });
+
   // ---------- moradores por rua: sem telefone, o "uid" é rua + nome ----------
   const chaveNome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
   const chaveRuaReg = (rua, lat, lng) => {
@@ -428,7 +446,8 @@ module.exports = (db, FV, W, admins = () => []) => {
       const fonte = d.fonte === 'cliente' ? 'cliente' : 'motoboy';
       // a localização mandada pelo cliente não é trocada pela do entregador
       const fica = ant && ant.fonte === 'cliente' && fonte === 'motoboy' && Date.now() - (ant.em || 0) < VALIDADE_LOC ? ant : null;
-      lista.unshift(fica ? { ...ant, usado: Date.now() } : { nome: txt(d.nome, 60), chave: n, lat: la, lng: lo, fonte, em: Date.now(), usado: Date.now() });
+      const extra = { n: ((ant && ant.n) || 0) + 1, ...(d.tipo ? { tipo: txt(d.tipo, 30) } : (ant && ant.tipo ? { tipo: ant.tipo } : {})) };
+      lista.unshift(fica ? { ...ant, ...extra, usado: Date.now() } : { nome: txt(d.nome, 60), chave: n, lat: la, lng: lo, fonte, em: Date.now(), usado: Date.now(), ...extra });
       t.set(ref, { rua: txt(d.rua, 120), moradores: lista.slice(0, 60), atualizado: FV.serverTimestamp() }, { merge: true });
     });
     return { ok: true };
@@ -463,7 +482,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin },
     lembrar, lembrarRua,
   };
 };

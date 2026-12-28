@@ -285,6 +285,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 13); });
         }
         // Versão instalada do app (para o aviso de atualização)
+        // Planilha do admin: grava no cache e abre "Compartilhar" (Drive, WhatsApp, e-mail, Arquivos)
+        @JavascriptInterface public void salvarArquivo(String nome, String conteudo) {
+            try {
+                File dir = new File(getCacheDir(), "fotos"); dir.mkdirs();
+                File f = new File(dir, nome.replaceAll("[^A-Za-z0-9._-]", "_"));
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(conteudo.getBytes("UTF-8")); o.close();
+                Uri u = FileProvider.getUriForFile(MainActivity.this, "com.hummm.percurso.fotos", f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(Intent.createChooser(i, "Salvar planilha")));
+            } catch (Exception ignored) {}
+        }
         @JavascriptInterface public String versao() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }

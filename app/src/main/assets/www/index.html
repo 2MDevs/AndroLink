@@ -1444,7 +1444,7 @@ async function memoriaRua(s){if(!fbUser||!s.cliente||!s.rua||s.lat==null)return 
  toast(`📍 <b>${esc(r.nome)}</b> já recebeu entrega nessa rua · usei a localização ${r.fonte==='cliente'?'que o cliente mandou':'onde o entregador entregou'}`);return true}
 function ruaFicha(s){if(!fbUser||!s||!s.cliente||!s.rua||s.lat==null)return;let la=null,lo=null,fonte='motoboy';
  if(s.loc){la=s.lat;lo=s.lon;fonte=s.locSalva?'motoboy':'cliente'}else{const m=posEntrega(s);if(m){la=m[0];lo=m[1]}}
- if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte}).catch(()=>{})}
+ if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte,tipo:((trabAtual()||{}).tipo)||''}).catch(()=>{})}
 function fichaCliente(s){ruaFicha(s);if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
  if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
