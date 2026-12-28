@@ -63,8 +63,12 @@ module.exports = (db, FV, W, admins = () => []) => {
       const end = txt(dados.end, 140), k = chaveEnd(end);
       const temLoc = dados.lat != null && dados.lng != null;
       let e = k ? ends.find((x) => chaveEnd(x.end) === k) : null;
+      const mo = dados.moto && dados.moto.lat != null && dados.moto.lng != null ? dados.moto : null;
       if (!e && temLoc) e = ends.find((x) => x.lat != null && distKm(x, dados) < 0.08);
-      if (!e && (end || temLoc)) { e = { end, criado: Date.now() }; ends.unshift(e); }
+      if (!e && mo) e = ends.find((x) => (x.lat != null && distKm(x, mo) < 0.08) || (x.mLat != null && distKm({ lat: x.mLat, lng: x.mLng }, mo) < 0.08));
+      if (!e && (end || temLoc || mo)) { e = { end, criado: Date.now() }; ends.unshift(e); }
+      // onde o motoboy entregou (achou a casa sem a localização do cliente): fica guardado à parte
+      if (e && mo) Object.assign(e, { mLat: mo.lat, mLng: mo.lng, mEm: Date.now() });
       if (e) {
         if (end && !e.end) e.end = end;
         if (temLoc) Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
@@ -155,16 +159,23 @@ module.exports = (db, FV, W, admins = () => []) => {
     return {
       achou: true, nome: c.nome || '', ultimoEnd: c.ultimoEnd || '', ultimaCompra: c.ultimaCompra || null,
       tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[hojeBR().slice(0, 7)] || 0 })),
-      enderecos: (c.enderecos || []).map((e) => ({ end: e.end || '', lat: locValida(e) ? e.lat : null, lng: locValida(e) ? e.lng : null, locEm: locValida(e) ? e.locEm : null })),
+      // localização do cliente vale primeiro; sem ela, onde o motoboy entregou
+      enderecos: (c.enderecos || []).map((e) => {
+        if (locValida(e)) return { end: e.end || '', lat: e.lat, lng: e.lng, locEm: e.locEm, fonte: 'cliente' };
+        if (e.mLat != null && e.mEm && Date.now() - e.mEm < VALIDADE_LOC) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
+        return { end: e.end || '', lat: null, lng: null, locEm: null, fonte: 'manual' };
+      }),
     };
   });
   const clienteLembrar = onCall(async (req) => {
     login(req);
     const d = req.data || {};
     const lat = num(d.lat), lng = num(d.lng);
-    await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}) });
+    const mla = num(d.motoLat), mln = num(d.motoLng);
+    await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}), ...(mla != null && mln != null ? { moto: { lat: mla, lng: mln } } : {}) });
     if (d.compra) {
-      let pl = lat, pg = lng;
+      let pl = d.confirmada ? lat : null, pg = d.confirmada ? lng : null;
+      if (pl == null && mla != null) { pl = mla; pg = mln; }
       if (pl == null || pg == null) { const c = await buscar(d.tel); const e = c && (c.enderecos || []).find((x) => x.lat != null && chaveEnd(x.end) === chaveEnd(d.end)); if (e) { pl = e.lat; pg = e.lng; } }
       await registrarDemanda(d.tel, pl, pg, d.tipo).catch(() => {});
     }
@@ -321,6 +332,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     await lojaRef.collection('motoboys').doc(uid).set({ status: mst, ultimo: FV.serverTimestamp() }, { merge: true });
     if (st === 'entregue' && p.lat != null) { const lj = (await lojaRef.get()).data() || {}; await registrarDemanda(p.tel || pref.id, p.lat, p.lng, lj.tipo || 'Restaurante').catch(() => {}); }
     if (st === 'entregue' && p.tel && d.lat != null && d.confirmada) await lembrar(p.tel, { end: p.end, lat: num(d.lat), lng: num(d.lng), fonte: 'entrega' }).catch(() => {});
+    else if (st === 'entregue' && p.tel && num(d.motoLat) != null) await lembrar(p.tel, { end: p.end, moto: { lat: num(d.motoLat), lng: num(d.motoLng) } }).catch(() => {});
     return { ok: true };
   });
 
@@ -363,10 +375,36 @@ module.exports = (db, FV, W, admins = () => []) => {
     }
     throw new HttpsError('invalid-argument', 'Ação inválida.');
   });
+  // ---------- velocidade por rua (anônimo: só rua, região de ~5 km, distância, tempo e hora) ----------
+  const velocidadeRegistrar = onCall(async (req) => {
+    login(req);
+    const tr = Array.isArray(req.data && req.data.trechos) ? req.data.trechos.slice(0, 20) : [];
+    const lote = db.batch(); let n = 0;
+    for (const t of tr) {
+      const rua = txt(t.rua, 80), m = num(t.m), sg = num(t.s), la = num(t.lat), lo = num(t.lng), h = Math.max(0, Math.min(23, Math.round(num(t.h) || 0)));
+      if (!rua || !(m >= 80) || !(sg >= 8) || m / sg > 34 || la == null || lo == null) continue;
+      const rla = Math.round(la / 0.05) * 0.05, rlo = Math.round(lo / 0.05) * 0.05;
+      const id = (chaveEnd(rua) || 'rua').slice(0, 60) + '_' + rla.toFixed(2) + '_' + rlo.toFixed(2);
+      lote.set(db.doc(`velocidade/${id.replace(/[^a-z0-9_.-]/gi, '')}`), {
+        rua, lat: rla, lng: rlo, m: FV.increment(m), s: FV.increment(sg), n: FV.increment(1),
+        horas: { [h]: { m: FV.increment(m), s: FV.increment(sg) } }, atualizado: FV.serverTimestamp(),
+      }, { merge: true });
+      n++;
+    }
+    if (n) await lote.commit();
+    return { ok: true, gravados: n };
+  });
+  const velocidadeRuas = onCall(async (req) => {
+    const uid = login(req);
+    if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só o admin vê a velocidade por rua.');
+    const q = await db.collection('velocidade').orderBy('n', 'desc').limit(300).get();
+    return { ruas: q.docs.map((x) => { const v = x.data(); return { rua: v.rua, lat: v.lat, lng: v.lng, km: Math.round(v.m / 100) / 10, kmh: v.s ? Math.round((v.m / v.s) * 3.6 * 10) / 10 : 0, n: v.n || 0,
+      horas: Object.fromEntries(Object.entries(v.horas || {}).map(([h, o]) => [h, o.s ? Math.round((o.m / o.s) * 3.6) : 0])) }; }) };
+  });
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas },
     lembrar,
   };
 };

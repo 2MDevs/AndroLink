@@ -122,7 +122,7 @@ const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;v.play().catch(fim)});s
 .pin span{transform:rotate(45deg);font:700 17px "Barlow Condensed",sans-serif;color:#111}
 .pin.lj{background:#f97316}.pin.az{background:#3b82f6}.pin.vd{background:#22c55e}.pin.lj span,.pin.az span,.pin.vd span{color:#fff}
 .pin.ok{background:#59606b}.pin.ok span{color:#fff}
-.pin.at{background:#fff;outline:4px solid var(--ac)}
+.pin.at{outline:4px solid #fff;box-shadow:0 0 0 8px #ffcc0066,0 3px 8px #0008;width:42px;height:42px}
 .me{width:30px;height:30px;display:grid;place-items:center}
 .me i{display:block;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:26px solid #2f8cff;filter:drop-shadow(0 0 3px #fff)}
 .me.dot i{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#2f8cff}
@@ -740,7 +740,7 @@ async function mostraFicha(tel,s){const r=await buscaFicha(tel);const box=$('#cf
  ${tags?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${tags}</div>`:''}
  ${r.ultimaCompra?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">Última compra</span><b>${dt(r.ultimaCompra)}</b></div>`:''}
  ${r.ultimoEnd?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px;gap:8px"><span class="mu">Último endereço</span><b style="text-align:right">${esc(r.ultimoEnd)}</b></div>`:''}
- <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">${vd?'Localização exata':'Este endereço'}</span><b style="color:${cor}">${vd?'✓ salva em '+dt(e.locEm):'sem localização salva'}</b></div>
+ <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">${vd?'Localização exata':'Este endereço'}</span><b style="color:${cor}">${vd?'✓ '+(e.fonte==='motoboy'?'do entregador':'do cliente')+' · '+dt(e.locEm):'sem localização salva'}</b></div>
  <div class="sm mu" style="margin-top:8px">${vd?'🟢 Mesmo endereço: pino verde, sem mensagem e sem gastar crédito.':'🟡 Ao salvar, o Motool pede a localização (1 crédito).'}</div></div>`}
 $('#nwa').style.display='none';
 
@@ -1108,7 +1108,7 @@ function juntarAbertos(){const ab=db.percursos.filter(p=>p.status!=='finalizado'
  for(const p of ab){if(p===fica||p.status==='andamento')continue;
   for(const x of p.paradas.filter(x=>!x.entregue)){if(!tem.has(chave(x))){fica.paradas.push(x);tem.add(chave(x))}}
   p.paradas=p.paradas.filter(x=>x.entregue);
-  if(p.paradas.length){p.status='finalizado';p.fim=p.fim||Date.now();p.inicio=p.inicio||p.criado}else db.percursos.splice(db.percursos.indexOf(p),1)}
+  if(p.paradas.length){p.status='finalizado';velFecha();velEnvia();p.fim=p.fim||Date.now();p.inicio=p.inicio||p.criado}else db.percursos.splice(db.percursos.indexOf(p),1)}
  if(!db.percursos.find(p=>p.id===cur))cur=fica.id;save()}
 function percursoAberto(){return db.percursos.find(p=>p.status==='andamento')||db.percursos.find(p=>p.status==='aberto')}
 let aguardaLoc=null;
@@ -1197,7 +1197,7 @@ function ensureGL(){if(glP)return glP;glP=new Promise(ok=>{
  sc.onload=()=>{try{const c=myPos?[myPos[1],myPos[0]]:[-46.63,-23.55];
   gl=new maplibregl.Map({container:'nmap',style:'https://tiles.openfreemap.org/styles/liberty',center:c,zoom:17,pitch:55,attributionControl:false,maxPitch:65,fadeDuration:0});
   gl.dragRotate.disable();gl.touchZoomRotate.disableRotation();gl.touchPitch.disable();gl.keyboard.disable();
-  gl.on('zoom',e=>{if(e.originalEvent){manualZoom=true;gl.setPitch(pitchFor(gl.getZoom()))}});
+  gl.on('zoom',e=>{if(e.originalEvent){manualZoom=true;const z=gl.getZoom();if(z<15.2&&follow){follow=false;$('#center').style.display='inline-flex';gl.easeTo({pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0},duration:300})}else if(!follow)gl.setPitch(z<15.2?0:pitchFor(z));else gl.setPitch(pitchFor(z))}});
   gl.on('dragstart',e=>{if(e.originalEvent){follow=false;$('#center').style.display='inline-flex'}});
   const t=setTimeout(()=>ok(false),12000);
   gl.on('load',()=>{clearTimeout(t);
@@ -1208,11 +1208,18 @@ function ensureGL(){if(glP)return glP;glP=new Promise(ok=>{
   gl.on('error',()=>{});
  }catch(e){gl=null;ok(false)}};
  document.head.appendChild(sc)});return glP}
-function glMeUpd(){if(!glReady||!myPos)return;
+function glMeUpd(){if(!glReady||!myPos)return;if(view==='nav')glRotaConsome();
  if(!glMe){const el=document.createElement('div');el.className='glme';el.innerHTML='<svg viewBox="0 0 44 52" width="46" height="54"><path d="M22 2 L41 48 L22 38 L3 48Z" fill="#2f8cff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>';
   glMe=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([myPos[1],myPos[0]]).addTo(gl)}
  glMe.setLngLat([myPos[1],myPos[0]]);if(myHead!=null)glMe.setRotation(myHead)}
-function glRoute(co){if(!glReady)return;gl.getSource('rota').setData({type:'Feature',geometry:{type:'LineString',coordinates:(co||[]).map(([a,b])=>[b,a])}})}
+let rotaCo=[],rotaI=0;
+function glRoute(co){if(!glReady)return;rotaCo=co||[];rotaI=0;glRotaDesenha(null)}
+function glRotaDesenha(ini){if(!glReady)return;const resto=rotaCo.slice(rotaI+1).map(([a,b])=>[b,a]);if(ini)resto.unshift(ini);gl.getSource('rota').setData({type:'Feature',geometry:{type:'LineString',coordinates:resto}})}
+// Ponto mais próximo da rota à frente: a linha atrás do motoboy some (como no Waze)
+function glRotaConsome(){if(!glReady||!myPos||rotaCo.length<2)return;const la=myPos[0],lo=myPos[1],kx=Math.cos(la*Math.PI/180);let best=1e18,bi=rotaI,bp=null;
+ for(let i=rotaI;i<Math.min(rotaCo.length-1,rotaI+60);i++){const[a1,b1]=rotaCo[i],[a2,b2]=rotaCo[i+1];const x1=(b1-lo)*kx,y1=a1-la,x2=(b2-lo)*kx,y2=a2-la,dx=x2-x1,dy=y2-y1;
+  const t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/((dx*dx+dy*dy)||1e-12)));const px=x1+t*dx,py=y1+t*dy,d=px*px+py*py;if(d<best){best=d;bi=i;bp=[b1+t*(b2-b1),a1+t*(a2-a1)]}}
+ if(Math.sqrt(best)*111000>60)return;rotaI=bi;glRotaDesenha(bp)}
 function glStops(){if(!glReady)return;glPins.forEach(m=>m.remove());glPins=[];const p=P();if(!p)return;
  p.paradas.forEach((s,i)=>{if(s.entregue||s.lat==null)return;const el=document.createElement('div');el.innerHTML=`<div class="pin${nav&&nav.idx===i?' at':''} ${corCli(s)}"><span>${i+1}</span></div>`;
   glPins.push(new maplibregl.Marker({element:el,anchor:'bottom-left',offset:[-4,0]}).setLngLat([s.lon,s.lat]).addTo(gl))})}
@@ -1253,6 +1260,7 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
  const r=nav.r,pr=project(myPos);
  if(pr.d>45&&!nav.arrived){if(++nav.off>=3&&Date.now()-nav.lastRe>8000){nav.off=0;say('Recalculando.',true);rotear(false);return}}else nav.off=0;
  const s=pr.s;while(nav.k<r.steps.length-1&&r.st[nav.k]<=s+8)nav.k++;
+ if(pr.d<30)velRua(r.steps[Math.max(0,nav.k-1)]);
  const resta=r.tot-s,min=Math.max(1,Math.round(resta/r.tot*r.dur/60));
  $('#nrest').textContent=`${min} min · ${tela(resta)}`;$('#nclock').textContent=new Date(Date.now()+min*60000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
  if(resta<35||hav(myPos,[P().paradas[nav.idx].lat,P().paradas[nav.idx].lon])<30){if(!nav.arrived)chegou();return}
@@ -1373,7 +1381,7 @@ async function buscarChamados(){if(!fbUser||!window.firebase)return;try{const q=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarChamados()});
 setInterval(()=>{if(!document.hidden&&perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())buscarChamados()},15000);
 function pedidoLoja(s,st){if(!s||!s.pedido)return;const d={lojaId:s.pedido.lojaId,pedidoId:s.pedido.id,status:st};
- if(st==='entregue'&&s.lat!=null&&s.loc){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('pedidoStatus')(d).catch(()=>{})}
+ if(st==='entregue'&&s.lat!=null&&s.loc){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else if(st==='entregue'){const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('pedidoStatus')(d).catch(()=>{})}
 let toque=null,filaCh=[];
 function tocar(on){clearInterval(toque);toque=null;if(!on)return;let ac;try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
  const bip=()=>{try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}if(!ac)return;[0,.22].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=t?1320:880;g.gain.setValueAtTime(.0001,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.5,ac.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+.18);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})};
@@ -1415,8 +1423,10 @@ const numsEnd=x=>(String(x||'').match(/\d+/g)||[]).join(',');
 // Basta o nome da rua: número, complemento e "da/das/de/do" não contam ("rua flores" = "Rua das Flores, 120")
 const ruaChave=x=>{const t=String(x||'').split(/[,\-–(]/)[0];return chaveEnd(t.replace(/\b(da|das|de|do|dos|e)\b/gi,' ')).replace(/\d+/g,'')};
 function mesmoEnd(a,b){const ra=ruaChave(a),rb=ruaChave(b);return ra.length>3&&rb.length>3&&(ra===rb||ra.includes(rb)||rb.includes(ra))}
+// Onde o motoboy está ao marcar entregue (só se estiver perto do endereço): vira a "localização do motoboy" na ficha
+function posEntrega(s){if(!myPos||s.lat==null)return null;return kmEntre({lat:myPos[0],lon:myPos[1]},{lat:s.lat,lon:s.lon})<0.6?myPos:null}
 function fichaCliente(s){if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
- if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}fnC('clienteLembrar')(d).catch(()=>{})}
+ if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
  if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel})).data;memCache[ck]={r,t:Date.now()}}catch(e){return false}}if(!r||!r.achou)return false;
  if(r.nome&&!s.cliente){s.cliente=r.nome;save()}
@@ -1426,7 +1436,19 @@ async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=Strin
  if(!e){if(r.nome)toast(`👤 Cliente: <b>${esc(r.nome)}</b> · endereço novo, pedindo a localização`);return false}
  if(!txt||/^pedido #/i.test(txt))s.rua=e.end;
  s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
- toast(`📍 Cliente: <b>${esc(r.nome||'conhecido')}</b> · mesmo endereço, usei a localização exata salva`);return true}
+ toast(`📍 Cliente: <b>${esc(r.nome||'conhecido')}</b> · mesmo endereço, usei a localização ${e.fonte==='motoboy'?'onde o entregador entregou':'exata que ele mandou'}`);return true}
+
+/* ---------- velocidade por rua (anônimo, para o histórico do Motool) ---------- */
+let velAtual=null,velBuf=[],velUlt=null,velEnvio=0;
+function velRua(st){if(!myPos||!st)return;const rua=(st.name||st.ref||'').trim();const agora=Date.now();
+ if(velUlt){const dt=(agora-velUlt.t)/1000,dm=hav([velUlt.lat,velUlt.lon],myPos);
+  if(rua&&velAtual&&velAtual.rua===rua&&dt>0&&dt<15&&dm/dt<34){velAtual.m+=dm;velAtual.s+=dt}}
+ velUlt={t:agora,lat:myPos[0],lon:myPos[1]};
+ if(!velAtual||velAtual.rua!==rua){velFecha();if(rua)velAtual={rua,m:0,s:0,lat:myPos[0],lng:myPos[1],h:new Date(agora-3*3600e3).getUTCHours()}}
+ if(velBuf.length>=10||(velBuf.length&&agora-velEnvio>300000))velEnvia()}
+function velFecha(){if(velAtual&&velAtual.m>=80&&velAtual.s>=8)velBuf.push(velAtual);velAtual=null}
+function velEnvia(){if(!fbUser||!velBuf.length)return;const tr=velBuf.splice(0,20).map(v=>({rua:v.rua,m:Math.round(v.m),s:Math.round(v.s),lat:v.lat,lng:v.lng,h:v.h}));velEnvio=Date.now();
+ fnC('velocidadeRegistrar')({trechos:tr}).catch(()=>{velBuf.unshift(...tr.map(t=>({...t})))})}
 
 try{juntarAbertos()}catch(e){console.warn('juntar',e)}
 }

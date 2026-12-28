@@ -41,7 +41,7 @@ h3{font-size:15px}
 <div id="vNeg" class="card login hide"><h3>Sem acesso</h3><p class="mu" style="margin-top:6px">O mapa de demanda é só para a conta de admin.</p><button class="btn s" id="bSair2" style="margin-top:12px">Sair</button></div>
 <div id="vApp" class="hide">
  <div class="top"><img src="/logo.png"><span class="adm">ADMIN</span><b>Mapa de demanda</b><span class="sp"></span>
-  <select id="mes"></select><button class="btn s" id="bDemo">Ver demonstração</button><button class="btn s" id="bPdf">⬇ Relatório PDF</button><button class="btn s" id="bSair">Sair</button></div>
+  <select id="mes"></select><button class="btn s" id="bVel">🏍️ Velocidade por rua</button><button class="btn s" id="bDemo">Ver demonstração</button><button class="btn s" id="bPdf">⬇ Relatório PDF</button><button class="btn s" id="bSair">Sair</button></div>
  <div class="wrap">
   <div class="card" style="position:relative;overflow:hidden"><div id="mapa"></div><div id="vazio" class="vazio hide"><div id="vazioT"></div></div><div id="demoTag" class="demo hide">DEMONSTRAÇÃO · DADOS FICTÍCIOS</div>
    <div class="leg">Entregas por região<div class="grad"></div><span class="mu">menos</span><span class="mu" style="float:right">mais</span></div></div>
@@ -52,6 +52,9 @@ h3{font-size:15px}
    <div><h3 style="margin:4px 0 6px">Regiões mais fortes</h3><div id="lOp" style="font-size:13px;line-height:1.6"></div></div>
    <div class="lock" id="lock"></div></div>
  </div></div>
+<div id="dVel" style="position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:1500"><div class="card" style="width:760px;max-width:95vw;max-height:88vh;overflow:auto;padding:18px">
+<div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Velocidade média dos motoboys por rua</h3><span class="sp"></span><button class="btn s" id="vFecha">Fechar</button></div>
+<p class="mu" style="font-size:12px;margin:6px 0 10px">Medida durante os percursos, anônima. Cada rua é separada por região de ~5 km.</p><div id="vLista"></div></div></div>
 <div id="toast"></div>
 <script src="/app/config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -70,6 +73,13 @@ auth.onAuthStateChanged(async u=>{if(!u){show('#vLogin');return}let adm=false;tr
 $('#lB').onclick=async()=>{try{await auth.signInWithEmailAndPassword($('#lE').value.trim(),$('#lS').value)}catch(e){toast('E-mail ou senha incorretos')}};
 $('#lS').onkeydown=e=>{if(e.key==='Enter')$('#lB').click()};$('#bSair').onclick=$('#bSair2').onclick=()=>auth.signOut();
 $('#bPdf').onclick=()=>window.print();
+let camVel=null;
+$('#vFecha').onclick=()=>$('#dVel').style.display='none';
+$('#bVel').onclick=async()=>{let r;try{r=(await fn('velocidadeRuas')({})).data}catch(e){toast('⚠ '+esc(e.message));return}
+ const rs=r.ruas||[];const corV=v=>v<15?'#ef4444':v<25?'#f97316':v<35?'#facc15':'#22c55e';
+ $('#vLista').innerHTML=rs.length?`<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#9aa0aa;text-align:left"><th style="padding:6px">Rua</th><th>Média</th><th>Passagens</th><th>Km medidos</th><th>Mais lenta às</th></tr>${rs.map(x=>{const hs=Object.entries(x.horas||{}).filter(([h,v])=>v>0).sort((a,b)=>a[1]-b[1]);return`<tr style="border-top:1px solid #22262e"><td style="padding:7px 6px"><b>${esc(x.rua)}</b></td><td><b style="color:${corV(x.kmh)}">${x.kmh} km/h</b></td><td>${x.n}</td><td>${x.km}</td><td class="mu">${hs.length?hs[0][0]+'h ('+hs[0][1]+' km/h)':'–'}</td></tr>`}).join('')}</table>`:'<p class="mu">Ainda sem medições. Elas aparecem conforme os motoboys fazem percursos com o app atualizado.</p>';
+ if(camVel)camVel.clearLayers();camVel=L.layerGroup().addTo(mapa);rs.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:6+Math.min(14,x.n),color:'#111',weight:1,fillColor:corV(x.kmh),fillOpacity:.85}).bindTooltip(`${esc(x.rua)}: ${x.kmh} km/h`).addTo(camVel));
+ $('#dVel').style.display='flex'};
 $('#bDemo').onclick=()=>{demo=!demo;$('#bDemo').textContent=demo?'Ver dados reais':'Ver demonstração';carrega()};
 function ini(){const m=$('#mes');const d=new Date(Date.now()-3*3600e3);m.innerHTML='';for(let i=0;i<12;i++){const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-i,1));const v=x.toISOString().slice(0,7);m.innerHTML+=`<option value="${v}">${x.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</option>`}
  m.onchange=carrega;mapa=L.map('mapa').setView([-22.88,-43.45],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapa);cam=L.layerGroup().addTo(mapa);carrega()}
