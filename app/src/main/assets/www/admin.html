@@ -98,7 +98,7 @@ firebase.auth().onAuthStateChanged(async u=>{
  catch(e){const m=e.code==='functions/permission-denied'?'Esta conta não é admin.':e.code==='functions/unauthenticated'?'Faça login de novo.':'Não foi possível abrir o painel: '+(e.message||'');if(NO_APP){toast(m);setTimeout(()=>location.replace('index.html'),1800);return}await firebase.auth().signOut();telaLogin(m)}});
 
 let cacheResumo=null;
-function ir(v){if(v==='mapa'){location.href='https://appmotool.web.app/demanda';return}view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg,cli:telaCli})[v]()}
+function ir(v){if(v==='mapa'){location.href=NO_APP?'demanda.html':'https://appmotool.web.app/demanda';return}view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg,cli:telaCli})[v]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
 
 /* ---------- dashboard ---------- */

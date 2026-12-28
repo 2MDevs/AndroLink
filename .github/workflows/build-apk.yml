@@ -31,6 +31,12 @@ jobs:
         run: |
           if [ -n "$FB" ]; then printf 'window.PERCURSO_FB = %s;\n' "$FB" > app/src/main/assets/www/config.js; fi
           cat app/src/main/assets/www/config.js | head -c 120; echo
+      - name: Mapa de demanda dentro do app
+        run: |
+          sed -e 's#src="/app/config.js"#src="config.js"#' -e 's#src="/logo.png"#src="logo.png"#g' \
+              -e 's|</body>|<script>if(location.host==="appassets.androidplatform.net"){window.__onBack=()=>{location.href="admin.html";return true};try{sessionStorage.setItem("mt_adm",String(Date.now()))}catch(e){};const t=document.querySelector(".top");if(t){const b=document.createElement("button");b.textContent="← Voltar";b.style.cssText="background:#ffcc00;color:#111;border:0;border-radius:99px;padding:7px 12px;font-weight:800;margin-right:8px";b.onclick=()=>location.href="admin.html";t.prepend(b)}}</script></body>|' \
+              servidor/site/demanda/index.html > app/src/main/assets/www/demanda.html
+          grep -c 'src="config.js"' app/src/main/assets/www/demanda.html
       - name: Firebase do Android (gera o google-services.json para o push)
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

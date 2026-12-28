@@ -5,3 +5,4 @@ local.properties
 *.iml
 .idea/
 app/google-services.json
+app/src/main/assets/www/demanda.html
