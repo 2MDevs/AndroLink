@@ -69,9 +69,15 @@ module.exports = (db, FV, W, admins = () => []) => {
       if (!e && (end || temLoc || mo)) { e = { end, criado: Date.now() }; ends.unshift(e); }
       // onde o motoboy entregou (achou a casa sem a localização do cliente): fica guardado à parte
       if (e && mo) Object.assign(e, { mLat: mo.lat, mLng: mo.lng, mEm: Date.now() });
+      // o entregador confirmou que a localização mandada pelo cliente estava errada: vale a dele dali em diante
+      if (e && mo && dados.corrigida) { e.preferirMoto = true; if (e.lat != null) e.clienteErrado = { lat: e.lat, lng: e.lng, em: e.locEm || null }; }
       if (e) {
         if (end && !e.end) e.end = end;
-        if (temLoc) Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
+        if (temLoc) {
+          // cliente mandou de novo e agora bate com onde o entregador entregou: volta a valer a do cliente
+          if (e.preferirMoto && e.mLat != null && distKm({ lat: e.mLat, lng: e.mLng }, dados) < 0.1) e.preferirMoto = false;
+          Object.assign(e, { lat: dados.lat, lng: dados.lng, locEm: Date.now(), fonte: txt(dados.fonte, 20) || 'whatsapp' });
+        }
         e.usadoEm = Date.now();
       }
       const up = { tel: n, enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 15), atualizado: FV.serverTimestamp() };
@@ -161,6 +167,7 @@ module.exports = (db, FV, W, admins = () => []) => {
       tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[hojeBR().slice(0, 7)] || 0 })),
       // localização do cliente vale primeiro; sem ela, onde o motoboy entregou
       enderecos: (c.enderecos || []).map((e) => {
+        if (e.preferirMoto && e.mLat != null) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
         if (locValida(e)) return { end: e.end || '', lat: e.lat, lng: e.lng, locEm: e.locEm, fonte: 'cliente' };
         if (e.mLat != null && e.mEm && Date.now() - e.mEm < VALIDADE_LOC) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
         return { end: e.end || '', lat: null, lng: null, locEm: null, fonte: 'manual' };
@@ -172,7 +179,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     const d = req.data || {};
     const lat = num(d.lat), lng = num(d.lng);
     const mla = num(d.motoLat), mln = num(d.motoLng);
-    await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}), ...(mla != null && mln != null ? { moto: { lat: mla, lng: mln } } : {}) });
+    await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}), ...(mla != null && mln != null ? { moto: { lat: mla, lng: mln } } : {}), corrigida: !!d.corrigida });
     if (d.compra) {
       let pl = d.confirmada ? lat : null, pg = d.confirmada ? lng : null;
       if (pl == null && mla != null) { pl = mla; pg = mln; }
@@ -382,11 +389,11 @@ module.exports = (db, FV, W, admins = () => []) => {
     const [cs, rs] = await Promise.all([db.collection('clientes').limit(5000).get(), db.collection('ruas').limit(2000).get()]);
     const lista = cs.docs.map((x) => {
       const c = x.data(); const ends = c.enderecos || [];
-      const loc = ends.find((e) => e.lat != null) ? 'cliente' : ends.find((e) => e.mLat != null) ? 'motoboy' : '';
+      const loc = ends.find((e) => e.lat != null && !e.preferirMoto) ? 'cliente' : ends.find((e) => e.mLat != null) ? 'motoboy' : '';
       return { tel: c.tel || x.id, nome: c.nome || '', end: c.ultimoEnd || (ends[0] && ends[0].end) || '', ultima: c.ultimaCompra || 0,
         tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[mesAt] || 0 })),
         compras: Object.values(c.tags || {}).reduce((a, t) => a + (t.total || 0), 0), nEnd: ends.length, loc,
-        ends: ends.map((e) => ({ end: e.end || '', loc: e.lat != null ? 'cliente' : e.mLat != null ? 'motoboy' : '', usado: e.usadoEm || 0 })) };
+        ends: ends.map((e) => ({ end: e.end || '', loc: e.preferirMoto && e.mLat != null ? 'motoboy' : e.lat != null ? 'cliente' : e.mLat != null ? 'motoboy' : '', usado: e.usadoEm || 0 })) };
     });
     rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
       tags: m.tipo ? [{ nome: m.tipo, total: m.n || 1, mes: 0 }] : [], compras: m.n || 1, nEnd: 1, loc: m.fonte || 'motoboy' })); });
@@ -478,7 +485,7 @@ module.exports = (db, FV, W, admins = () => []) => {
       const ant = (v.moradores || []).find((m) => m.chave === n);
       const fonte = d.fonte === 'cliente' ? 'cliente' : 'motoboy';
       // a localização mandada pelo cliente não é trocada pela do entregador
-      const fica = ant && ant.fonte === 'cliente' && fonte === 'motoboy' && Date.now() - (ant.em || 0) < VALIDADE_LOC ? ant : null;
+      const fica = !d.corrigida && ant && ant.fonte === 'cliente' && fonte === 'motoboy' && Date.now() - (ant.em || 0) < VALIDADE_LOC ? ant : null;
       const extra = { n: ((ant && ant.n) || 0) + 1, ...(d.tipo ? { tipo: txt(d.tipo, 30) } : (ant && ant.tipo ? { tipo: ant.tipo } : {})) };
       lista.unshift(fica ? { ...ant, ...extra, usado: Date.now() } : { nome: txt(d.nome, 60), chave: n, lat: la, lng: lo, fonte, em: Date.now(), usado: Date.now(), ...extra });
       t.set(ref, { rua: txt(d.rua, 120), moradores: lista.slice(0, 60), atualizado: FV.serverTimestamp() }, { merge: true });

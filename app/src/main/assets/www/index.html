@@ -589,7 +589,7 @@ function popEl(p,i){const d=document.createElement('div');d.className='pop';cons
  d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="cli" style="width:100%;margin-bottom:6px">${I.user}${s.cliente?esc(s.cliente):'Nome e telefone do cliente'}</button><button class="del">Remover rua</button>`;
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('cli')){map.closePopup();cliente(p,i);return}
-  if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){p.paradas.splice(i,1);save();toast('Rua removida')}
+  if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){p.paradas.splice(i,1);save();toast('Rua removida');if(checaFim(p))return}
   map.closePopup();renderEdit()});return d}
 function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2300)}
 function tagCli(s){if(s.entregue)return '';
@@ -607,17 +607,18 @@ function renderEdit(fit){const p=P();if(!p)return show('home');
  ${p.status==='andamento'?`<div class="bar"><i style="width:${n?done/n*100:0}%"></i></div><div class="lab" style="margin-top:4px">${done} de ${n} entregues</div>`:''}
  ${expandido?`<div class="elist">${lista}${pendAviso(p,true).length?`<button class="pri" id="avis" style="width:100%;margin-top:8px">${I.pin}Localizar clientes (${pendAviso(p,false).length||pendAviso(p,true).length})</button>`:''}<div class="row2">${p.status==='andamento'?'<button class="ghost" id="close">Encerrar percurso</button>':''}<button class="ghost" id="rm" style="color:var(--bad)">Apagar percurso</button></div></div>`
   :(n?`<div class="echips">${chips}</div>`:`<p class="lab" style="margin:10px 0">Busque a rua no topo ou tire foto da nota. Cada rua vira um pino numerado no mapa.</p>`)}
- <button class="pri big" id="start"${p.paradas.some(s=>!s.entregue)?'':' disabled'}>${I.play}${p.status==='andamento'?'Continuar percurso':'Iniciar percurso'}</button>`;
+ ${p.paradas.length&&!p.paradas.some(s=>!s.entregue)?`<button class="pri big" id="fimP">✓ Finalizar percurso</button>`:`<button class="pri big" id="start"${p.paradas.some(s=>!s.entregue)?'':' disabled'}>${I.play}${p.status==='andamento'?'Continuar percurso':'Iniciar percurso'}</button>`}`;
  $('#grip').onclick=()=>{expandido=!expandido;renderEdit()};
  $('#nm').onclick=()=>{p.notas=Math.max(0,p.notas-1);save();renderEdit()};
  $('#np').onclick=()=>{p.notas++;save();renderEdit()};
  $('#ebot').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const s=p.paradas[+b.dataset.c];if(map&&s)map.setView([s.lat,s.lon],17)});
  $('#ebot').querySelectorAll('.bt button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
   if(b.dataset.a==='w')return cliente(p,i);
-  if(b.dataset.a==='u')moveStop(p,i,i-1);else if(b.dataset.a==='d')moveStop(p,i,i+1);else{p.paradas.splice(i,1);save()}renderEdit()});
+  if(b.dataset.a==='u')moveStop(p,i,i-1);else if(b.dataset.a==='d')moveStop(p,i,i+1);else{p.paradas.splice(i,1);save();if(checaFim(p))return}renderEdit()});
  $('#ebot').querySelectorAll('[data-cli]').forEach(t=>t.onclick=()=>{const i=+t.dataset.cli;if(!p.paradas[i].entregue)cliente(p,i)});
  $('#start').onclick=()=>iniciarComAviso(p);
  if($('#avis'))$('#avis').onclick=()=>avisarTodos(p,null,true);
+ if($('#fimP'))$('#fimP').onclick=()=>{finalizar(true);};
  if($('#close'))$('#close').onclick=async()=>{if(await ask('Encerrar percurso?','As ruas não entregues ficam marcadas como pendentes no histórico.','Encerrar'))finalizar(false)};
  if($('#rm'))$('#rm').onclick=async()=>{if(await ask('Apagar percurso?','Isso remove o percurso e o histórico dele.','Apagar')){db.percursos=db.percursos.filter(x=>x.id!==p.id);save();cur=null;show('home')}};
  drawStops(p,true,!!fit)}
@@ -1290,13 +1291,15 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
 function chegou(){nav.arrived=true;const p=P(),s=p.paradas[nav.idx];simStop();
  setBanner(null,'Você chegou: '+s.rua,{maneuver:{type:'arrive'}});$('#nthen').style.display='none';$('#ndone').classList.add('go');
  say(`Você chegou. ${s.rua}. Quando entregar, toque em entregue.`,true)}
-$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');fichaCliente(s);
+$('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');conferirLocal(s).then(()=>fichaCliente(s));
  const falta=p.paradas.filter(x=>!x.entregue).length;if(falta)say(`Entregue. ${falta===1?"Falta 1":"Faltam "+falta}.`,true);proxima()};
 $('#nskip').onclick=()=>{const p=P();const i=nav.idx;const pend=p.paradas.filter(x=>!x.entregue);if(pend.length<2){say('Esta é a última entrega.',true);return}
  const last=p.paradas.length-1;moveStop(p,i,last);say('Entrega movida para o final.',true);proxima()};
 $('#nmute').onclick=()=>{cfg.mute=!cfg.mute;save();muteIcon();if(cfg.mute)calar();else say('Som ligado.',true)};
 $('#nexit').onclick=()=>{document.body.classList.remove('gl');simStop();calar();acordado(false);try{wake?.release()}catch(e){}nav=null;if(routeLine){routeLine.remove();routeLine=null}show('edit')};
 document.addEventListener('visibilitychange',async()=>{if(nav&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+// todas as paradas que sobraram já estavam entregues: fecha o percurso
+function checaFim(p){if(p&&p===P()&&p.status==='andamento'&&p.paradas.length&&!p.paradas.some(x=>!x.entregue)){finalizar(true);return true}return false}
 function finalizar(auto){const p=P();simStop();p.status='finalizado';if(perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())fnC('motoboyNaLoja')({}).catch(()=>{});p.fim=Date.now();p.inicio=p.inicio||p.criado;save();
  if(auto)say(`Percurso finalizado. ${p.paradas.length} entregas concluídas. Bom trabalho!`,true);
  document.body.classList.remove('gl');acordado(false);try{wake?.release()}catch(e){}nav=null;if(routeLine){routeLine.remove();routeLine=null}show('detail')}
@@ -1400,7 +1403,7 @@ function tocar(on){clearInterval(toque);toque=null;if(!on)return;let ac;try{ac=n
  bip();toque=setInterval(bip,1600);setTimeout(()=>{if(toque)tocar(false)},45000)}
 function acharPedido(pid){for(const p of db.percursos)for(const s of p.paradas)if(s.pedido&&s.pedido.id===pid)return{p,s};return null}
 function chamado(doc){const d=doc.data();if(filaCh.some(x=>x.id===doc.id))return;
- if(d.cancelado){doc.ref.update({visto:true}).catch(()=>{});const x=acharPedido(doc.id);if(x&&!x.s.entregue){x.p.paradas.splice(x.p.paradas.indexOf(x.s),1);save();redesenha();toast(`A loja tirou o pedido #${esc(d.num||'')} de você`);say('A loja tirou um pedido de você.',true)}return}
+ if(d.cancelado){doc.ref.update({visto:true}).catch(()=>{});const x=acharPedido(doc.id);if(x&&!x.s.entregue){x.p.paradas.splice(x.p.paradas.indexOf(x.s),1);save();if(!checaFim(x.p))redesenha();toast(`A loja tirou o pedido #${esc(d.num||'')} de você`);say('A loja tirou um pedido de você.',true)}return}
  if(acharPedido(doc.id)){doc.ref.update({visto:true}).catch(()=>{});return}
  filaCh.push({id:doc.id,ref:doc.ref,d});if(filaCh.length===1)mostraChamado()}
 function mostraChamado(){const c=filaCh[0];if(!c){tocar(false);$('#pdlg').classList.remove('on');return}const d=c.d;
@@ -1443,10 +1446,17 @@ async function memoriaRua(s){if(!fbUser||!s.cliente||!s.rua||s.lat==null)return 
  if(!r||!r.achou)return false;s.lat=r.lat;s.lon=r.lng;s.loc=Date.now();s.locSalva=r.em||true;save();
  toast(`📍 <b>${esc(r.nome)}</b> já recebeu entrega nessa rua · usei a localização ${r.fonte==='cliente'?'que o cliente mandou':'onde o entregador entregou'}`);return true}
 function ruaFicha(s){if(!fbUser||!s||!s.cliente||!s.rua||s.lat==null)return;let la=null,lo=null,fonte='motoboy';
- if(s.loc){la=s.lat;lo=s.lon;fonte=s.locSalva?'motoboy':'cliente'}else{const m=posEntrega(s);if(m){la=m[0];lo=m[1]}}
- if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte,tipo:((trabAtual()||{}).tipo)||''}).catch(()=>{})}
+ if(s.corrigida){la=s.corrigida[0];lo=s.corrigida[1]}else if(s.loc){la=s.lat;lo=s.lon;fonte=s.locSalva?'motoboy':'cliente'}else{const m=posEntrega(s);if(m){la=m[0];lo=m[1]}}
+ if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte,corrigida:!!s.corrigida,tipo:((trabAtual()||{}).tipo)||''}).catch(()=>{})}
+// O cliente mandou a localização, mas o entregador entregou longe dela (ex.: mandou da Rua Margarida e mora na Brígida).
+// Pergunta qual vale: se a do cliente estava errada, a ficha passa a usar onde o entregador entregou.
+async function conferirLocal(s){if(!s||!s.loc||s.locSalva||!myPos||s.lat==null)return;
+ const m=kmEntre({lat:myPos[0],lon:myPos[1]},{lat:s.lat,lon:s.lon});if(m<0.15||m>3)return;
+ const dist=m<1?Math.round(m*1000)+' m':m.toFixed(1).replace('.',',')+' km';
+ const errada=await ask('A localização do cliente estava certa?',`Você entregou a ${dist} do ponto que o cliente mandou. Se ele mandou errado, o Motool passa a usar o lugar onde você está agora.`,'Estava errada, usar a minha','Estava certa');
+ if(errada){s.corrigida=[myPos[0],myPos[1]];save();toast('📍 Corrigido: a próxima entrega desse cliente vai para onde você entregou')}}
 function fichaCliente(s){ruaFicha(s);if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
- if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
+ if(s.corrigida){d.motoLat=s.corrigida[0];d.motoLng=s.corrigida[1];d.corrigida=true}else if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
  if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel})).data;memCache[ck]={r,t:Date.now()}}catch(e){return false}}if(!r||!r.achou)return false;
  if(r.nome&&!s.cliente){s.cliente=r.nome;save()}
