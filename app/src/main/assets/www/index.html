@@ -386,8 +386,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="pdlg"><div class="card" style="border:2px solid var(--am)"><div style="font-size:13px;color:var(--am);font-weight:800;letter-spacing:.5px">🔔 NOVO PEDIDO</div><h3 id="pdT" style="font-size:24px;margin-top:4px"></h3><div id="pdB" class="sm" style="margin-top:6px;line-height:1.5"></div><div class="row2"><button class="ghost" id="pdN">Agora não</button><button class="pri" id="pdY">Aceitar</button></div></div></div>
 <input type="file" id="qrcam" accept="image/*" capture="environment" hidden>
 <div class="dlg" id="cdlg"><div class="card"><h3 id="cT" style="font-size:24px">Entrega</h3><p id="cR" class="mu sm" style="margin:4px 0 0"></p>
- <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza">
- <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000"><div id="cficha"></div>
+ <label for="ctel">Telefone do cliente</label><div id="cmask" class="cmask" style="display:none"><span id="cmt"></span><button class="lk" id="ctroca" type="button">trocar</button></div><input id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 99999-0000">
+ <label for="cnome">Nome do cliente</label><input id="cnome" autocomplete="off" placeholder="Ex.: Mariana Souza"><div id="cficha"></div>
  <div class="row2"><button class="ghost" id="cN">Fechar</button><button class="pri" id="cS">Salvar</button></div></div></div>
 <div class="dlg" id="tdlg"><div class="card"><h3 id="tT" style="font-size:24px"></h3><p id="tM" class="mu sm" style="margin:4px 0 0"></p><div id="tB"></div><div class="row2"><button class="ghost" id="tN">Cancelar</button><button class="pri" id="tY">Iniciar</button></div></div></div>
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
@@ -728,7 +728,18 @@ function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
   // Já pede a localização assim que o telefone é salvo (sem esperar o botão Localizar)
   const c=creditos();if(r==='tel'&&s.tel&&fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))avisarApi(p,[i],false)};
  $('#cficha').innerHTML='';if(s.tel)mostraFicha(s.tel,s);let tmF;$('#ctel').oninput=()=>{clearTimeout(tmF);tmF=setTimeout(()=>{const t=normTel($('#ctel').value.trim());if(t)mostraFicha(t,s);else $('#cficha').innerHTML=''},500)};
- $('#cdlg').classList.add('on');setTimeout(()=>{if(nova||!s.cliente)$('#cnome').focus()},150)}
+ let tmN;$('#cnome').oninput=()=>{clearTimeout(tmN);tmN=setTimeout(()=>{if(normTel($('#ctel').value.trim())||s.tel)return;mostraRua(s,$('#cnome').value.trim())},600)};
+ $('#cdlg').classList.add('on');setTimeout(()=>{const t=$('#ctel');if((nova||!s.tel)&&t.style.display!=='none')t.focus();else if(!s.cliente)$('#cnome').focus()},150)}
+// Sem telefone: procura quem mora nessa rua com esse nome (aceita nome escrito diferente)
+async function mostraRua(s,nome){const box=$('#cficha');if(!box)return;if(!nome||nome.length<3||!fbUser||!s.rua||s.lat==null){box.innerHTML='';return}
+ let r;try{r=(await fnC('ruaBuscar')({rua:s.rua,lat:s.lat,lng:s.lon,nome})).data}catch(e){return}
+ if($('#cnome').value.trim()!==nome)return;if(!r||!r.achou){box.innerHTML='';return}
+ const dt=new Date(r.em).toLocaleDateString('pt-BR');
+ box.innerHTML=`<div style="margin-top:10px;border:1px solid #22c55e;border-radius:14px;padding:12px;background:linear-gradient(135deg,#13261a,#1a1e25)">
+ <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#22c55e">✓ CLIENTE LOCALIZADO: ${esc(r.nome.toUpperCase())}</div>
+ <div class="sm" style="display:flex;justify-content:space-between;margin-top:6px;gap:8px"><span class="mu">Rua</span><b style="text-align:right">${esc(s.rua)}</b></div>
+ <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">Localização exata</span><b style="color:#22c55e">${r.fonte==='cliente'?'do cliente':'do entregador'} · ${dt}</b></div>
+ <div class="sm mu" style="margin-top:8px">🟢 Ao salvar, o pino fica verde sem gastar crédito.</div></div>`}
 async function buscaFicha(tel){const ck=String(tel).replace(/\D/g,'');if(memCache[ck]&&Date.now()-memCache[ck].t<90000)return memCache[ck].r;if(!fbUser)return null;
  try{const r=(await fnC('clienteBuscar')({tel})).data;memCache[ck]={r,t:Date.now()};return r}catch(e){return null}}
 async function mostraFicha(tel,s){const r=await buscaFicha(tel);const box=$('#cficha');if(!box)return;if(!r||!r.achou){box.innerHTML='';return}
