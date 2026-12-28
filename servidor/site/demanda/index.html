@@ -17,7 +17,7 @@ input,select{background:#0f1115;border:1px solid #333a46;border-radius:9px;paddi
 .wrap{display:grid;grid-template-columns:1fr 400px;gap:14px;padding:14px;height:calc(100vh - 60px)}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:14px}
 #mapa{height:100%;border-radius:14px}
-.leaflet-tile-pane{filter:brightness(.62) invert(1) contrast(2.6) hue-rotate(200deg) saturate(.25) brightness(.75)}
+.leaflet-tile-pane{filter:saturate(.35) brightness(1.02)}
 .side{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
 h3{font-size:15px}
 .flt{display:flex;gap:6px;flex-wrap:wrap}.f{padding:7px 11px;border-radius:9px;background:#1f232b;border:1px solid #2b303a;font-size:13px}.f.on{background:var(--am);color:#111;font-weight:700;border-color:var(--am)}
@@ -25,7 +25,7 @@ h3{font-size:15px}
 .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}.bar i{display:block;height:9px;border-radius:5px;background:var(--am)}.bar span{width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar em{font-style:normal;color:var(--mu);width:48px;text-align:right}
 .hr{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;align-items:end;height:70px}.hr i{background:#3b82f6;border-radius:3px 3px 0 0;min-height:2px}
 .leg{position:absolute;left:14px;bottom:14px;z-index:600;background:#16191fee;border:1px solid #333a46;border-radius:10px;padding:9px 12px;font-size:12px}
-.grad{width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,#22c55e,#facc15,#f97316,#ef4444);margin:6px 0 3px}
+.grad{width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,#fde68a,#fb923c,#dc2626,#7f1d1d,#3b0a0a);margin:6px 0 3px}
 .lock{font-size:11px;color:var(--mu);border:1px dashed #3a404c;border-radius:10px;padding:9px}
 .vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:600;pointer-events:none}
 .vazio div{pointer-events:auto;background:#16191fee;border:1px solid #333a46;border-radius:14px;padding:18px;max-width:420px;text-align:center}
@@ -98,6 +98,25 @@ async function carrega(){chips('#fDia',[['','Todos os dias'],['semana','Seg–Qu
  if(demo){dados=exemplo();desenha();return}
  try{dados=(await fn('demandaMapa')({mes:$('#mes').value,...filtro})).data}catch(e){toast('⚠ '+esc(e.message));return}desenha()}
 function cor(v){const st=[[0,[34,197,94]],[.4,[250,204,21]],[.7,[249,115,22]],[1,[239,68,68]]];for(let i=0;i<st.length-1;i++){const[a,ca]=st[i],[b,cb]=st[i+1];if(v<=b){const t=(v-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(',')})`}}return'rgb(239,68,68)'}
+// Mancha de calor: cada região soma uma "nuvem"; quanto mais pedidos, mais escura a cor
+const Calor=L.Layer.extend({
+ initialize(pts,raioM){this.pts=pts;this.raioM=raioM},
+ onAdd(m){this._m=m;const c=this._c=L.DomUtil.create('canvas','leaflet-zoom-hide');c.style.position='absolute';c.style.pointerEvents='none';
+  m.getPanes().overlayPane.appendChild(c);m.on('moveend zoomend resize',this._desenha,this);this._desenha()},
+ onRemove(m){this._c.remove();m.off('moveend zoomend resize',this._desenha,this)},
+ _desenha(){const m=this._m,c=this._c,sz=m.getSize(),tl=m.containerPointToLayerPoint([0,0]);L.DomUtil.setPosition(c,tl);
+  c.width=sz.x;c.height=sz.y;const g=c.getContext('2d');g.clearRect(0,0,sz.x,sz.y);if(!this.pts.length)return;
+  const p0=m.latLngToContainerPoint(m.getCenter()),p1=m.latLngToContainerPoint(L.latLng(m.getCenter().lat,m.getCenter().lng+this.raioM/(111320*Math.cos(m.getCenter().lat*Math.PI/180))));
+  const r=Math.max(10,Math.abs(p1.x-p0.x));g.filter=`blur(${Math.round(r*.3)}px)`;
+  for(const p of this.pts){const q=m.latLngToContainerPoint([p.lat,p.lng]);if(q.x<-r||q.y<-r||q.x>sz.x+r||q.y>sz.y+r)continue;
+   const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);const al=.04+.16*p.w;gr.addColorStop(0,`rgba(0,0,0,${al})`);gr.addColorStop(.55,`rgba(0,0,0,${al*.75})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(q.x-r,q.y-r,r*2,r*2)}
+  g.filter="none";const im=g.getImageData(0,0,sz.x,sz.y),d=im.data,P=Calor.pal||(Calor.pal=paleta());let mx=1;for(let i=3;i<d.length;i+=4)if(d[i]>mx)mx=d[i];
+  for(let i=3;i<d.length;i+=4){if(!d[i])continue;const a=Math.round(Math.pow(d[i]/mx,1.8)*255);const k=a*4;d[i-3]=P[k];d[i-2]=P[k+1];d[i-1]=P[k+2];d[i]=Math.min(200,25+a*.8)}
+  g.putImageData(im,0,0)}
+});
+function paleta(){const c=document.createElement('canvas');c.width=256;c.height=1;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,256,0);
+ [[0,'#fde68a'],[.3,'#fb923c'],[.55,'#dc2626'],[.8,'#7f1d1d'],[1,'#3b0a0a']].forEach(([o,k])=>gr.addColorStop(o,k));g.fillStyle=gr;g.fillRect(0,0,256,1);return g.getImageData(0,0,256,1).data}
+let calor=null;
 function hex(c,S){const p=[];for(let i=0;i<6;i++){const a=Math.PI/180*(60*i+30);p.push([c.lat+S*Math.sin(a),c.lng+S*Math.cos(a)*Math.sqrt(3)/Math.sqrt(3)])}return p}
 function desenha(){const d=dados;const cats=Object.keys(d.cats||{}).sort((a,b)=>d.cats[b]-d.cats[a]);chips('#fCat',[['','Todas'],...cats.map(c=>[c,c])],'cat');
  $('#kT').textContent=(d.total||0).toLocaleString('pt-BR');$('#kC').textContent=(d.clientes||0).toLocaleString('pt-BR');
@@ -106,8 +125,9 @@ function desenha(){const d=dados;const cats=Object.keys(d.cats||{}).sort((a,b)=>
  $('#lCat').innerHTML=cats.length?cats.slice(0,6).map(c=>{const a=(d.catsAnt||{})[c]||0,v=a?Math.round((d.cats[c]-a)/a*100):null;return`<div class="bar"><span>${esc(c)}</span><i style="width:${Math.max(6,d.cats[c]/mx*150)}px;${v!=null&&v<0?'background:#ef4444':''}"></i><em>${v==null?'novo':(v>=0?'+':'')+v+'%'}</em></div>`}).join(''):'<span class="mu">Sem entregas registradas neste filtro.</span>';
  const hs=(d.horas||[]).slice(10,24),mh=Math.max(1,...hs);$('#hr').innerHTML=hs.map((h,i)=>`<i title="${10+i}h: ${h}" style="height:${h/mh*100}%"></i>`).join('');
  cam.clearLayers();const cs=d.celulas||[];const mn=Math.max(1,...cs.map(c=>c.n));
+ if(calor)mapa.removeLayer(calor);calor=new Calor(cs.map(c=>({lat:c.lat,lng:c.lng,w:Math.sqrt(c.n/mn)})),d.tamanhoGraus*111320*2.2).addTo(mapa);
  cs.forEach(c=>{const tot=Object.values(c.cats).reduce((a,b)=>a+b,0);const top=Object.entries(c.cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  L.polygon(hex(c,d.tamanhoGraus),{color:'#0f1115',weight:1.5,fillColor:cor(c.n/mn),fillOpacity:.6}).bindTooltip(`<b>Região (~0,5 km²)</b><br>${top.map(([k,v])=>`${esc(k)} <b style="float:right;margin-left:14px">${Math.round(v/tot*100)}%</b>`).join('<br>')}<br><span style="color:#9aa0aa">Pico: ${DIAS[c.pico.dow]}, ${c.pico.hora}h<br>Entregas no mês: <b style="color:#ffcc00">${c.n}</b></span>`,{className:'tt',sticky:true}).addTo(cam)});
+  L.polygon(hex(c,d.tamanhoGraus),{stroke:false,fillOpacity:0}).bindTooltip(`<b>Região (~0,5 km²)</b><br>${top.map(([k,v])=>`${esc(k)} <b style="float:right;margin-left:14px">${Math.round(v/tot*100)}%</b>`).join('<br>')}<br><span style="color:#9aa0aa">Pico: ${DIAS[c.pico.dow]}, ${c.pico.hora}h<br>Entregas no mês: <b style="color:#ffcc00">${c.n}</b></span>`,{className:'tt',sticky:true}).addTo(cam)});
  if(cs.length)mapa.fitBounds(L.latLngBounds(cs.map(c=>[c.lat,c.lng])).pad(.2));
  $('#vazio').classList.toggle('hide',cs.length>0);
  $('#vazioT').innerHTML=`<h3>Ainda não há regiões para mostrar</h3><p class="mu" style="margin-top:6px">${d.total} entrega(s) registrada(s) neste mês. ${d.escondidas?d.escondidas+' região(ões) escondida(s) por terem menos de '+d.minimo+' clientes. ':''}O mapa enche conforme os motoboys concluem entregas.</p>`;
