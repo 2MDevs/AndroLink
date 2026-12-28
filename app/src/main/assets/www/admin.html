@@ -56,7 +56,7 @@ h2{font-size:24px;margin:4px 0 14px}
 <nav class="navA" id="nav" hidden>
 <button data-v="dash" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span>Dashboard</span></button>
 <button data-v="users"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.4 3 5.2"/></svg><span>Usuários</span></button>
-<button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapas</span></button><button data-v="integ"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7z"/><path d="M12 17v5"/></svg><span>Integrações</span></button>
+<button data-v="cli"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2.5"/></svg><span>Clientes</span></button><button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapas</span></button><button data-v="integ"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7z"/><path d="M12 17v5"/></svg><span>Integrações</span></button>
 </nav>
 <div class="dim" id="dim"></div><div class="sheet" id="sheet"></div><div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -98,7 +98,7 @@ firebase.auth().onAuthStateChanged(async u=>{
  catch(e){const m=e.code==='functions/permission-denied'?'Esta conta não é admin.':e.code==='functions/unauthenticated'?'Faça login de novo.':'Não foi possível abrir o painel: '+(e.message||'');if(NO_APP){toast(m);setTimeout(()=>location.replace('index.html'),1800);return}await firebase.auth().signOut();telaLogin(m)}});
 
 let cacheResumo=null;
-function ir(v){if(v==='mapa'){location.href='https://appmotool.web.app/demanda';return}view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg})[v]()}
+function ir(v){if(v==='mapa'){location.href='https://appmotool.web.app/demanda';return}view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg,cli:telaCli})[v]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
 
 /* ---------- dashboard ---------- */
@@ -152,6 +152,41 @@ async function acao(a,u){if(!u)return;
   $('#cn').onclick=fechaSheet;$('#ok').onclick=async()=>{$('#ok').disabled=true;try{const r=(await fn('adminSenha')({uid:u.uid})).data;await firebase.auth().sendPasswordResetEmail(r.email);fechaSheet();toast('✓ Link de nova senha enviado')}catch(e){toast(e.message);$('#ok').disabled=false}};return}
  if(a==='bloq'){const bl=!u.bloqueado;abreSheet(`<b style="font-size:18px">${bl?'Bloquear':'Desbloquear'} · ${esc(u.nome||u.email)}</b><p class="mu" style="margin:8px 0 0">${bl?'A conta sai do app na hora, não entra mais e não usa créditos.':'A conta volta a entrar e usar os créditos.'}</p><button class="bt" id="ok" style="${bl?'background:#ff5a5f;color:#fff':''}">${bl?'Bloquear conta':'Desbloquear conta'}</button><button class="bt gh" id="cn">Cancelar</button>`);
   $('#cn').onclick=fechaSheet;$('#ok').onclick=async()=>{$('#ok').disabled=true;try{await fn('adminBloquear')({uid:u.uid,bloquear:bl});u.bloqueado=bl;fechaSheet();toast(bl?'✓ Conta bloqueada':'✓ Conta desbloqueada');pintaUsers()}catch(e){toast(e.message);$('#ok').disabled=false}}}}
+
+/* ---------- clientes ---------- */
+let clientes=null,cTag='todos',cBusca='';
+const kTag=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+async function telaCli(){app.innerHTML=topo('Clientes')+'<div class="sk"></div><div class="sk"></div>';ligaSair();if(clientes)pintaCli();
+ try{clientes=(await fn('clientesAdmin')({})).data.clientes;pintaCli()}catch(e){app.innerHTML=topo('Clientes')+`<p class="err">${esc(e.message)}</p>`;ligaSair()}}
+function pintaCli(){if(view!=='cli')return;const L=clientes||[],mes=new Date().toISOString().slice(0,7);
+ const cont={};L.forEach(c=>{if(!c.tags.length)cont['sem tag']=(cont['sem tag']||0)+1;c.tags.forEach(t=>{const k=kTag(t.nome);cont[k]=cont[k]||{n:0,nome:t.nome};cont[k].n++})});
+ const tags=Object.entries(cont).filter(([k])=>k!=='sem tag').sort((a,b)=>b[1].n-a[1].n);
+ const q=kTag(cBusca),dig=cBusca.replace(/\D/g,'');
+ const F=L.filter(c=>(cTag==='todos'||(cTag==='sem tag'?!c.tags.length:cTag==='sem tel'?!c.tel:c.tags.some(t=>kTag(t.nome)===cTag)))
+  &&(!q||kTag(c.nome).includes(q)||kTag(c.end).includes(q)||(dig.length>=3&&c.tel.includes(dig))));
+ const comLoc=L.filter(c=>c.loc).length,noMes=L.filter(c=>c.ultima&&new Date(c.ultima-3*3600e3).toISOString().slice(0,7)===mes).length;
+ const chip=(k,t,n)=>`<button data-t="${esc(k)}" class="${cTag===k?'on':''}">${esc(t)} · ${num(n)}</button>`;
+ app.innerHTML=topo('Clientes')+`<div class="g2" style="grid-template-columns:1fr 1fr 1fr;margin-top:0">
+ <div class="c"><div class="l">Clientes</div><div class="v">${num(L.length)}</div></div>
+ <div class="c"><div class="l">Com localização</div><div class="v up">${num(comLoc)}</div></div>
+ <div class="c"><div class="l">Compraram no mês</div><div class="v">${num(noMes)}</div></div></div>
+ <input class="srch" id="cb" placeholder="Buscar nome, telefone ou rua" value="${esc(cBusca)}" style="margin-top:12px">
+ <div class="chips">${chip('todos','Todos',L.length)}${tags.map(([k,v])=>chip(k,v.nome,v.n)).join('')}${cont['sem tag']?chip('sem tag','Sem tag',cont['sem tag']):''}${chip('sem tel','Sem telefone',L.filter(c=>!c.tel).length)}</div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="mu sm">${num(F.length)} cliente${F.length===1?'':'s'}</span><button class="lk" id="csv">⬇ Baixar planilha (CSV)</button></div>
+ ${F.slice(0,300).map((c,i)=>`<div class="u"><div class="nm"><span>${esc(c.nome||'Sem nome')}</span>${c.loc?`<span class="tag ok">📍 ${c.loc==='cliente'?'do cliente':'do entregador'}</span>`:'<span class="tag pe">sem localização</span>'}</div>
+  <div class="d">${c.tel?fone(c.tel)+' · ':''}${esc(c.end||'sem endereço')}</div>
+  ${(c.ends||[]).length>1?`<div style="margin-top:8px;background:var(--pn2);border-radius:12px;padding:8px 10px"><div class="mu sm" style="font-weight:800;margin-bottom:3px">🏠 ${c.ends.length} endereços</div>${c.ends.map(e=>`<div class="sm" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span style="color:#cfd3d8">${esc(e.end||'—')}</span><span style="white-space:nowrap;color:${e.loc?'var(--ok)':'var(--ac)'}">${e.loc==='cliente'?'📍 cliente':e.loc==='motoboy'?'📍 entregador':'sem local'}</span></div>`).join('')}</div>`:''}
+  ${c.tags.length?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">${c.tags.map(t=>`<span class="tag" style="background:#262a31;color:#cfd3d8">${esc(t.nome)} · ${t.total}</span>`).join('')}</div>`:''}
+  <div class="mu sm" style="margin-top:8px">Última compra: ${c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'—'} · ${num(c.compras)} pedido${c.compras===1?'':'s'}</div>${c.tel?`<div class="acts"><a class="p" style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;background:var(--ac);color:#111;font-weight:800;font-size:13px" href="tel:+55${c.tel}">📞 Ligar</a><a style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;border:1px solid #1f5a40;color:var(--ok);font-weight:800;font-size:13px" href="https://wa.me/55${c.tel}">WhatsApp</a></div>`:''}</div>`).join('')}
+ ${F.length>300?`<p class="mu sm" style="text-align:center">Mostrando 300 de ${num(F.length)}. Use a busca ou baixe a planilha.</p>`:''}`;
+ ligaSair();
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cTag=b.dataset.t;pintaCli()});
+ const cb=$('#cb');let tm;cb.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{cBusca=cb.value;pintaCli();const n=$('#cb');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+ $('#csv').onclick=()=>{const l=[['Nome','Telefone','Endereço','Tags','Pedidos','Última compra','Localização']].concat(F.map(c=>[c.nome,c.tel?fone(c.tel):'',c.end,c.tags.map(t=>t.nome+' ('+t.total+')').join(' | '),c.compras,c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'',c.loc==='cliente'?'do cliente':c.loc==='motoboy'?'do entregador':'']));
+  const csv='\ufeff'+l.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  const nome='clientes-motool-'+(cTag==='todos'?'todos':cTag.replace(/\s+/g,'-'))+'.csv';
+  if(window.AndroidTTS&&AndroidTTS.salvarArquivo){try{AndroidTTS.salvarArquivo(nome,csv);toast('Escolha onde salvar a planilha');return}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=nome;a.click()}}
 
 /* ---------- integrações ---------- */
 const IC={upd:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',bot:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>',

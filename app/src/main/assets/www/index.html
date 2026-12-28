@@ -753,7 +753,7 @@ async function mostraFicha(tel,s){const r=await buscaFicha(tel);const box=$('#cf
  ${r.ultimaCompra?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">Última compra</span><b>${dt(r.ultimaCompra)}</b></div>`:''}
  ${r.ultimoEnd?`<div class="sm" style="display:flex;justify-content:space-between;margin-top:4px;gap:8px"><span class="mu">Último endereço</span><b style="text-align:right">${esc(r.ultimoEnd)}</b></div>`:''}
  <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">${vd?'Localização exata':'Este endereço'}</span><b style="color:${cor}">${vd?'✓ '+(e.fonte==='motoboy'?'do entregador':'do cliente')+' · '+dt(e.locEm):'sem localização salva'}</b></div>
- <div class="sm mu" style="margin-top:8px">${vd?'🟢 Mesmo endereço: pino verde, sem mensagem e sem gastar crédito.':'🟡 Ao salvar, o Motool pede a localização (1 crédito).'}</div></div>`}
+ <div class="sm mu" style="margin-top:8px">${vd?'🟢 Mesmo endereço: pino verde, sem mensagem e sem gastar crédito.':'🟡 Endereço novo: ao salvar, entra na ficha do cliente e o Motool pede a localização (1 crédito).'}</div></div>`}
 $('#nwa').style.display='none';
 
 
