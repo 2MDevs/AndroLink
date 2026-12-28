@@ -724,6 +724,7 @@ function cliente(p,i,nova){const s=p.paradas[i];if(!s)return;
  $('#cN').onclick=fecha;
  $('#cS').onclick=async()=>{const r=salvar();if(!r){toast('Telefone inválido: use DDD + número');return}fecha();
   if(r==='tel'&&s.tel&&await memoria(s,p)){if(view==='edit')renderEdit();return}
+  if(!s.tel&&s.cliente&&!s.loc&&await memoriaRua(s)){if(view==='edit')renderEdit();return}
   // Já pede a localização assim que o telefone é salvo (sem esperar o botão Localizar)
   const c=creditos();if(r==='tel'&&s.tel&&fbUser&&fbUser.emailVerified&&perfil&&perfil.cadastroOk&&!perfil.bloqueado&&(c==='∞'||c>0))avisarApi(p,[i],false)};
  $('#cficha').innerHTML='';if(s.tel)mostraFicha(s.tel,s);let tmF;$('#ctel').oninput=()=>{clearTimeout(tmF);tmF=setTimeout(()=>{const t=normTel($('#ctel').value.trim());if(t)mostraFicha(t,s);else $('#cficha').innerHTML=''},500)};
@@ -1425,7 +1426,15 @@ const ruaChave=x=>{const t=String(x||'').split(/[,\-–(]/)[0];return chaveEnd(t
 function mesmoEnd(a,b){const ra=ruaChave(a),rb=ruaChave(b);return ra.length>3&&rb.length>3&&(ra===rb||ra.includes(rb)||rb.includes(ra))}
 // Onde o motoboy está ao marcar entregue (só se estiver perto do endereço): vira a "localização do motoboy" na ficha
 function posEntrega(s){if(!myPos||s.lat==null)return null;return kmEntre({lat:myPos[0],lon:myPos[1]},{lat:s.lat,lon:s.lon})<0.6?myPos:null}
-function fichaCliente(s){if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
+// Sem telefone, o "uid" é rua + nome: busca quem mora naquela rua com esse nome
+async function memoriaRua(s){if(!fbUser||!s.cliente||!s.rua||s.lat==null)return false;let r;
+ try{r=(await fnC('ruaBuscar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente})).data}catch(e){return false}
+ if(!r||!r.achou)return false;s.lat=r.lat;s.lon=r.lng;s.loc=Date.now();s.locSalva=r.em||true;save();
+ toast(`📍 <b>${esc(r.nome)}</b> já recebeu entrega nessa rua · usei a localização ${r.fonte==='cliente'?'que o cliente mandou':'onde o entregador entregou'}`);return true}
+function ruaFicha(s){if(!fbUser||!s||!s.cliente||!s.rua||s.lat==null)return;let la=null,lo=null,fonte='motoboy';
+ if(s.loc){la=s.lat;lo=s.lon;fonte=s.locSalva?'motoboy':'cliente'}else{const m=posEntrega(s);if(m){la=m[0];lo=m[1]}}
+ if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte}).catch(()=>{})}
+function fichaCliente(s){ruaFicha(s);if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
  if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
 async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
  if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel})).data;memCache[ck]={r,t:Date.now()}}catch(e){return false}}if(!r||!r.achou)return false;

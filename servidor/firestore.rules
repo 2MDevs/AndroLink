@@ -53,6 +53,7 @@ service cloud.firestore {
     match /qrs/{id} { allow read, write: if false; }
     match /demanda/{id} { allow read, write: if false; }
     match /velocidade/{id} { allow read, write: if false; }
+    match /ruas/{id} { allow read, write: if false; }
     // Ligação telefone -> entrega: só o servidor
     match /contatos/{id} { allow read, write: if false; }
   }

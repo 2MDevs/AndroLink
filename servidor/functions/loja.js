@@ -375,6 +375,49 @@ module.exports = (db, FV, W, admins = () => []) => {
     }
     throw new HttpsError('invalid-argument', 'Ação inválida.');
   });
+  // ---------- moradores por rua: sem telefone, o "uid" é rua + nome ----------
+  const chaveNome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const chaveRuaReg = (rua, lat, lng) => {
+    const k = chaveEnd(String(rua || '').split(/[,\-–(]/)[0].replace(/\b(da|das|de|do|dos|e)\b/gi, ' ')).replace(/\d+/g, '');
+    if (!k || k.length < 4 || lat == null || lng == null) return null;
+    return (k.slice(0, 50) + '_' + (Math.round(lat / 0.05) * 0.05).toFixed(2) + '_' + (Math.round(lng / 0.05) * 0.05).toFixed(2)).replace(/[^a-z0-9_.-]/gi, '');
+  };
+  function acharMorador(lista, nome) {
+    const n = chaveNome(nome); if (!n) return null;
+    const ex = lista.find((m) => m.chave === n); if (ex) return ex;
+    const p1 = n.split(' ')[0]; const mesmos = lista.filter((m) => m.chave.split(' ')[0] === p1);
+    return mesmos.length === 1 ? mesmos[0] : null; // só o primeiro nome: vale se for o único com esse nome na rua
+  }
+  const ruaBuscar = onCall(async (req) => {
+    login(req);
+    const d = req.data || {};
+    const id = chaveRuaReg(d.rua, num(d.lat), num(d.lng));
+    if (!id) return { achou: false };
+    const doc = await db.doc(`ruas/${id}`).get();
+    const lista = (doc.data() || {}).moradores || [];
+    const m = acharMorador(lista, d.nome);
+    if (!m || m.lat == null || Date.now() - (m.em || 0) > VALIDADE_LOC) return { achou: false, moradores: lista.length };
+    return { achou: true, nome: m.nome, lat: m.lat, lng: m.lng, fonte: m.fonte, em: m.em, moradores: lista.length };
+  });
+  const ruaLembrar = onCall(async (req) => { login(req); return lembrarRua(req.data || {}); });
+  async function lembrarRua(d) {
+    const id = chaveRuaReg(d.rua, num(d.lat), num(d.lng)); const n = chaveNome(d.nome);
+    const la = num(d.locLat), lo = num(d.locLng);
+    if (!id || !n || la == null || lo == null) return { ok: false };
+    const ref = db.doc(`ruas/${id}`);
+    await db.runTransaction(async (t) => {
+      const v = (await t.get(ref)).data() || {};
+      const lista = (v.moradores || []).filter((m) => m.chave !== n);
+      const ant = (v.moradores || []).find((m) => m.chave === n);
+      const fonte = d.fonte === 'cliente' ? 'cliente' : 'motoboy';
+      // a localização mandada pelo cliente não é trocada pela do entregador
+      const fica = ant && ant.fonte === 'cliente' && fonte === 'motoboy' && Date.now() - (ant.em || 0) < VALIDADE_LOC ? ant : null;
+      lista.unshift(fica ? { ...ant, usado: Date.now() } : { nome: txt(d.nome, 60), chave: n, lat: la, lng: lo, fonte, em: Date.now(), usado: Date.now() });
+      t.set(ref, { rua: txt(d.rua, 120), moradores: lista.slice(0, 60), atualizado: FV.serverTimestamp() }, { merge: true });
+    });
+    return { ok: true };
+  }
+
   // ---------- velocidade por rua (anônimo: só rua, região de ~5 km, distância, tempo e hora) ----------
   const velocidadeRegistrar = onCall(async (req) => {
     login(req);
@@ -404,8 +447,8 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas },
-    lembrar,
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar },
+    lembrar, lembrarRua,
   };
 };
 module.exports.puras = { hojeBR, chaveEnd, distKm };

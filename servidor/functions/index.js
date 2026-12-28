@@ -274,6 +274,7 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
           aplicado: false, em: FV.serverTimestamp(),
         });
         await L.lembrar(ev.de, { end: c.rua, nome: c.nome, lat: ev.lat, lng: ev.lon, fonte: 'whatsapp' }).catch((e) => logger.warn('memória cliente', e.message));
+        if (c.nome) await L.lembrarRua({ rua: c.rua, lat: ev.lat, lng: ev.lon, nome: c.nome, locLat: ev.lat, locLng: ev.lon, fonte: 'cliente' }).catch(() => {});
         // Sinal no perfil: o app (que já escuta o perfil) busca as localizações novas na hora
         await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
         const conf = WA_CONFIRMAR.value();
