@@ -386,7 +386,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   // Regras em config/anuncios: porCredito (anúncios por 1 crédito), limiteDia (créditos por dia), ativo.
   const anuncioAssistido = onCall(async (req) => {
     const uid = login(req);
-    const cfg = Object.assign({ porCredito: 1, limiteDia: 3, ativo: true }, (await db.doc('config/anuncios').get()).data() || {});
+    const cfg = Object.assign({ porCredito: 1, limiteDia: 3, ativo: false }, (await db.doc('config/anuncios').get()).data() || {});
     if (!cfg.ativo) throw new HttpsError('failed-precondition', 'Anúncios desligados no momento.');
     const ref = db.doc(`usuarios/${uid}`); const dia = hojeBR();
     return db.runTransaction(async (t) => {
