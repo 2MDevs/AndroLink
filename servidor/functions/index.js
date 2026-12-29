@@ -295,6 +295,17 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
 });
 
 
+// ================= Consumo de créditos por dia (tela de recarga) =================
+exports.consumoDias = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  const dias = 14, desde = Date.now() - dias * 86400e3;
+  const q = await db.collection(`usuarios/${req.auth.uid}/envios`).where('enviadoMs', '>=', desde).limit(2000).get();
+  const dia = (ms) => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
+  const cont = {}; q.docs.forEach((d) => { const k = dia(d.data().enviadoMs || 0); cont[k] = (cont[k] || 0) + 1; });
+  const out = []; for (let i = dias - 1; i >= 0; i--) { const k = dia(Date.now() - i * 86400e3); out.push({ dia: k, n: cont[k] || 0 }); }
+  return { dias: out };
+});
+
 // ================= Avisos ao cliente: "a caminho" e "cheguei" (só com a janela de 24h aberta) =================
 const AVISOS = {
   caminho: (n) => `Oi${n ? ', ' + n : ''}! Seu pedido é o próximo da rota. Já estou a caminho 🛵`,
