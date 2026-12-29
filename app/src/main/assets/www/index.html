@@ -92,6 +92,30 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 .bfin .day{color:#6b7280}.bfin .tc{background:#fff!important;border:1px solid #e5e7eb!important;color:#111827!important}.bfin .tc.on{border-color:#ffcc00!important;background:#fffbea!important}.bfin .tc .m,.bfin .tc .r{color:#6b7280!important}.bfin .tc .r b{color:#111827!important}.bfin .tc .ti{background:#f3f4f6!important}
 .rsaldo{display:flex;align-items:baseline;gap:8px;margin:6px 0 10px}.rsaldo b{font:700 46px/1 "Barlow Condensed",sans-serif;color:var(--ac)}.rsaldo span{color:var(--mu);font-size:14px}
 .rgraf{background:var(--pn2,#0f1114);border:1px solid var(--ln);border-radius:16px;padding:12px}.rgh{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:4px}.rgh b{color:#fff;font-size:15px}.rgf{font-size:12.5px;color:var(--mu);margin-top:4px}.rgf b{color:#fff}
+
+[data-v=home] #sheet{padding:0 0 28px}
+.bhome{padding:calc(14px + env(safe-area-inset-top)) 18px 10px}
+.bhd{align-items:center}.bhd h1{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bhd>div:first-child{min-width:0}.bhd p{font-size:13px}
+.bcr{padding:0 11px;font-size:12.5px;min-height:38px}.bgear{width:38px;min-height:38px}
+.bcard{margin-top:16px;padding:18px}
+.bkp{gap:10px}.bkp div{padding:12px 10px}
+.bhome .bgo.cont{background:#111!important;color:#ffcc00!important;margin-top:2px}
+.bhome .bmont.cont{background:#fff!important;color:#111827!important}
+.bqa{gap:12px;margin-top:16px}.bqa button{padding:16px 14px;font-size:14.5px}
+.bhd p{margin:0;flex:1;min-width:0}.bhi{font:800 26px/1.15 system-ui,sans-serif;letter-spacing:-.4px;color:#111827;margin:12px 0 0}
+
+#nchg{display:none!important}
+.nrowb .sld{height:72px;border-radius:20px}.nrowb .sld .kn{width:64px;height:64px;border-radius:16px}.nrowb .sld .kn svg{width:30px;height:30px}
+.nrowb .sld .st{font-size:19px;padding-left:60px}.nrowb .sld .ar{font-size:22px;right:18px}
+.neta .nsk{min-height:38px;padding:0 14px;border-radius:99px;background:transparent;border:1.5px solid var(--ln);color:var(--mu);font-weight:700;font-size:14px;margin-left:auto;margin-right:8px}
+.neta .nwa2{margin-right:8px;width:40px!important;height:40px!important;min-height:40px!important;border-radius:50%!important;flex:none}
+#rdlg{padding:0;align-items:stretch;background:#f3f4f6}#rdlg .card{max-width:none;height:100%;border-radius:0;overflow-y:auto;background:#f3f4f6;color:#111827;border:0;padding:calc(14px + env(safe-area-inset-top)) 18px 24px;box-shadow:none}
+#rdlg .rtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}#rdlg .rtop button{width:42px;min-height:42px;padding:0;border-radius:50%;background:#fff;border:1px solid #e5e7eb;color:#111;font-size:20px}
+#rdlg .rbx{background:#fff;border-radius:22px;padding:18px;margin-top:14px;box-shadow:0 1px 2px #0000000d,0 8px 24px #0000000a}
+#rdlg .rsaldo b{color:#111}#rdlg .rsaldo span,#rdlg .mu{color:#6b7280}
+#rdlg .rgraf{background:#fff;border:0;padding:0}#rdlg .rgh b,#rdlg .rgf b{color:#111}#rdlg .rgh,#rdlg .rgf{color:#6b7280}
+#rdlg .glist button{background:#f9fafb!important;color:#111827!important;border:1px solid #eef0f3!important}#rdlg .glist small{color:#6b7280!important}
+#rdlg h3{color:#111827}#rN{display:none}
 </style>
 </head>
 <body data-v="home">
@@ -274,12 +298,12 @@ const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;v.play().catch(fim)});s
 [data-v=nav] #navbot{display:block}
 #navbot .row{display:flex;gap:8px;align-items:center}
 #ndone{flex:1;min-height:58px;font-size:20px}
-.sld{flex:1;position:relative;height:58px;border-radius:16px;background:var(--am);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.sld{flex:1;position:relative;height:58px;border-radius:16px;background:#ffcc00;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .sld .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;font-weight:900;font-size:16.5px;color:#111}
 .sld .ar{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:900;color:#11111166;letter-spacing:-2px;animation:sldar 1.2s infinite}
 @keyframes sldar{0%,100%{opacity:.35}50%{opacity:1}}
 .sld .kn{position:absolute;left:4px;top:4px;width:50px;height:50px;border-radius:13px;background:#111;display:grid;place-items:center;box-shadow:0 2px 8px #0005}
-.sld .kn svg{width:24px;height:24px;stroke:var(--am);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sld .kn svg{width:24px;height:24px;stroke:#ffcc00;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .sld.ok{background:var(--ok,#22c55e)}.sld.go{animation:pulse 1s infinite alternate}
 #ndone.go{animation:pulse 1s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 0 6px #ffcc0055}}
@@ -410,12 +434,10 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div id="gift" role="dialog" aria-modal="true"><canvas id="gcv"></canvas><div class="gin"><div class="gbox">🎁</div><h1>Parabéns!</h1><p class="gsub">Você ganhou créditos do Motool</p><div class="gnum" id="gnum"></div><div class="gmot" id="gmot"></div><div class="gsal" id="gsal"></div><button class="pri big gbt" id="gok">Oba, valeu! 🛵</button></div></div>
 
 <div id="navbot">
-  <div class="neta"><b id="nclock">--:--</b><span id="nrest"></span><span id="ncount"></span><button id="nexit" aria-label="Sair da navegação"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="neta"><b id="nclock">--:--</b><span id="nrest"></span><span id="ncount"></span><button class="nsk" id="nskip">Pular ›</button><button class="wab nwa2" id="nwa" aria-label="Cliente" style="display:none"></button><button id="nexit" aria-label="Sair da navegação"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="nnext"><i id="nnum">1</i><div><b id="nname">—</b><small id="nend"></small></div></div>
-  <div class="row">
-    <button class="ghost" id="nskip" style="min-height:58px">Pular</button>
+  <div class="row nrowb">
     <button class="ghost" id="nchg" style="min-height:58px;display:none;border-color:var(--am);color:var(--am);font-weight:800">📍 Cheguei</button>
-    <button class="wab" id="nwa" aria-label="Cliente" style="display:none"></button>
     <button class="pri" id="ndone" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Entregue</button>
     <div class="sld" id="nsld" role="slider" aria-label="Deslize para confirmar a entrega"><span class="st">Deslize para entregar</span><span class="ar">›››</span><div class="kn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></div></div>
   </div>
@@ -431,7 +453,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
-<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Seus créditos</h3><div id="rSaldo" class="rsaldo"></div><div id="rG" class="rgraf"></div><h3 style="font-size:19px;margin-top:16px">Recarregar</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><button class="ghost" id="rAd" style="display:none;width:100%;margin-top:12px;border:2px solid var(--ac);color:var(--ac);font-weight:800">🎬 Assistir anúncio e ganhar 1 crédito</button><p id="rAdM" class="mu sm" style="display:none;margin:6px 0 0;text-align:center"></p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
+<div class="dlg" id="rdlg"><div class="card"><div class="rtop"><button id="rBack" aria-label="Voltar">‹</button><h3 style="font-size:22px;margin:0">Seus créditos</h3></div><div class="rbx"><div id="rSaldo" class="rsaldo"></div><div id="rG" class="rgraf"></div></div><div class="rbx"><h3 style="font-size:19px;margin:0">Recarregar</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><button class="ghost" id="rAd" style="display:none;width:100%;margin-top:12px;border:2px solid var(--ac);color:var(--ac);font-weight:800">🎬 Assistir anúncio e ganhar 1 crédito</button><p id="rAdM" class="mu sm" style="display:none;margin:6px 0 0;text-align:center"></p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p></div><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
 <div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -607,8 +629,8 @@ function renderHome(){title('<b>Per</b>curso');setTimeout(exigirTipo,700);
    <button class="bgo cont" data-go="${p.id}" data-nav="${nx?1:''}">${I.play}${nx?'Continuar navegação':'Ver percurso'}</button></div>`};
  const montCard=p=>`<button class="bmont cont" data-go="${p.id}"><span><b>${esc(p.nome)}</b><small>montando · ${p.paradas.length} ${p.paradas.length===1?'rua':'ruas'}</small></span><em>Continuar ›</em></button>`;
  $('#sheet').innerHTML=`<div class="bhome">
- <div class="bhd"><div><h1>${saud}${pn?', '+pn:''} 👋</h1><p>${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</p></div>
-  <div class="bhr">${window.PERCURSO_FB?`<button class="bcr${fbUser&&cr===0?' zero':''}" id="hcred">${I.pin}${fbUser?`<b>${cr==null?'…':cr}</b> créditos`:'Entrar'}</button>`:''}<button class="bgear" id="hgear" aria-label="Configurações">${$('#gear').innerHTML}</button></div></div>
+ <div class="bhd"><p>${esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</p>
+  <div class="bhr">${window.PERCURSO_FB?`<button class="bcr${fbUser&&cr===0?' zero':''}" id="hcred">${I.pin}${fbUser?`<b>${cr==null?'…':cr}</b> créditos`:'Entrar'}</button>`:''}<button class="bgear" id="hgear" aria-label="Configurações">${$('#gear').innerHTML}</button></div></div><h1 class="bhi">${saud}${pn?', '+pn:''} 👋</h1>
  ${t?`<div class="bcard"><div class="bt1"><span class="btg"><i></i>TRABALHANDO${t.tipo?' · '+esc(t.tipo.toUpperCase()):''}</span><button class="bout" id="tenc">Encerrar</button></div>
    <h2 class="logo">${esc(t.nome)}</h2><div class="bl2">desde ${hora(t.inicio)} · ${rt.dur}</div>
    <div class="bkp"><div><b>${ent}</b><span>entregas</span></div><div><b>${notasHj}</b><span>notas</span></div><div><b>${hj.length}</b><span>${hj.length===1?'percurso':'percursos'}</span></div></div></div>`
@@ -889,18 +911,23 @@ async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do loca
   else ask('Não deu para localizar',m,'Ok')}}
 const PACOTES=[[5,50],[10,100],[20,200],[50,500]];
 let credAntes=null;
-function grafConsumo(dias){const W=300,H=110,mx=Math.max(3,...dias.map(d=>d.n)),n=dias.length;
+function consumoLocal(){const dia=ms=>new Date(ms-3*36e5).toISOString().slice(0,10),c={};
+ (db.percursos||[]).forEach(p=>(p.paradas||[]).forEach(s=>{if(typeof s.avisado==='number'){const k=dia(s.avisado);c[k]=(c[k]||0)+1}}));
+ const o=[];for(let i=13;i>=0;i--){const k=dia(Date.now()-i*864e5);o.push({dia:k,n:c[k]||0})}return o}
+function grafConsumo(dias){if(!dias||dias.length<2)return '';const W=300,H=110,mx=Math.max(3,...dias.map(d=>d.n)),n=dias.length;
  const X=i=>12+i*(W-24)/(n-1),Y=v=>H-22-v/mx*(H-40);const pts=dias.map((d,i)=>X(i).toFixed(1)+','+Y(d.n).toFixed(1)).join(' ');
  const tot=dias.reduce((a,d)=>a+d.n,0),top=dias.reduce((a,d)=>d.n>a.n?d:a,dias[0]);const fmt=k=>k.slice(8,10)+'/'+k.slice(5,7);
  return `<div class="rgh"><span>Gastos nos últimos 14 dias</span><b>${tot}</b></div><svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="rgg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffcc00" stop-opacity=".35"/><stop offset="1" stop-color="#ffcc00" stop-opacity="0"/></linearGradient></defs>
-  <line x1="12" x2="${W-12}" y1="${H-22}" y2="${H-22}" stroke="#2e333b"/><polygon points="12,${H-22} ${pts} ${W-12},${H-22}" fill="url(#rgg)"/><polyline points="${pts}" fill="none" stroke="#ffcc00" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="12" x2="${W-12}" y1="${H-22}" y2="${H-22}" stroke="#e5e7eb"/><polygon points="12,${H-22} ${pts} ${W-12},${H-22}" fill="url(#rgg)"/><polyline points="${pts}" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round"/>
   ${dias.map((d,i)=>d.n?`<circle cx="${X(i).toFixed(1)}" cy="${Y(d.n).toFixed(1)}" r="${d===top?4.5:2.5}" fill="#ffcc00"/>`:'').join('')}
   <text x="12" y="${H-6}" font-size="10" fill="#9aa1ab">${fmt(dias[0].dia)}</text><text x="${W-12}" y="${H-6}" font-size="10" fill="#9aa1ab" text-anchor="end">hoje</text>
-  ${top.n?`<text x="${X(dias.indexOf(top)).toFixed(1)}" y="${(Y(top.n)-9).toFixed(1)}" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">${top.n}</text>`:''}</svg>
+  ${top.n?`<text x="${X(dias.indexOf(top)).toFixed(1)}" y="${(Y(top.n)-9).toFixed(1)}" font-size="10.5" font-weight="700" fill="#111" text-anchor="middle">${top.n}</text>`:''}</svg>
   <div class="rgf">${top.n?`Dia que mais gastou: <b>${fmt(top.dia)}</b> (${top.n} ${top.n===1?'crédito':'créditos'}) · média ${(tot/n).toFixed(1).replace('.',',')} por dia`:'Nenhum crédito gasto nos últimos 14 dias.'}</div>`}
 function telaRecarga(){if(!fbUser){show('login');return}
  {const c=creditos();$('#rSaldo').innerHTML=`<b>${c==null?'…':c}</b><span>${c===1?'crédito disponível':'créditos disponíveis'}</span>`;$('#rG').innerHTML='<div class="rgf">Carregando consumo…</div>';
-  fnC('consumoDias')({}).then(r=>{$('#rG').innerHTML=grafConsumo((r.data||{}).dias||[])}).catch(()=>{$('#rG').innerHTML=''})}
+  const loc=consumoLocal();$('#rG').innerHTML=grafConsumo(loc);
+  try{fnC('consumoDias')({}).then(r=>{const d=(r.data||{}).dias||[];if(d.length===14)$('#rG').innerHTML=grafConsumo(d.map((x,i)=>({dia:x.dia,n:Math.max(x.n,(loc.find(y=>y.dia===x.dia)||{}).n||0)})))}).catch(e=>console.log('consumoDias',e&&e.message))}catch(e){}}
+ $('#rBack').onclick=()=>$('#rdlg').classList.remove('on');
  const temAd=false&&!!(window.AndroidTTS&&AndroidTTS.temAnuncio);$('#rAd').style.display=temAd?'':'none';$('#rAdM').style.display='none';
  $('#rAd').disabled=false;$('#rAd').onclick=()=>{$('#rAd').disabled=true;$('#rAdM').style.display='';$('#rAdM').textContent='Carregando anúncio…';
   window.__premio=async(ok,msg)=>{if(!ok){$('#rAdM').textContent=msg||'Você fechou antes do fim, então não ganhou o crédito.';$('#rAd').disabled=false;return}
