@@ -267,6 +267,8 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
       }
       const c = await acharContato(ev.de);
       if (!c) continue;
+      // janela de 24h aberta: mensagens de texto para esse cliente saem sem custo
+      await db.doc(`janelas/${ev.de}`).set({ em: Date.now(), uid: c.uid }, { merge: true }).catch(() => {});
       if (ev.tipo === 'localizacao') {
         await db.collection(`usuarios/${c.uid}/localizacoes`).doc(ev.id).set({
           paradaId: c.paradaId, pid: c.pid, rua: c.rua, nome: c.nome,
@@ -292,6 +294,26 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
   res.sendStatus(200);
 });
 
+
+// ================= Avisos ao cliente: "a caminho" e "cheguei" (só com a janela de 24h aberta) =================
+const AVISOS = {
+  caminho: (n) => `Oi${n ? ', ' + n : ''}! Seu pedido é o próximo da rota. Já estou a caminho 🛵`,
+  cheguei: () => 'Cheguei! 📍 Estou na frente com o seu pedido.',
+};
+exports.avisoCliente = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  const d = req.data || {}; const tipo = String(d.tipo || '');
+  if (!AVISOS[tipo]) throw new HttpsError('invalid-argument', 'Tipo inválido.');
+  const para = W.normTel(d.tel); if (!para) return { ok: false, motivo: 'numero' };
+  let jan = null, chave = null;
+  for (const n of W.variacoes(para)) { const j = await db.doc(`janelas/${n}`).get(); if (j.exists) { jan = j.data(); chave = n; break; } }
+  if (!jan || jan.uid !== req.auth.uid || Date.now() - (jan.em || 0) > 23.5 * 3600e3) return { ok: false, motivo: 'janela' };
+  if (Date.now() - ((jan.avisos || {})[tipo] || 0) < 20 * 60e3) return { ok: false, motivo: 'repetido' };
+  const nome = String(d.nome || '').trim().split(/\s+/)[0].slice(0, 20);
+  await graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: chave, type: 'text', text: { body: AVISOS[tipo](nome) } });
+  await db.doc(`janelas/${chave}`).set({ avisos: { [tipo]: Date.now() } }, { merge: true });
+  return { ok: true };
+});
 
 // ================= Recarga de créditos pela InfinitePay =================
 const urlFuncao = (nome) => `https://${REGIAO}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/${nome}`;

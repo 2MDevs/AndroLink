@@ -378,6 +378,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
   <div class="nnext"><i id="nnum">1</i><div><b id="nname">—</b><small id="nend"></small></div></div>
   <div class="row">
     <button class="ghost" id="nskip" style="min-height:58px">Pular</button>
+    <button class="ghost" id="nchg" style="min-height:58px;display:none;border-color:var(--am);color:var(--am);font-weight:800">📍 Cheguei</button>
     <button class="wab" id="nwa" aria-label="Cliente" style="display:none"></button>
     <button class="pri" id="ndone"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Entregue</button>
   </div>
@@ -1265,7 +1266,7 @@ async function iniciar(){const p=P();unlockVoice();if(p.status==='aberto'){p.sta
  acordado(true);try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
  nav={idx:-1,r:null,k:1,said:{},off:0,lastRe:0,arrived:false,first:true};if(window.__IOS&&!AN)setTimeout(()=>{toast('📱 Deixe o Motool aberto na tela durante a rota. Se trocar de app, a voz pausa.');const t=$('#toast');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),6000)},900);follow=true;manualZoom=false;$('#center').style.display='none';muteIcon();show('nav');proxima();glStart()}
 function proxima(){const p=P();const i=p.paradas.findIndex(s=>!s.entregue);if(i<0)return finalizar(true);
- nav.idx=i;nav.arrived=false;nav.r=null;const s=p.paradas[i];
+ nav.idx=i;nav.arrived=false;nav.r=null;const s=p.paradas[i];$('#nchg').style.display='none';avisoCli(s,'caminho');
  $('#nname').textContent=s.rua;$('#nend').textContent=s.end||'próxima entrega';$('#nnum').textContent=i+1;$('#ncount').textContent=`Entrega ${i+1} de ${p.paradas.length}`;$('#nrest').textContent='';$('#ndone').classList.remove('go');
  drawStops(p,false,false);if(routeLine){routeLine.remove();routeLine=null}glRoute([]);glStops();
  setBanner(null,'Calculando rota…');
@@ -1302,7 +1303,14 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
   else if(j<2)say(`Em ${fala(dist)}, ${frase(st)}.`);
   else say(frase(st)+(perto?', e logo depois, '+frase(nx,false):'')+'.',true);
   break}}
+// Avisos ao cliente (só saem se ele falou com a gente nas últimas 24h: sem custo)
+function avisoCli(s,tipo,manual){if(!s||!s.tel||!fbUser||(s.avisos||{})[tipo])return;
+ fnC('avisoCliente')({tel:s.tel,tipo,nome:s.cliente||''}).then(r=>{const d=r.data||{};
+  if(d.ok){s.avisos=Object.assign(s.avisos||{},{[tipo]:Date.now()});save();if(manual){toast('✓ Cliente avisado que você chegou');$('#nchg').textContent='✓ Avisado';$('#nchg').disabled=true}}
+  else if(manual)toast(d.motivo==='janela'?'Esse cliente não falou com a gente hoje: o aviso grátis não pode sair. Ligue para ele.':'Aviso já enviado.')}).catch(()=>{if(manual)toast('Não deu para avisar agora')})}
+$('#nchg').onclick=()=>{const s=P().paradas[nav.idx];avisoCli(s,'cheguei',true)};
 function chegou(){nav.arrived=true;const p=P(),s=p.paradas[nav.idx];simStop();
+ if(s&&s.tel){const b=$('#nchg');b.style.display='';const ja=(s.avisos||{}).cheguei;b.textContent=ja?'✓ Avisado':'📍 Cheguei';b.disabled=!!ja}
  setBanner(null,'Você chegou: '+s.rua,{maneuver:{type:'arrive'}});$('#nthen').style.display='none';$('#ndone').classList.add('go');
  say(`Você chegou. ${s.rua}. Quando entregar, toque em entregue.`,true)}
 $('#ndone').onclick=()=>{const p=P(),s=p.paradas[nav.idx];if(!s)return;s.entregue=true;s.hora=Date.now();save();pedidoLoja(s,'entregue');conferirLocal(s).then(()=>fichaCliente(s));
