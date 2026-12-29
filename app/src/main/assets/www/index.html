@@ -678,7 +678,10 @@ function tagCli(s){if(s.entregue)return '';
  if(s.loc)return '<span class="tg ok">✓ Localizado</span>';
  if(s.avisado){const st=statusMap[s.id];if(st&&st.status==='failed')return '<span class="tg no">Não chegou ao cliente</span>';const c=corCli(s);return c==='az'?'<span class="tg az">● Visualizou, não respondeu</span>':c==='lj'?'<span class="tg lj">● Recebeu, ainda não abriu</span>':'<span class="tg wait">● Aguardando o cliente</span>'}
  return s.tel?'<span class="tg no">Não localizado ainda</span>':'<span class="tg no">Sem telefone · só endereço</span>'}
-function renderEdit(fit){const p=P();if(!p)return show('home');
+let aquecido=0;
+// acorda as funções do servidor enquanto o motoboy monta o percurso, para o envio não esperar o servidor "ligar"
+function aquecer(){if(!fbUser||Date.now()-aquecido<240000)return;aquecido=Date.now();const f=n=>{try{fnC(n)(n==='enviarAviso'?{loja:cfg.loja||'',itens:[]}:{tel:'0'}).catch(()=>{})}catch(e){}};f('enviarAviso');f('clienteBuscar')}
+function renderEdit(fit){const p=P();if(!p)return show('home');aquecer();
  const n=p.paradas.length,done=p.paradas.filter(s=>s.entregue).length;
  $('#ettl').textContent=p.nome;$('#ecnt').textContent=n+(n===1?' rua':' ruas');$('#ecnt').classList.toggle('dim',!n);
  const lista=n?p.paradas.map((s,i)=>`<div class="st${s.entregue?' ok':''}"><div class="num ${corCli(s)}">${s.entregue?'✓':i+1}</div><div class="tx" data-cli="${i}">${esc(s.cliente||s.rua)}<small>${s.entregue?'Entregue às '+hora(s.hora):esc(s.cliente?s.rua:s.end)}</small>${tagCli(s)}</div>${s.entregue?'':`<div class="bt"><button data-a="w" data-i="${i}" aria-label="Cliente">${I.user}</button><button data-a="u" data-i="${i}" aria-label="Subir"${i?'':' disabled'}>${I.up}</button><button data-a="d" data-i="${i}" aria-label="Descer"${i<n-1?'':' disabled'}>${I.dn}</button><button data-a="x" data-i="${i}" aria-label="Remover">${I.del}</button></div>`}</div>`).join(''):'<p class="lab" style="margin:6px 0">Nenhuma rua ainda.</p>';
@@ -894,7 +897,12 @@ function statusTxt(s){const st=statusMap[s.id];if(!st)return s.ultimaMsg?` <span
  return ` <span class="wst${st.status==='failed'?' f':''}">· ${ST[st.status]||st.status}${st.status==='failed'&&st.erro?' ('+esc(st.erro)+')':''}</span>${s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:''}`}
 async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do local','Antes de localizar, coloque o nome do local nos Ajustes.','Abrir Ajustes');show('cfg');return}
  // Antes de gastar crédito: consulta a memória de clientes do Motool
- const resto=[];for(const i of idxs){const st=p.paradas[i];if(!st)continue;if(st.loc&&idxs.length>1)continue;if(st.tel&&!st.loc&&await memoria(st,p))continue;resto.push(i)}
+ // consulta todos AO MESMO TEMPO (antes era um por vez) e desiste da consulta depois de 5 s
+ toast('Localizando…');
+ const limite=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(false),ms))]);
+ const marc=await Promise.all(idxs.map(async i=>{const st=p.paradas[i];if(!st)return null;if(st.loc&&idxs.length>1)return null;
+  if(st.tel&&!st.loc){try{if(await limite(memoria(st,p),5000))return null}catch(e){}}return i}));
+ const resto=marc.filter(i=>i!=null);
  if(!resto.length){save();redesenha();return}idxs=resto;
  const c=creditos(),n=idxs.length;
  if(perguntar&&!(await ask(`Localizar ${n} ${n===1?'cliente':'clientes'}?`,`O Motool pede a localização e o pino se ajusta sozinho quando o cliente responder. Usa ${n} ${n===1?'crédito':'créditos'}${c==='∞'?'':' (você tem '+c+')'}.`,'Localizar')))return;
