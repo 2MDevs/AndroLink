@@ -393,7 +393,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
-<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Recarregar créditos</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
+<div class="dlg" id="rdlg"><div class="card"><h3 style="font-size:24px">Recarregar créditos</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><button class="ghost" id="rAd" style="display:none;width:100%;margin-top:12px;border:2px solid var(--ac);color:var(--ac);font-weight:800">🎬 Assistir anúncio e ganhar 1 crédito</button><p id="rAdM" class="mu sm" style="display:none;margin:6px 0 0;text-align:center"></p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
 <div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -831,6 +831,15 @@ async function avisarApi(p,idxs,perguntar){if(!cfg.loja){await ask('Nome do loca
 const PACOTES=[[5,50],[10,100],[20,200],[50,500]];
 let credAntes=null;
 function telaRecarga(){if(!fbUser){show('login');return}
+ const temAd=false&&!!(window.AndroidTTS&&AndroidTTS.temAnuncio);$('#rAd').style.display=temAd?'':'none';$('#rAdM').style.display='none';
+ $('#rAd').disabled=false;$('#rAd').onclick=()=>{$('#rAd').disabled=true;$('#rAdM').style.display='';$('#rAdM').textContent='Carregando anúncio…';
+  window.__premio=async(ok,msg)=>{if(!ok){$('#rAdM').textContent=msg||'Você fechou antes do fim, então não ganhou o crédito.';$('#rAd').disabled=false;return}
+   try{const r=(await fnC('anuncioAssistido')({})).data;
+    if(r.limite){$('#rAdM').textContent=`Você já ganhou ${r.limiteDia} créditos com anúncios hoje. Volte amanhã!`;return}
+    $('#rAdM').innerHTML=r.ganhou?`✓ <b>+1 crédito!</b> Saldo: ${r.saldo} · hoje ${r.creditosHoje} de ${r.limiteDia}`:`Falta${r.faltam>1?'m':''} ${r.faltam} anúncio${r.faltam>1?'s':''} para ganhar 1 crédito`;
+    if(r.ganhou&&perfil){perfil.creditos=r.saldo;if(view==='home')renderHome()}}catch(e){$('#rAdM').textContent=e.message||'Não deu para registrar.'}
+   $('#rAd').disabled=false};
+  try{AndroidTTS.anuncioPremiado()}catch(e){$('#rAdM').textContent='Atualize o app para assistir anúncios.';$('#rAd').disabled=false}};
  $('#rL').innerHTML=PACOTES.map(([r,c])=>`<button data-r="${r}"><span class="num" style="width:auto;padding:0 10px;border-radius:99px">R$ ${r}</span><span>${c} créditos<small>avisa ${c} clientes</small></span></button>`).join('');
  $('#rM').textContent='';
  $('#rL').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=+b.dataset.r;$('#rM').textContent='Gerando pagamento…';$('#rL').querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -1416,7 +1425,7 @@ async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classLis
  let p=percursoAberto()||novoPercurso();cur=p.id;
  let lat=d.lat,lon=d.lng;if(lat==null&&d.end){try{const r=await photon(d.end,null);if(r[0]){lat=r[0].lat;lon=r[0].lon}}catch(e){}}
  const st={id:uid(),rua:d.end||'Pedido #'+d.num,end:'',lat,lon,entregue:false,tel:d.tel||'',cliente:d.cliente||'',pedido:{lojaId:d.lojaId,id:d.pedidoId||c.id,num:d.num||''}};
- if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true}
+ if(d.locVerificada&&lat!=null){st.loc=Date.now();st.locSalva=true;st.locFonte='loja'}
  p.paradas.push(st);if(p.status==='andamento')pedidoLoja(st,'em_rota');save();fnC('pedidoStatus')({lojaId:d.lojaId,pedidoId:st.pedido.id,status:'aceito'}).catch(()=>{});
  toast(`✓ Pedido #${esc(d.num||'')} adicionado ao percurso`);
  // Sem localização verificada pela loja: igual ao uso normal, o Motool pede a localização ao cliente
@@ -1443,17 +1452,18 @@ function posEntrega(s){if(!myPos||s.lat==null)return null;return kmEntre({lat:my
 // Sem telefone, o "uid" é rua + nome: busca quem mora naquela rua com esse nome
 async function memoriaRua(s){if(!fbUser||!s.cliente||!s.rua||s.lat==null)return false;let r;
  try{r=(await fnC('ruaBuscar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente})).data}catch(e){return false}
- if(!r||!r.achou)return false;s.lat=r.lat;s.lon=r.lng;s.loc=Date.now();s.locSalva=r.em||true;save();
+ if(!r||!r.achou)return false;s.lat=r.lat;s.lon=r.lng;s.loc=Date.now();s.locSalva=r.em||true;s.locFonte=r.fonte==='cliente'?'cliente':'motoboy';save();
  toast(`📍 <b>${esc(r.nome)}</b> já recebeu entrega nessa rua · usei a localização ${r.fonte==='cliente'?'que o cliente mandou':'onde o entregador entregou'}`);return true}
 function ruaFicha(s){if(!fbUser||!s||!s.cliente||!s.rua||s.lat==null)return;let la=null,lo=null,fonte='motoboy';
  if(s.corrigida){la=s.corrigida[0];lo=s.corrigida[1]}else if(s.loc){la=s.lat;lo=s.lon;fonte=s.locSalva?'motoboy':'cliente'}else{const m=posEntrega(s);if(m){la=m[0];lo=m[1]}}
  if(la==null)return;fnC('ruaLembrar')({rua:s.rua,lat:s.lat,lng:s.lon,nome:s.cliente,locLat:la,locLng:lo,fonte,corrigida:!!s.corrigida,tipo:((trabAtual()||{}).tipo)||''}).catch(()=>{})}
 // O cliente mandou a localização, mas o entregador entregou longe dela (ex.: mandou da Rua Margarida e mora na Brígida).
 // Pergunta qual vale: se a do cliente estava errada, a ficha passa a usar onde o entregador entregou.
-async function conferirLocal(s){if(!s||!s.loc||s.locSalva||!myPos||s.lat==null)return;
+async function conferirLocal(s){if(!s||!s.loc||!myPos||s.lat==null)return;
+ const deQuem=s.locFonte==='motoboy'?'o ponto salvo de outra entrega':s.locFonte==='loja'?'o ponto que a loja passou':'o ponto que o cliente mandou';
  const m=kmEntre({lat:myPos[0],lon:myPos[1]},{lat:s.lat,lon:s.lon});if(m<0.15||m>3)return;
  const dist=m<1?Math.round(m*1000)+' m':m.toFixed(1).replace('.',',')+' km';
- const errada=await ask('A localização do cliente estava certa?',`Você entregou a ${dist} do ponto que o cliente mandou. Se ele mandou errado, o Motool passa a usar o lugar onde você está agora.`,'Estava errada, usar a minha','Estava certa');
+ const errada=await ask('A localização estava certa?',`Você marcou entregue a ${dist} d${deQuem.slice(2)}. Se aquele ponto estava errado, o Motool passa a usar o lugar onde você está agora. Se você só marcou longe da casa, toque em "Estava certa".`,'Estava errada, usar a minha','Estava certa');
  if(errada){s.corrigida=[myPos[0],myPos[1]];save();toast('📍 Corrigido: a próxima entrega desse cliente vai para onde você entregou')}}
 function fichaCliente(s){ruaFicha(s);if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
  if(s.corrigida){d.motoLat=s.corrigida[0];d.motoLng=s.corrigida[1];d.corrigida=true}else if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
@@ -1465,7 +1475,7 @@ async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=Strin
  else e=com.find(x=>mesmoEnd(txt,x.end))||null;
  if(!e){if(r.nome)toast(`👤 Cliente: <b>${esc(r.nome)}</b> · endereço novo, pedindo a localização`);return false}
  if(!txt||/^pedido #/i.test(txt))s.rua=e.end;
- s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;save();
+ s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;s.locFonte=e.fonte==='motoboy'?'motoboy':'cliente';save();
  toast(`📍 Cliente: <b>${esc(r.nome||'conhecido')}</b> · mesmo endereço, usei a localização ${e.fonte==='motoboy'?'onde o entregador entregou':'exata que ele mandou'}`);return true}
 
 /* ---------- velocidade por rua (anônimo, para o histórico do Motool) ---------- */
