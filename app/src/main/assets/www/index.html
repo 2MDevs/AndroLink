@@ -647,9 +647,9 @@ function renderHome(){title('<b>Per</b>curso');setTimeout(exigirTipo,700);
  if($('#hcam'))$('#hcam').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
  $('#novo').onclick=async()=>{unlockVoice();if(!trabAtual()&&!(await iniciarTrabalho()))return;cur=novoPercurso().id;expandido=false;show('edit')};
  if($('#tini'))$('#tini').onclick=()=>iniciarTrabalho();if($('#qentrar'))$('#qentrar').onclick=()=>lerQrLoja();if($('#qsair'))$('#qsair').onclick=sairQuadro;if($('#tenc'))$('#tenc').onclick=()=>encerrarTrabalho();
- const tcard=$('#sheet .trab:not(.off)');if(tcard){tcard.style.cursor='pointer';tcard.onclick=e=>{if(e.target.closest('#tenc'))return;curTrab=db.trabalhoAtual;show('trab')}}
+ const tcard=$('#sheet .trab:not(.off)')||($('#tenc')&&$('#tenc').closest('.bcard'));if(tcard){tcard.style.cursor='pointer';tcard.onclick=e=>{if(e.target.closest('#tenc'))return;curTrab=db.trabalhoAtual;show('trab')}}
  $('#hgear').onclick=()=>show('cfg');
- const lg=$('#sheet .hero .logo');if(lg&&fbUser&&fbUser.uid===ADMIN_UID){lg.style.cursor='pointer';lg.onclick=()=>{pinModo=null;show('pin')}}
+ const lg=$('#sheet .bhi')||$('#sheet .hero .logo');if(lg&&fbUser&&fbUser.uid===ADMIN_UID){lg.style.cursor='pointer';lg.onclick=()=>{pinModo=null;show('pin')}}
  if($('#hcred'))$('#hcred').onclick=()=>{if(!fbUser)return show('login');telaRecarga()};
  if($('#todos'))$('#todos').onclick=()=>{todos=!todos;renderHome()};
  if($('#busca'))$('#busca').oninput=e=>{busca=e.target.value;const c=e.target.selectionStart;renderHome();const b=$('#busca');if(b){b.focus();b.setSelectionRange(c,c)}};
