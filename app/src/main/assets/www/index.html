@@ -529,7 +529,7 @@ function mini(p){const pts=p.paradas.filter(s=>s.lat!=null);let la=pts.map(s=>s.
 function diaLabel(t){const d=new Date(t),h=new Date();const ont=new Date();ont.setDate(h.getDate()-1);
  if(d.toDateString()===h.toDateString())return'Hoje';if(d.toDateString()===ont.toDateString())return'Ontem';
  return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
-function renderHome(){title('<b>Per</b>curso');
+function renderHome(){title('<b>Per</b>curso');setTimeout(exigirTipo,700);
  const hj=db.percursos.filter(p=>hoje(p.criado));
  const ent=hj.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0);
  const ativos=db.percursos.filter(p=>p.status!=='finalizado');
@@ -912,17 +912,22 @@ const trabAtual=()=>db.trabalhoAtual?db.trabalhos.find(t=>t.id===db.trabalhoAtua
 const percDoTrab=t=>db.percursos.filter(p=>p.trabalho===t.id);
 const durTxt=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h}h${String(m%60).padStart(2,'0')}`:`${m} min`};
 function resumoTrab(t){const ps=percDoTrab(t);return{perc:ps.length,ent:ps.reduce((a,p)=>a+p.paradas.filter(s=>s.entregue).length,0),dur:durTxt((t.fim||Date.now())-t.inicio)}}
-function dlgTrab(){return new Promise(ok=>{const nomes=[...new Set(db.trabalhos.slice().reverse().map(t=>t.nome))].slice(0,4);
- $('#tT').textContent='Iniciar trabalho';$('#tM').textContent='Onde você vai trabalhar agora? Os percursos ficam guardados nesse trabalho.';$('#tY').textContent='Iniciar';
+function tipoDe(nome){const t=db.trabalhos.slice().reverse().find(x=>x.nome===nome&&x.tipo);return t?t.tipo:''}
+function dlgTrab(pre,soTipo){return new Promise(ok=>{const nomes=[...new Set(db.trabalhos.slice().reverse().map(t=>t.nome))].slice(0,4);
+ $('#tT').textContent=soTipo?'Qual o tipo de trabalho?':'Iniciar trabalho';$('#tM').textContent=soTipo?'Escolha o tipo para os clientes de hoje ficarem com a tag certa.':'Onde você vai trabalhar agora? Os percursos ficam guardados nesse trabalho.';$('#tY').textContent=soTipo?'Salvar':'Iniciar';
  $('#tB').innerHTML=`<label for="tnome" style="margin-top:12px">Nome do trabalho</label><input id="tnome" placeholder="Ex.: Pizzaria do Zé" maxlength="40" autocomplete="off"><label style="margin-top:12px">Tipo de trabalho</label><div class="tchips" id="ttipo">${TIPOS.map(x=>`<button data-t="${x}">${x}</button>`).join('')}</div>${nomes.length?`<div class="mu sm" style="margin-top:10px">Recentes</div><div class="tchips">${nomes.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}`;
  const fim=v=>{$('#tdlg').classList.remove('on');ok(v)};
- $('#tB').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('#tnome').value=b.dataset.n});
- let tipoSel='';$('#tB').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tipoSel=b.dataset.t;$('#tB').querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b))});
- $('#tY').onclick=()=>{const n=$('#tnome').value.trim();if(!n){$('#tnome').focus();return}fim({nome:n,tipo:tipoSel})};$('#tN').onclick=()=>fim(null);
+ let tipoSel='';const marca=v=>{tipoSel=v;$('#tB').querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===v))};
+ $('#tB').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{marca(b.dataset.t);$('#ttipo').style.outline=''});
+ $('#tB').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('#tnome').value=b.dataset.n;const tp=tipoDe(b.dataset.n);if(tp)marca(tp)});
+ if(pre){$('#tnome').value=pre;const tp=tipoDe(pre);if(tp)marca(tp)}
+ if(soTipo){$('#tnome').previousElementSibling.style.display='none';$('#tnome').style.display='none';$('#tB').querySelectorAll('[data-n]').forEach(b=>b.parentElement.style.display='none');$('#tB').querySelector('.mu.sm')&&($('#tB').querySelector('.mu.sm').style.display='none')}
+ $('#tY').onclick=()=>{const n=$('#tnome').value.trim();if(!n){$('#tnome').focus();return}if(!tipoSel){$('#ttipo').style.outline='2px solid var(--bad,#ef4444)';$('#ttipo').style.borderRadius='12px';toast('Escolha o tipo de trabalho');return}fim({nome:n,tipo:tipoSel})};$('#tN').onclick=()=>fim(null);
  $('#tdlg').classList.add('on');setTimeout(()=>$('#tnome').focus(),50)})}
 async function iniciarTrabalho(pre){const r=pre||await dlgTrab();if(!r)return null;const n=typeof r==='string'?r:r.nome;const t={id:uid(),nome:n,tipo:(r&&r.tipo)||'',inicio:Date.now(),fim:null};
  db.trabalhos.push(t);db.trabalhoAtual=t.id;cfg.loja=n;save();
  toast(`Trabalho iniciado: <b>${esc(n)}</b>`);if(view==='home')renderHome();return t}
+async function exigirTipo(){const t=trabAtual();if(!t||t.tipo||exigirTipo.ab)return;exigirTipo.ab=true;const v=await dlgTrab(t.nome,true);exigirTipo.ab=false;if(v&&v.tipo){t.tipo=v.tipo;save();toast(`Tipo: <b>${esc(v.tipo)}</b>`)}}
 async function encerrarTrabalho(){const t=trabAtual();if(!t)return;
  if(percDoTrab(t).some(p=>p.status==='andamento')){await ask('Percurso em rota','Finalize o percurso em rota antes de encerrar o trabalho.','Entendi');return}
  const r=resumoTrab(t);
@@ -1395,7 +1400,7 @@ async function decodificaQr(f){const img=await createImageBitmap(f);
 function lerQrLoja(){if(!fbUser){toast('Entre na sua conta primeiro');return}const inp=$('#qrcam');inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Lendo o QR Code…');
   let cod='';try{cod=await decodificaQr(f)}catch(x){}if(!cod){cod=prompt('Não consegui ler o QR Code. Digite o código que aparece embaixo dele:')||''}if(cod)entrarQuadro(cod)};inp.click()}
 async function entrarQuadro(cod){try{const r=(await fnC('lojaEntrar')({codigo:cod})).data;try{if(window.AndroidTTS&&AndroidTTS.pedirPush)AndroidTTS.pedirPush()}catch(e){}registrarPush();toast(`✓ Você entrou no quadro: <b>${esc(r.nome)}</b>`);say(`Você entrou no quadro da ${r.nome}.`,false);
-  if(!trabAtual())await iniciarTrabalho({nome:r.nome,tipo:''})}catch(e){toast(esc(e.message||'Não foi possível entrar'))}}
+  if(!trabAtual()){const tp=tipoDe(r.nome);if(tp)await iniciarTrabalho({nome:r.nome,tipo:tp});else{const v=await dlgTrab(r.nome);await iniciarTrabalho(v||{nome:r.nome,tipo:''})}}}catch(e){toast(esc(e.message||'Não foi possível entrar'))}}
 async function sairQuadro(){if(!(await ask('Sair do quadro?','A loja deixa de te mandar pedidos hoje.','Sair')))return;try{await fnC('lojaSair')({});toast('Você saiu do quadro')}catch(e){}}
 window.__pedidoPush=()=>buscarChamados();
 async function registrarPush(){if(!window.AndroidTTS||!AndroidTTS.fcm||!fbUser)return;let t='';try{t=AndroidTTS.fcm()}catch(e){}
@@ -1421,7 +1426,7 @@ function mostraChamado(){const c=filaCh[0];if(!c){tocar(false);$('#pdlg').classL
  $('#pdlg').classList.add('on');tocar(true);say(`Novo pedido da ${d.lojaNome||'loja'}. ${d.end||''}`,true);
  $('#pdY').onclick=()=>aceitarChamado(c);$('#pdN').onclick=()=>{tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');setTimeout(mostraChamado,300)}}
 async function aceitarChamado(c){tocar(false);filaCh.shift();$('#pdlg').classList.remove('on');const d=c.d;c.ref.update({visto:true}).catch(()=>{});
- if(!trabAtual())await iniciarTrabalho({nome:d.lojaNome||'Loja',tipo:''});
+ if(!trabAtual())await iniciarTrabalho({nome:d.lojaNome||'Loja',tipo:tipoDe(d.lojaNome||'Loja')});
  let p=percursoAberto()||novoPercurso();cur=p.id;
  let lat=d.lat,lon=d.lng;if(lat==null&&d.end){try{const r=await photon(d.end,null);if(r[0]){lat=r[0].lat;lon=r[0].lon}}catch(e){}}
  const st={id:uid(),rua:d.end||'Pedido #'+d.num,end:'',lat,lon,entregue:false,tel:d.tel||'',cliente:d.cliente||'',pedido:{lojaId:d.lojaId,id:d.pedidoId||c.id,num:d.num||''}};

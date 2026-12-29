@@ -177,16 +177,32 @@ function pintaCli(){if(view!=='cli')return;const L=clientes||[],mes=new Date().t
   <div class="d">${c.tel?fone(c.tel)+' · ':''}${esc(c.end||'sem endereço')}</div>
   ${(c.ends||[]).length>1?`<div style="margin-top:8px;background:var(--pn2);border-radius:12px;padding:8px 10px"><div class="mu sm" style="font-weight:800;margin-bottom:3px">🏠 ${c.ends.length} endereços</div>${c.ends.map(e=>`<div class="sm" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span style="color:#cfd3d8">${esc(e.end||'—')}</span><span style="white-space:nowrap;color:${e.loc?'var(--ok)':'var(--ac)'}">${e.loc==='cliente'?'📍 cliente':e.loc==='motoboy'?'📍 entregador':'sem local'}</span></div>`).join('')}</div>`:''}
   ${c.tags.length?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">${c.tags.map(t=>`<span class="tag" style="background:#262a31;color:#cfd3d8">${esc(t.nome)} · ${t.total}</span>`).join('')}</div>`:''}
-  <div class="mu sm" style="margin-top:8px">Última compra: ${c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'—'} · ${num(c.compras)} pedido${c.compras===1?'':'s'}</div>${c.tel?`<div class="acts"><a class="p" style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;background:var(--ac);color:#111;font-weight:800;font-size:13px" href="tel:+55${c.tel}">📞 Ligar</a><a style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;border:1px solid #1f5a40;color:var(--ok);font-weight:800;font-size:13px" href="https://wa.me/55${c.tel}">WhatsApp</a></div>`:''}</div>`).join('')}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="mu sm">Última compra: ${c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'—'} · ${num(c.compras)} pedido${c.compras===1?'':'s'}</span><button class="lk" data-ed="${i}">✏️ Editar</button></div>${c.tel?`<div class="acts"><a class="p" style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;background:var(--ac);color:#111;font-weight:800;font-size:13px" href="tel:+55${c.tel}">📞 Ligar</a><a style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;border:1px solid #1f5a40;color:var(--ok);font-weight:800;font-size:13px" href="https://wa.me/55${c.tel}">WhatsApp</a></div>`:''}</div>`).join('')}
  ${F.length>300?`<p class="mu sm" style="text-align:center">Mostrando 300 de ${num(F.length)}. Use a busca ou baixe a planilha.</p>`:''}`;
  ligaSair();
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cTag=b.dataset.t;pintaCli()});
+ app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editaCli(F[+b.dataset.ed]));
  const cb=$('#cb');let tm;cb.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{cBusca=cb.value;pintaCli();const n=$('#cb');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
  $('#csv').onclick=()=>{const l=[['Nome','Telefone','Endereço','Tags','Pedidos','Última compra','Localização']].concat(F.map(c=>[c.nome,c.tel?fone(c.tel):'',c.end,c.tags.map(t=>t.nome+' ('+t.total+')').join(' | '),c.compras,c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'',c.loc==='cliente'?'do cliente':c.loc==='motoboy'?'do entregador':'']));
   const csv='\ufeff'+l.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
   const nome='clientes-motool-'+(cTag==='todos'?'todos':cTag.replace(/\s+/g,'-'))+'.csv';
   if(window.AndroidTTS&&AndroidTTS.salvarArquivo){try{AndroidTTS.salvarArquivo(nome,csv);toast('Escolha onde salvar a planilha');return}catch(e){}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=nome;a.click()}}
+
+const TIPOS_CLI=['Restaurante','Pizzaria','Hamburgueria','Japonês','Lanchonete','Farmácia','Mercado','Outro'];
+function editaCli(c){if(!c)return;const sel=new Set(c.tags.map(t=>t.nome));TIPOS_CLI.forEach(t=>{});
+ const ends=c.tel?(c.ends&&c.ends.length?c.ends:[{end:c.end,loc:c.loc}]):[];
+ abreSheet(`<h3 style="margin:0 0 4px">Editar cliente</h3><p class="mu sm" style="margin:0 0 12px">${c.tel?fone(c.tel):'Sem telefone · '+esc(c.end)}</p>
+ <label class="mu sm">Nome</label><input class="srch" id="eN" value="${esc(c.nome)}" style="margin:6px 0 12px">
+ <label class="mu sm">${c.tel?'Tags (onde pediu)':'Tag (onde pediu)'}</label><div class="chips" id="eT" style="margin:6px 0 12px;flex-wrap:wrap">${TIPOS_CLI.map(t=>`<button data-tg="${t}" class="${sel.has(t)?'on':''}">${t}</button>`).join('')}</div>
+ ${ends.length?`<label class="mu sm">Endereços</label>${ends.map((e,k)=>`<div class="sm" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2c3138"><span>${esc(e.end||'—')} <span class="mu">${e.loc==='cliente'?'· 📍 cliente':e.loc==='motoboy'?'· 📍 entregador':''}</span></span><button class="lk" data-re="${k}" style="color:var(--bad,#ef4444)">Remover</button></div>`).join('')}`:''}
+ <button class="p" id="eS" style="width:100%;margin-top:14px;padding:13px;border-radius:14px;background:var(--ac);color:#111;font-weight:800;border:0">Salvar</button>
+ <button class="lk" id="eX" style="width:100%;margin-top:10px;color:var(--bad,#ef4444)">Excluir cliente</button>`);
+ const um=!c.tel;$('#eT').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const t=b.dataset.tg;if(um){sel.clear();$('#eT').querySelectorAll('[data-tg]').forEach(x=>x.classList.remove('on'))}if(sel.has(t))sel.delete(t);else sel.add(t);b.classList.toggle('on',sel.has(t))});
+ const call=async(d,msg)=>{try{await fn('clienteEditar')(c.tel?{ids:c.ids||[c.tel],...d}:{ruaId:c.ruaId,chave:c.chave,...d});toast(msg);fechaSheet();clientes=null;telaCli()}catch(e){toast(e.message||'Não deu para salvar')}};
+ $('#sheet').querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const e=ends[+b.dataset.re];if(b.dataset.ok){call({rmEnd:e.end||''},'Endereço removido');return}b.dataset.ok=1;b.textContent='Confirmar?'});
+ $('#eS').onclick=()=>call(c.tel?{nome:$('#eN').value.trim(),tags:[...sel]}:{nome:$('#eN').value.trim(),tipo:[...sel][0]||''},'✓ Cliente salvo');
+ $('#eX').onclick=()=>{const b=$('#eX');if(b.dataset.ok){call({apagar:true},'Cliente excluído');return}b.dataset.ok=1;b.textContent='Toque de novo para excluir de vez (não tem como desfazer)'}}
 
 /* ---------- integrações ---------- */
 const IC={upd:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',bot:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>',

@@ -86,7 +86,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsOk = false;
-    private boolean adsIniciado = false;
     private void js(String c) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(c, null); }); }
     private ValueCallback<Uri[]> fileCb;
     private Uri fotoUri;
@@ -287,30 +286,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 13); });
         }
         // Versão instalada do app (para o aviso de atualização)
-        // Anúncio premiado (AdMob): carrega, mostra e avisa a página se o motoboy ganhou o prêmio
-        @JavascriptInterface public boolean temAnuncio() { return true; }
-        @JavascriptInterface public void anuncioPremiado() {
-            runOnUiThread(() -> {
-                try {
-                    if (!adsIniciado) { com.google.android.gms.ads.MobileAds.initialize(MainActivity.this, st -> {}); adsIniciado = true; }
-                    com.google.android.gms.ads.rewarded.RewardedAd.load(MainActivity.this, "ca-app-pub-5099029615022149/8008635187",
-                        new com.google.android.gms.ads.AdRequest.Builder().build(),
-                        new com.google.android.gms.ads.rewarded.RewardedAdLoadCallback() {
-                            @Override public void onAdLoaded(com.google.android.gms.ads.rewarded.RewardedAd ad) {
-                                final boolean[] ganhou = {false};
-                                ad.setFullScreenContentCallback(new com.google.android.gms.ads.FullScreenContentCallback() {
-                                    @Override public void onAdDismissedFullScreenContent() { js("window.__premio&&__premio(" + ganhou[0] + ",'')"); }
-                                    @Override public void onAdFailedToShowFullScreenContent(com.google.android.gms.ads.AdError e) { js("window.__premio&&__premio(false,'Não deu para mostrar o anúncio')"); }
-                                });
-                                ad.show(MainActivity.this, item -> ganhou[0] = true);
-                            }
-                            @Override public void onAdFailedToLoad(com.google.android.gms.ads.LoadAdError e) {
-                                js("window.__premio&&__premio(false,'Nenhum anúncio disponível agora. Tente mais tarde.')");
-                            }
-                        });
-                } catch (Exception e) { js("window.__premio&&__premio(false,'Erro ao abrir o anúncio')"); }
-            });
-        }
         // Planilha do admin: grava no cache e abre "Compartilhar" (Drive, WhatsApp, e-mail, Arquivos)
         @JavascriptInterface public void salvarArquivo(String nome, String conteudo) {
             try {
