@@ -50,11 +50,11 @@ h3{font-size:15px}
 <div id="vNeg" class="card login hide"><h3>Sem acesso</h3><p class="mu" style="margin-top:6px">O mapa de demanda é só para a conta de admin.</p><button class="btn s" id="bSair2" style="margin-top:12px">Sair</button></div>
 <div id="vApp" class="hide">
  <div class="top"><img src="/logo.png"><span class="adm">ADMIN</span><b>Mapa de demanda</b><span class="sp"></span>
-  <select id="mes"></select><button class="btn s" id="bVel">🏍️ Velocidade por rua</button><button class="btn s" id="bDemo">Ver demonstração</button><button class="btn s" id="bPdf">⬇ Relatório PDF</button><button class="btn s" id="bSair">Sair</button></div>
+  <select id="mes"></select><button class="btn s" id="bVel">🏍️ Velocidade nas ruas</button><button class="btn s" id="bDemo">Ver demonstração</button><button class="btn s" id="bPdf">⬇ Relatório PDF</button><button class="btn s" id="bSair">Sair</button></div>
  <div class="wrap">
   <div class="card" style="position:relative;overflow:hidden"><div id="mapa"></div><div id="vazio" class="vazio hide"><div id="vazioT"></div></div><div id="demoTag" class="demo hide">DEMONSTRAÇÃO · DADOS FICTÍCIOS</div>
-   <div class="leg">Entregas por região<div class="grad"></div><span class="mu">menos</span><span class="mu" style="float:right">mais</span></div></div>
-  <div class="card side"><h3>Filtros</h3><div class="flt" id="fCat"></div><div class="flt" id="fDia"></div><div class="flt" id="fFx"></div>
+   <div class="leg" id="legD">Entregas por região<div class="grad"></div><span class="mu">menos</span><span class="mu" style="float:right">mais</span></div><div class="leg hide" id="legV"></div></div>
+  <div class="card side hide" id="sideV"></div><div class="card side" id="sideD"><h3>Filtros</h3><div class="flt" id="fCat"></div><div class="flt" id="fDia"></div><div class="flt" id="fFx"></div>
    <div class="kp"><div class="k"><b id="kT">–</b><span>entregas no mês</span></div><div class="k"><b id="kV">–</b><span>vs. mês anterior</span></div><div class="k"><b id="kC">–</b><span>clientes distintos</span></div></div>
    <div><h3 style="margin:4px 0 6px">Categorias</h3><div id="lCat"></div></div>
    <div><h3 style="margin:4px 0 6px">Horário dos pedidos</h3><div class="hr" id="hr"></div><div class="mu" style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px"><span>10h</span><span>16h</span><span>23h</span></div></div>
@@ -84,19 +84,46 @@ $('#lS').onkeydown=e=>{if(e.key==='Enter')$('#lB').click()};$('#bSair').onclick=
 $('#bPdf').onclick=()=>window.print();
 let camVel=null;
 $('#vFecha').onclick=()=>$('#dVel').style.display='none';
-$('#bVel').onclick=async()=>{let r;try{r=(await fn('velocidadeRuas')({})).data}catch(e){toast('⚠ '+esc(e.message));return}
+const _velAntigo=async()=>{let r;try{r=(await fn('velocidadeRuas')({})).data}catch(e){toast('⚠ '+esc(e.message));return}
  const rs=r.ruas||[];const corV=v=>v<15?'#ef4444':v<25?'#f97316':v<35?'#facc15':'#22c55e';
  $("#vLista").innerHTML=rs.length?`<div style="overflow-x:auto"><table style="width:100%;min-width:520px;border-collapse:collapse;font-size:13px"><tr style="color:#9aa0aa;text-align:left"><th style="padding:6px">Rua</th><th>Média</th><th>Passagens</th><th>Km medidos</th><th>Mais lenta às</th></tr>${rs.map(x=>{const hs=Object.entries(x.horas||{}).filter(([h,v])=>v>0).sort((a,b)=>a[1]-b[1]);return`<tr style="border-top:1px solid #22262e"><td style="padding:7px 6px"><b>${esc(x.rua)}</b></td><td><b style="color:${corV(x.kmh)}">${x.kmh} km/h</b></td><td>${x.n}</td><td>${x.km}</td><td class="mu">${hs.length?hs[0][0]+'h ('+hs[0][1]+' km/h)':'–'}</td></tr>`}).join("")}</table></div>`:'<p class="mu">Ainda sem medições. Elas aparecem conforme os motoboys fazem percursos com o app atualizado.</p>';
  if(camVel)camVel.clearLayers();camVel=L.layerGroup().addTo(mapa);rs.forEach(x=>L.circleMarker([x.lat,x.lng],{radius:6+Math.min(14,x.n),color:'#111',weight:1,fillColor:corV(x.kmh),fillOpacity:.85}).bindTooltip(`${esc(x.rua)}: ${x.kmh} km/h`).addTo(camVel));
  $('#dVel').style.display='flex'};
-$('#bDemo').onclick=()=>{demo=!demo;$('#bDemo').textContent=demo?'Ver dados reais':'Ver demonstração';carrega()};
+$('#bDemo').onclick=()=>{demo=!demo;$('#bDemo').textContent=demo?'Ver dados reais':'Ver demonstração';modo==='vel'?carregaVel():carrega()};
+// ---------- velocidade por trecho ----------
+let modo='dem',velLim=20,velDados=null,velLay=null;
+$('#bVel').onclick=()=>{modo=modo==='vel'?'dem':'vel';$('#bVel').textContent=modo==='vel'?'🗺️ Mapa de demanda':'🏍️ Velocidade nas ruas';
+ ['#sideD','#legD'].forEach(x=>$(x).classList.toggle('hide',modo==='vel'));['#sideV','#legV'].forEach(x=>$(x).classList.toggle('hide',modo!=='vel'));$('#mes').style.display=modo==='vel'?'none':'';
+ const tt=[...document.querySelectorAll('h1,h2,h3,b,span,div')].find(e=>!e.children.length&&/^(Mapa de demanda|Velocidade nas ruas)$/.test(e.textContent.trim()));if(tt)tt.textContent=modo==='vel'?'Velocidade nas ruas':'Mapa de demanda';if(modo==='vel'){if(calor){mapa.removeLayer(calor);calor=null}cam.clearLayers();$('#vazio').classList.add('hide');carregaVel()}else{if(velLay)velLay.clearLayers();carrega()}};
+async function carregaVel(){$('#demoTag').classList.toggle('hide',!demo);
+ if(demo)velDados=exemploVel();else{try{velDados=(await fn('velocidadeMapa')({})).data.trechos||[]}catch(e){toast('⚠ '+esc(e.message));return}}desenhaVel(true)}
+const fmtS=sg=>sg>=60?Math.floor(sg/60)+' min '+Math.round(sg%60)+' s':Math.round(sg)+' s';
+function desenhaVel(enq){const ts=velDados||[];if(!velLay)velLay=L.layerGroup().addTo(mapa);velLay.clearLayers();
+ const ac=ts.filter(t=>t.kmh>=velLim),ab=ts.filter(t=>t.kmh<velLim);
+ ts.forEach(t=>L.polyline([t.a,t.b],{color:'#fff',weight:11,opacity:.9,lineCap:'round',interactive:false}).addTo(velLay));
+ ts.forEach(t=>{const c=t.kmh>=velLim?'#16a34a':'#dc2626';
+  L.polyline([t.a,t.b],{color:c,weight:7,opacity:.95,lineCap:'round'}).bindTooltip(`<b>${esc(t.rua||'Trecho')}</b><br>Média: <b style="color:${t.kmh>=velLim?'#4ade80':'#f87171'}">${t.kmh} km/h</b><br>${t.m} m em ${fmtS(t.seg)}<br><span style="color:#9aa0aa">${t.n} ${t.n===1?'passagem':'passagens'}</span>`,{className:'tt',sticky:true}).addTo(velLay)});
+ $('#legV').innerHTML=`Velocidade média do trecho<div style="display:flex;gap:12px;margin-top:6px"><span><i style="display:inline-block;width:18px;height:6px;border-radius:3px;background:#16a34a;vertical-align:middle"></i> ${velLim} km/h ou mais</span><span><i style="display:inline-block;width:18px;height:6px;border-radius:3px;background:#dc2626;vertical-align:middle"></i> abaixo de ${velLim}</span></div>`;
+ const lentos=ts.filter(t=>t.n>=1).sort((a,b)=>a.kmh-b.kmh).slice(0,6);
+ $('#sideV').innerHTML=`<h3>Velocidade nas ruas</h3><p class="mu" style="margin:0;font-size:12.5px">Cada traço é um trecho de ~120 m. Conta só o tempo em movimento: parado no semáforo ou na entrega não entra.</p>
+  <div><h3 style="margin:4px 0 6px">Separar em</h3><div class="flt" id="fLim">${[10,15,20,30,40].map(v=>`<button class="f${v===velLim?' on':''}" data-v="${v}">${v} km/h</button>`).join('')}</div></div>
+  <div class="kp"><div class="k"><b>${ts.length}</b><span>trechos medidos</span></div><div class="k"><b style="color:#4ade80">${ac.length}</b><span>${velLim} km/h ou mais</span></div><div class="k"><b style="color:#f87171">${ab.length}</b><span>abaixo de ${velLim}</span></div></div>
+  <div><h3 style="margin:4px 0 6px">Trechos mais lentos</h3><div id="lLen" style="font-size:13px;line-height:1.5">${lentos.map((t,i)=>`<div class="ll" data-i="${i}" style="cursor:pointer;padding:6px 0;border-bottom:1px solid #2a2f37">🐢 <b>${esc(t.rua||'Trecho')}</b> · <b style="color:#f87171">${t.kmh} km/h</b><br><span class="mu">${t.m} m em ${fmtS(t.seg)} · ${t.n} ${t.n===1?'passagem':'passagens'}</span></div>`).join('')||'<span class="mu">Ainda sem trechos medidos. Eles aparecem conforme os motoboys rodam com o app.</span>'}</div></div>`;
+ $('#sideV').querySelectorAll('#fLim button').forEach(b=>b.onclick=()=>{velLim=+b.dataset.v;desenhaVel(false)});
+ $('#sideV').querySelectorAll('.ll').forEach(d=>d.onclick=()=>{const t=lentos[+d.dataset.i];mapa.fitBounds(L.latLngBounds([t.a,t.b]).pad(2));window.scrollTo({top:0,behavior:'smooth'})});
+ if(enq&&ts.length)mapa.fitBounds(L.latLngBounds(ts.flatMap(t=>[t.a,t.b])).pad(.15))}
+function exemploVel(){const out=[];let s=3;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ const rotas=[{rua:'Av. Nossa Senhora de Fátima',p0:[-22.8805,-43.4705],d:[.0003,.00095],n:22,v:i=>i<9?38+rnd()*8:i<15?7+rnd()*4:28+rnd()*6},
+  {rua:'Rua Santa Joana',p0:[-22.8755,-43.468],d:[-.00098,.0002],n:12,v:i=>18+rnd()*14},
+  {rua:'Estrada do Campinho',p0:[-22.8835,-43.4655],d:[.0007,.0007],n:14,v:i=>i%5<2?9+rnd()*5:30+rnd()*10}];
+ rotas.forEach(r=>{let a=r.p0;for(let i=0;i<r.n;i++){const b=[a[0]+r.d[0]*(1+rnd()*.1),a[1]+r.d[1]*(1+rnd()*.1)];const kmh=Math.round(r.v(i)*10)/10,m=Math.round(110+rnd()*25);out.push({a,b,rua:r.rua,n:1+Math.floor(rnd()*30),m,seg:Math.round(m/(kmh/3.6)*10)/10,kmh});a=b}});return out}
 function ini(){const m=$('#mes');const d=new Date(Date.now()-3*3600e3);m.innerHTML='';for(let i=0;i<12;i++){const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-i,1));const v=x.toISOString().slice(0,7);m.innerHTML+=`<option value="${v}">${x.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</option>`}
  m.onchange=carrega;mapa=L.map('mapa').setView([-22.88,-43.45],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapa);cam=L.layerGroup().addTo(mapa);carrega()}
 function chips(id,ops,k){$(id).innerHTML=ops.map(([v,n])=>`<button class="f${filtro[k]===v?' on':''}" data-v="${esc(v)}">${esc(n)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{filtro[k]=b.dataset.v;carrega()})}
 async function carrega(){chips('#fDia',[['','Todos os dias'],['semana','Seg–Qui'],['fim','Sex–Dom']],'dias');chips('#fFx',[['','Dia todo'],['almoco','Almoço'],['noite','Noite']],'faixa');
  $('#demoTag').classList.toggle('hide',!demo);
  if(demo){dados=exemplo();desenha();return}
- try{dados=(await fn('demandaMapa')({mes:$('#mes').value,...filtro})).data}catch(e){toast('⚠ '+esc(e.message));return}desenha()}
+ try{dados=(await fn('demandaMapa')({mes:$('#mes').value,minimo:1,...filtro})).data}catch(e){toast('⚠ '+esc(e.message));return}desenha()}
 function cor(v){const st=[[0,[34,197,94]],[.4,[250,204,21]],[.7,[249,115,22]],[1,[239,68,68]]];for(let i=0;i<st.length-1;i++){const[a,ca]=st[i],[b,cb]=st[i+1];if(v<=b){const t=(v-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(',')})`}}return'rgb(239,68,68)'}
 // Mancha de calor: cada região soma uma "nuvem"; quanto mais pedidos, mais escura a cor
 const Calor=L.Layer.extend({
@@ -132,7 +159,7 @@ function desenha(){const d=dados;const cats=Object.keys(d.cats||{}).sort((a,b)=>
  $('#vazio').classList.toggle('hide',cs.length>0);
  $('#vazioT').innerHTML=`<h3>Ainda não há regiões para mostrar</h3><p class="mu" style="margin-top:6px">${d.total} entrega(s) registrada(s) neste mês. ${d.escondidas?d.escondidas+' região(ões) escondida(s) por terem menos de '+d.minimo+' clientes. ':''}O mapa enche conforme os motoboys concluem entregas.</p>`;
  $('#lOp').innerHTML=cs.slice().sort((a,b)=>b.n-a.n).slice(0,4).map(c=>{const t=Object.entries(c.cats).sort((a,b)=>b[1]-a[1])[0];return`📍 ${c.n} entregas · mais pedido: <b>${esc(t[0])}</b> · pico ${DIAS[c.pico.dow]} ${c.pico.hora}h`}).join('<br>')||'<span class="mu">–</span>';
- $('#lock').textContent=`🔒 Só totais por região (~0,5 km²). Regiões com menos de ${d.minimo} clientes não aparecem. Nenhum nome, telefone ou endereço é guardado neste mapa.`}
+ $('#lock').textContent=`🔒 Só totais por região (~0,5 km²). ${d.minimo>1?'Regiões com menos de '+d.minimo+' clientes não aparecem. ':''}Nenhum nome, telefone ou endereço é guardado neste mapa.`}
 function exemplo(){const S=0.0032,cs=[],C=['Pizzaria','Hamburgueria','Açaí','Japonês','Farmácia'];const cen=[[-22.903,-43.56,1],[-22.875,-43.465,.8],[-22.88,-43.4,.6],[-22.86,-43.52,.5]];let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
  for(let q=-14;q<=14;q++)for(let r=-9;r<=9;r++){const lng=-43.48+S*Math.sqrt(3)*(q+r/2),lat=-22.88+S*1.5*r;const v=cen.reduce((a,[la,lo,w])=>a+w*Math.exp(-((la-lat)**2+(lo-lng)**2)/(2*0.018**2)),0)+rnd()*.1;if(v<.2)continue;
   const n=Math.round(v*420),cats={};C.forEach((c,i)=>cats[c]=Math.round(n*[.42,.26,.18,.09,.05][i]*(0.7+rnd()*.6)));cs.push({lat,lng,n,clientes:Math.round(n*.6),cats,pico:{dow:rnd()<.6?5:6,hora:19+Math.floor(rnd()*3)}})}

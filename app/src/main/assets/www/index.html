@@ -1384,7 +1384,7 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
  const r=nav.r,pr=project(myPos);
  if(pr.d>45&&!nav.arrived){if(++nav.off>=3&&Date.now()-nav.lastRe>8000){nav.off=0;say('Recalculando.',true);rotear(false);return}}else nav.off=0;
  const s=pr.s;while(nav.k<r.steps.length-1&&r.st[nav.k]<=s+8)nav.k++;
- if(pr.d<30)velRua(r.steps[Math.max(0,nav.k-1)]);
+ velRua(r.steps[Math.max(0,nav.k-1)]);
  const resta=r.tot-s,min=Math.max(1,Math.round(resta/r.tot*r.dur/60));
  $('#nrest').textContent=`${min} min · ${tela(resta)}`;$('#nclock').textContent=new Date(Date.now()+min*60000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
  if(resta<35||hav(myPos,[P().paradas[nav.idx].lat,P().paradas[nav.idx].lon])<30){if(!nav.arrived)chegou();return}
@@ -1598,15 +1598,19 @@ async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=Strin
 
 /* ---------- velocidade por rua (anônimo, para o histórico do Motool) ---------- */
 let velAtual=null,velBuf=[],velUlt=null,velEnvio=0;
-function velRua(st){if(!myPos||!st)return;const rua=(st.name||st.ref||'').trim();const agora=Date.now();
+// trechos de ~120 m: distância e tempo só em movimento (parado no semáforo ou na entrega não conta)
+let velSeg=null;
+function velRua(st){if(!myPos)return;const rua=st?(st.name||st.ref||'').trim():'';const agora=Date.now();
  if(velUlt){const dt=(agora-velUlt.t)/1000,dm=hav([velUlt.lat,velUlt.lon],myPos);
-  if(rua&&velAtual&&velAtual.rua===rua&&dt>0&&dt<15&&dm/dt<34){velAtual.m+=dm;velAtual.s+=dt}}
+  if(dt>15||dt<=0||dm/dt>34){velSeg=null}
+  else if(velSeg&&dm/dt>=0.8){velSeg.m+=dm;velSeg.s+=dt;if(rua&&!velSeg.rua)velSeg.rua=rua}}
  velUlt={t:agora,lat:myPos[0],lon:myPos[1]};
- if(!velAtual||velAtual.rua!==rua){velFecha();if(rua)velAtual={rua,m:0,s:0,lat:myPos[0],lng:myPos[1],h:new Date(agora-3*3600e3).getUTCHours()}}
- if(velBuf.length>=10||(velBuf.length&&agora-velEnvio>300000))velEnvia()}
-function velFecha(){if(velAtual&&velAtual.m>=80&&velAtual.s>=8)velBuf.push(velAtual);velAtual=null}
-function velEnvia(){if(!fbUser||!velBuf.length)return;const tr=velBuf.splice(0,20).map(v=>({rua:v.rua,m:Math.round(v.m),s:Math.round(v.s),lat:v.lat,lng:v.lng,h:v.h}));velEnvio=Date.now();
- fnC('velocidadeRegistrar')({trechos:tr}).catch(()=>{velBuf.unshift(...tr.map(t=>({...t})))})}
+ if(!velSeg)velSeg={a:[myPos[0],myPos[1]],m:0,s:0,rua,h:new Date(agora-3*3600e3).getUTCHours()};
+ else if(velSeg.m>=120){if(velSeg.s>=3)velBuf.push({...velSeg,b:[myPos[0],myPos[1]]});velSeg={a:[myPos[0],myPos[1]],m:0,s:0,rua,h:new Date(agora-3*3600e3).getUTCHours()}}
+ if(velBuf.length>=15||(velBuf.length&&agora-velEnvio>300000))velEnvia()}
+function velFecha(){velSeg=null}
+function velEnvia(){if(!fbUser||!velBuf.length)return;const tr=velBuf.splice(0,30).map(v=>({a:v.a.map(x=>+x.toFixed(5)),b:v.b.map(x=>+x.toFixed(5)),m:Math.round(v.m),s:Math.round(v.s*10)/10,rua:v.rua,h:v.h}));velEnvio=Date.now();
+ fnC('velocidadeTrechos')({trechos:tr}).catch(()=>{velBuf.unshift(...tr)})}
 
 try{juntarAbertos()}catch(e){console.warn('juntar',e)}
 }

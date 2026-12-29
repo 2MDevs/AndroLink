@@ -116,7 +116,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     const d = req.data || {};
     const mes = /^\d{4}-\d{2}$/.test(d.mes || '') ? d.mes : hojeBR().slice(0, 7);
     const ant = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
-    const MIN = Math.max(3, Math.min(50, Number(d.minimo) || 10));
+    const MIN = Math.max(1, Math.min(50, Number(d.minimo) || 10));
     const [q, qa] = await Promise.all([db.collection('demanda').where('mes', '==', mes).get(), db.collection('demanda').where('mes', '==', ant).get()]);
     const filtra = (x) => (!d.cat || x.cat === d.cat) && (!DOW[d.dias] || DOW[d.dias].includes(x.dow)) && (d.faixa !== 'almoco' || (x.hora >= 10 && x.hora < 15)) && (d.faixa !== 'noite' || x.hora >= 18 || x.hora < 2);
     const regs = q.docs.map((x) => x.data()).filter(filtra);
@@ -574,10 +574,39 @@ module.exports = (db, FV, W, admins = () => []) => {
     return { ruas: q.docs.map((x) => { const v = x.data(); return { rua: v.rua, lat: v.lat, lng: v.lng, km: Math.round(v.m / 100) / 10, kmh: v.s ? Math.round((v.m / v.s) * 3.6 * 10) / 10 : 0, n: v.n || 0,
       horas: Object.fromEntries(Object.entries(v.horas || {}).map(([h, o]) => [h, o.s ? Math.round((o.m / o.s) * 3.6) : 0])) }; }) };
   });
+  // ---------- velocidade por trecho (~120 m), anônima: só o traçado, distância, tempo em movimento e hora ----------
+  const velocidadeTrechos = onCall(async (req) => {
+    login(req);
+    const tr = Array.isArray(req.data && req.data.trechos) ? req.data.trechos.slice(0, 30) : [];
+    const lote = db.batch(); let n = 0; const vistos = new Set();
+    for (const t of tr) {
+      const a = Array.isArray(t.a) ? t.a.map(num) : [], b = Array.isArray(t.b) ? t.b.map(num) : [];
+      const m = num(t.m), sg = num(t.s), h = Math.max(0, Math.min(23, Math.round(num(t.h) || 0)));
+      if (a.length !== 2 || b.length !== 2 || a.concat(b).some((x) => x == null) || !(m >= 60 && m <= 400) || !(sg >= 3) || m / sg > 34) continue;
+      const mla = (a[0] + b[0]) / 2, mlo = (a[1] + b[1]) / 2;
+      const id = 't' + Math.round(mla / 0.001) + '_' + Math.round(mlo / 0.001);
+      if (vistos.has(id)) continue; vistos.add(id);
+      lote.set(db.doc(`trechos/${id}`), {
+        a, b, rua: txt(t.rua, 80), m: FV.increment(m), s: FV.increment(sg), n: FV.increment(1),
+        horas: { [h]: { m: FV.increment(m), s: FV.increment(sg), n: FV.increment(1) } }, atualizado: FV.serverTimestamp(),
+      }, { merge: true });
+      n++;
+    }
+    if (n) await lote.commit();
+    return { ok: true, gravados: n };
+  });
+  const velocidadeMapa = onCall(async (req) => {
+    const uid = login(req);
+    if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só o admin vê a velocidade.');
+    const q = await db.collection('trechos').orderBy('n', 'desc').limit(5000).get();
+    return { trechos: q.docs.map((x) => { const v = x.data(); const ns = v.n || 1;
+      return { a: v.a, b: v.b, rua: v.rua || '', n: v.n || 0, m: Math.round(v.m / ns), seg: Math.round((v.s / ns) * 10) / 10, kmh: v.s ? Math.round((v.m / v.s) * 3.6 * 10) / 10 : 0,
+        horas: Object.fromEntries(Object.entries(v.horas || {}).map(([hh, o]) => [hh, o.s ? Math.round((o.m / o.s) * 3.6) : 0])) }; }) };
+  });
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, velocidadeTrechos, velocidadeMapa, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
     lembrar, lembrarRua,
   };
 };
