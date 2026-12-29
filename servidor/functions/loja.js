@@ -410,12 +410,12 @@ module.exports = (db, FV, W, admins = () => []) => {
     const lista = cs.docs.map((x) => {
       const c = x.data(); const ends = c.enderecos || [];
       const loc = ends.find((e) => e.lat != null && !e.preferirMoto) ? 'cliente' : ends.find((e) => e.mLat != null) ? 'motoboy' : '';
-      return { tel: c.tel || x.id, nome: c.nome || '', end: c.ultimoEnd || (ends[0] && ends[0].end) || '', ultima: c.ultimaCompra || 0,
+      return { id: x.id, tel: c.tel || x.id, nome: c.nome || '', end: c.ultimoEnd || (ends[0] && ends[0].end) || '', ultima: c.ultimaCompra || 0,
         tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[mesAt] || 0 })),
         compras: Object.values(c.tags || {}).reduce((a, t) => a + (t.total || 0), 0), nEnd: ends.length, loc,
         ends: ends.map((e) => ({ end: e.end || '', loc: e.preferirMoto && e.mLat != null ? 'motoboy' : e.lat != null ? 'cliente' : e.mLat != null ? 'motoboy' : '', usado: e.usadoEm || 0 })) };
     });
-    rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
+    rs.docs.forEach((x) => { const r = x.data(); (r.moradores || []).forEach((m) => lista.push({ ruaId: x.id, chave: m.chave, tel: '', nome: m.nome, end: r.rua || '', ultima: m.usado || m.em || 0,
       tags: m.tipo ? [{ nome: m.tipo, total: m.n || 1, mes: 0 }] : [], compras: m.n || 1, nEnd: 1, loc: m.fonte || 'motoboy' })); });
     lista.sort((a, b) => b.ultima - a.ultima);
     return { clientes: juntarClientes(lista) };
@@ -431,7 +431,8 @@ module.exports = (db, FV, W, admins = () => []) => {
     for (const c of lista) {
       if (!c.tel) { semTel.push(c); continue; }
       const k = chaveTel(c.tel); const o = porTel.get(k);
-      if (!o) { porTel.set(k, { ...c, ends: [...(c.ends || [])], tags: (c.tags || []).map((t) => ({ ...t })) }); continue; }
+      if (!o) { porTel.set(k, { ...c, ids: [c.id], ends: [...(c.ends || [])], tags: (c.tags || []).map((t) => ({ ...t })) }); continue; }
+      o.ids.push(c.id);
       if (String(c.tel).length > String(o.tel).length) o.tel = c.tel;
       if ((c.nome || '').length > (o.nome || '').length) o.nome = c.nome;
       if (c.ultima > o.ultima) { o.ultima = c.ultima; if (c.end) o.end = c.end; }
@@ -452,6 +453,40 @@ module.exports = (db, FV, W, admins = () => []) => {
     }
     return comTel.concat(sobra).sort((a, b) => b.ultima - a.ultima);
   }
+
+  // ---------- admin: editar cliente (nome, tags, endereços) ----------
+  const clienteEditar = onCall(async (req) => {
+    const uid = login(req); if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só admin.');
+    const d = req.data || {}; const mes = hojeBR().slice(0, 7);
+    if (d.ruaId) {
+      const ref = db.doc(`ruas/${String(d.ruaId).replace(/[^a-z0-9_.-]/gi, '')}`);
+      await db.runTransaction(async (t) => {
+        const v = (await t.get(ref)).data() || {}; let ms = v.moradores || [];
+        if (d.apagar) ms = ms.filter((m) => m.chave !== d.chave);
+        else ms = ms.map((m) => m.chave !== d.chave ? m : { ...m, ...(d.nome ? { nome: txt(d.nome, 60) } : {}), ...(d.tipo !== undefined ? { tipo: txt(d.tipo, 30) } : {}) });
+        t.set(ref, { moradores: ms }, { merge: true });
+      });
+      return { ok: true };
+    }
+    const ids = (Array.isArray(d.ids) ? d.ids : [d.tel]).map((x) => String(x || '').replace(/\D/g, '')).filter((x) => x.length >= 10).slice(0, 5);
+    if (!ids.length) throw new HttpsError('invalid-argument', 'Telefone inválido.');
+    for (const id of ids) {
+      const ref = db.doc(`clientes/${id}`);
+      if (d.apagar) { await ref.delete(); continue; }
+      await db.runTransaction(async (t) => {
+        const v = (await t.get(ref)).data(); if (!v) return;
+        const up = {}; if (d.nome) up.nome = txt(d.nome, 60);
+        if (Array.isArray(d.tags)) {
+          const ant = v.tags || {}; const novas = {};
+          d.tags.slice(0, 10).forEach((nm) => { const k = chaveEnd(nm).slice(0, 20); if (k) novas[k] = ant[k] || { nome: txt(nm, 30), total: 1, meses: { [mes]: 1 } }; });
+          up.tags = novas;
+        }
+        if (typeof d.rmEnd === 'string') up.enderecos = (v.enderecos || []).filter((e) => (e.end || '') !== d.rmEnd);
+        t.update(ref, up);
+      });
+    }
+    return { ok: true };
+  });
 
   // ---------- moradores por rua: sem telefone, o "uid" é rua + nome ----------
   const chaveNome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -542,7 +577,7 @@ module.exports = (db, FV, W, admins = () => []) => {
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido },
+    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
     lembrar, lembrarRua,
   };
 };
