@@ -281,9 +281,12 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
         await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
         const conf = WA_CONFIRMAR.value();
         if (conf) await graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: ev.de, type: 'text', text: { body: conf } });
-      } else if (ev.tipo === 'texto' && ev.texto) {
+      } else if ((ev.tipo === 'texto' && ev.texto) || ev.tipo === 'outro') {
+        const rot = { audio: '🎤 Áudio', image: '📷 Foto', video: '🎬 Vídeo', sticker: '🙂 Figurinha', document: '📄 Arquivo', contacts: '👤 Contato' };
+        const texto = ev.tipo === 'texto' ? ev.texto : ((rot[ev.formato] || 'Mensagem') + (ev.legenda ? ': ' + ev.legenda : ''));
         await db.collection(`usuarios/${c.uid}/mensagens`).doc(ev.id).set({
-          paradaId: c.paradaId, rua: c.rua, nome: c.nome, texto: ev.texto, aplicado: false, em: FV.serverTimestamp(),
+          paradaId: c.paradaId, rua: c.rua, nome: c.nome, texto, formato: ev.tipo === 'texto' ? 'texto' : ev.formato,
+          midia: ev.midia || '', mime: ev.mime || '', tel: ev.de, aplicado: false, em: FV.serverTimestamp(),
         });
         await db.doc(`usuarios/${c.uid}`).set({ locSinal: FV.serverTimestamp() }, { merge: true });
       }
@@ -324,6 +327,40 @@ exports.avisoCliente = onCall(async (req) => {
   await graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: chave, type: 'text', text: { body: AVISOS[tipo](nome) } });
   await db.doc(`janelas/${chave}`).set({ avisos: { [tipo]: Date.now() } }, { merge: true });
   return { ok: true };
+});
+
+// ================= Chat com o cliente (texto livre, só com a janela de 24h aberta: sem custo) =================
+async function janelaDe(uid, tel) {
+  const para = W.normTel(tel); if (!para) return null;
+  for (const n of W.variacoes(para)) { const j = await db.doc(`janelas/${n}`).get(); if (j.exists) { const d = j.data(); return { chave: n, d }; } }
+  return null;
+}
+exports.chatEnviar = onCall({ secrets: [WA_TOKEN] }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  const d = req.data || {}; const texto = String(d.texto || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!texto) throw new HttpsError('invalid-argument', 'Mensagem vazia.');
+  const jan = await janelaDe(req.auth.uid, d.tel);
+  if (!jan || jan.d.uid !== req.auth.uid || Date.now() - (jan.d.em || 0) > 23.5 * 3600e3) return { ok: false, motivo: 'janela' };
+  if (Date.now() - (jan.d.ultChat || 0) < 3000) return { ok: false, motivo: 'rapido' };
+  const { ok, j } = await graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: jan.chave, type: 'text', text: { body: texto } });
+  if (!ok) { logger.warn('chatEnviar', j && j.error ? j.error.message : ''); return { ok: false, motivo: 'meta' }; }
+  await db.doc(`janelas/${jan.chave}`).set({ ultChat: Date.now() }, { merge: true });
+  return { ok: true, em: Date.now() };
+});
+// Áudio ou foto do cliente: o servidor baixa da Meta e devolve para o app tocar (só do próprio motoboy)
+exports.chatMidia = onCall({ secrets: [WA_TOKEN] }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
+  const mid = String((req.data || {}).midia || '').slice(0, 80);
+  if (!mid) throw new HttpsError('invalid-argument', 'Sem mídia.');
+  const q = await db.collection(`usuarios/${req.auth.uid}/mensagens`).where('midia', '==', mid).limit(1).get();
+  if (q.empty) throw new HttpsError('permission-denied', 'Mídia de outra conversa.');
+  const h = { Authorization: `Bearer ${WA_TOKEN.value()}` };
+  const info = await (await fetch(`${GRAPH}/${mid}`, { headers: h })).json();
+  if (!info.url) throw new HttpsError('not-found', 'A Meta não tem mais esse arquivo.');
+  const r = await fetch(info.url, { headers: h });
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > 4e6) throw new HttpsError('out-of-range', 'Arquivo grande demais.');
+  return { mime: info.mime_type || q.docs[0].data().mime || 'audio/ogg', base64: buf.toString('base64') };
 });
 
 // ================= Recarga de créditos pela InfinitePay =================

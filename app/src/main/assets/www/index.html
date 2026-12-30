@@ -116,6 +116,30 @@ input,select,textarea{background:var(--pn2);border:1px solid var(--ln);border-ra
 #rdlg .rgraf{background:#fff;border:0;padding:0}#rdlg .rgh b,#rdlg .rgf b{color:#111}#rdlg .rgh,#rdlg .rgf{color:#6b7280}
 #rdlg .glist button{background:#f9fafb!important;color:#111827!important;border:1px solid #eef0f3!important}#rdlg .glist small{color:#6b7280!important}
 #rdlg h3{color:#111827}#rN{display:none}
+
+.cbal{position:fixed;left:12px;right:12px;z-index:1600;background:#fff;color:#111;border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 28px #0007}
+.cbal.hide,.csh.hide{display:none}
+.cbal .av,.csh .hd .av{width:40px;height:40px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-weight:900;color:#fff;flex:none}
+.cbal b{font-size:14.5px}.cbal p{margin:2px 0 0;font-size:15px;color:#374151;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cbal .ct{margin-left:auto;background:#dc2626;color:#fff;border-radius:99px;min-width:24px;height:24px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;padding:0 6px}
+.cbal .sp{font-size:12px;color:#16a34a;font-weight:700}
+.csh{position:fixed;left:0;right:0;bottom:0;top:12%;z-index:1700;background:#f3f4f6;border-radius:24px 24px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px #0008;color:#111}
+.csh .hd{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-radius:24px 24px 0 0;border-bottom:1px solid #e5e7eb}
+.csh .hd small{display:block;color:#6b7280;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csh .hd .x{width:42px;min-height:42px;padding:0;border-radius:50%;border:1px solid #e5e7eb;background:#fff;color:#111;font-size:19px;flex:none}
+.csh .hd .tel{width:42px;min-height:42px;padding:0;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:18px;margin-left:auto;flex:none}
+.csh .ms{flex:1;padding:14px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.csh .m{max-width:80%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.3;word-wrap:break-word}.csh .m small{display:block;font-size:11px;color:#6b7280;margin-top:3px;text-align:right}
+.csh .m.c{background:#fff;align-self:flex-start;border-bottom-left-radius:4px}.csh .m.e{background:#fff3bf;align-self:flex-end;border-bottom-right-radius:4px}
+.csh .m.f{opacity:.55}.csh .m button{background:#f3f4f6;border:0;border-radius:99px;min-height:34px;padding:0 12px;font-weight:700;color:#111}
+.csh .m img,.csh .m audio{max-width:100%;border-radius:10px;display:block;margin-top:4px}
+.csh .sg{background:#fff;padding:12px 12px calc(16px + env(safe-area-inset-bottom));border-top:1px solid #e5e7eb}
+.csh .sg h5{margin:0 0 8px;font-size:12px;color:#6b7280;font-weight:700;letter-spacing:.3px}
+.csh .sg .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.csh .sg .g button{min-height:56px;border-radius:14px;border:1.5px solid #e5e7eb;background:#f9fafb;color:#111;font-weight:800;font-size:14.5px;text-align:left;padding:8px 12px}
+.csh .sg .g button.p{background:#ffcc00;border-color:#ffcc00}
+.csh .sg .tts{display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;margin-top:10px;min-height:32px}.csh .sg .tts b{margin-left:auto}
+.csh .vazio{margin:auto;color:#6b7280;text-align:center;font-size:14px}
+.neta .nchat{position:relative;width:40px;min-height:40px;padding:0;border-radius:50%;background:#fff;border:0;font-size:18px;margin-left:auto;margin-right:8px;flex:none}.neta .nchat i{position:absolute;top:-3px;right:-3px;background:#dc2626;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;display:none;place-items:center}.neta .nchat i.on{display:grid}.neta .nchat+.nsk{margin-left:0}
 </style>
 </head>
 <body data-v="home">
@@ -434,7 +458,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div id="gift" role="dialog" aria-modal="true"><canvas id="gcv"></canvas><div class="gin"><div class="gbox">🎁</div><h1>Parabéns!</h1><p class="gsub">Você ganhou créditos do Motool</p><div class="gnum" id="gnum"></div><div class="gmot" id="gmot"></div><div class="gsal" id="gsal"></div><button class="pri big gbt" id="gok">Oba, valeu! 🛵</button></div></div>
 
 <div id="navbot">
-  <div class="neta"><b id="nclock">--:--</b><span id="nrest"></span><span id="ncount"></span><button class="nsk" id="nskip">Pular ›</button><button class="wab nwa2" id="nwa" aria-label="Cliente" style="display:none"></button><button id="nexit" aria-label="Sair da navegação"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="neta"><b id="nclock">--:--</b><span id="nrest"></span><span id="ncount"></span><button class="nchat" id="nchat" aria-label="Conversa com o cliente">💬<i id="nchatN"></i></button><button class="nsk" id="nskip">Pular ›</button><button class="wab nwa2" id="nwa" aria-label="Cliente" style="display:none"></button><button id="nexit" aria-label="Sair da navegação"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="nnext"><i id="nnum">1</i><div><b id="nname">—</b><small id="nend"></small></div></div>
   <div class="row nrowb">
     <button class="ghost" id="nchg" style="min-height:58px;display:none;border-color:var(--am);color:var(--am);font-weight:800">📍 Cheguei</button>
@@ -453,6 +477,10 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <div class="dlg" id="fdlg"><div class="card"><h3 id="fT" style="font-size:24px"></h3><p id="fM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="fL"></div>
  <div class="dots" id="fD" style="margin:12px 0 0"></div>
  <button class="wab" id="fY" style="width:100%;margin-top:12px;min-height:56px;font-size:18px"></button><button class="ghost" id="fN" style="width:100%;margin-top:8px"></button></div></div>
+<div id="cbal" class="cbal hide" role="button" aria-label="Abrir conversa"><div class="av" id="cbAv">C</div><div style="min-width:0"><b id="cbNm"></b> <span class="sp" id="cbSp"></span><p id="cbTx"></p></div><div class="ct" id="cbCt">1</div></div>
+<div id="csh" class="csh hide"><div class="hd"><div class="av" id="chAv">C</div><div style="min-width:0"><b id="chNm"></b><small id="chEn"></small></div><button class="tel" id="chTel" aria-label="Ligar">📞</button><button class="x" id="chX" aria-label="Fechar">✕</button></div>
+ <div class="ms" id="chMs"></div>
+ <div class="sg"><h5>TOQUE PARA RESPONDER</h5><div class="g" id="chSg"></div><div class="tts" id="chTts"></div></div></div>
 <div class="dlg" id="rdlg"><div class="card"><div class="rtop"><button id="rBack" aria-label="Voltar">‹</button><h3 style="font-size:22px;margin:0">Seus créditos</h3></div><div class="rbx"><div id="rSaldo" class="rsaldo"></div><div id="rG" class="rgraf"></div></div><div class="rbx"><h3 style="font-size:19px;margin:0">Recarregar</h3><p class="mu sm" style="margin:4px 0 0">1 crédito = 1 cliente localizado. Pagamento por Pix ou cartão.</p><button class="ghost" id="rAd" style="display:none;width:100%;margin-top:12px;border:2px solid var(--ac);color:var(--ac);font-weight:800">🎬 Assistir anúncio e ganhar 1 crédito</button><p id="rAdM" class="mu sm" style="display:none;margin:6px 0 0;text-align:center"></p><div class="glist" id="rL"></div><p id="rM" class="mu sm" style="min-height:18px;margin:8px 0 0"></p></div><button class="ghost" id="rN" style="width:100%;margin-top:8px">Fechar</button></div></div>
 <div class="dlg" id="gdlg"><div class="card"><h3 style="font-size:24px">Localização recebida</h3><p id="gM" class="mu sm" style="margin:4px 0 0"></p><div class="glist" id="gL"></div><button class="ghost" id="gN" style="width:100%;margin-top:10px">Cancelar</button></div></div>
 <div class="dlg" id="dlg"><div class="card"><h3 id="dlgT" style="font-size:24px"></h3><p id="dlgM" class="mu"></p><div class="row2"><button class="ghost" id="dlgN">Cancelar</button><button class="pri" id="dlgY">Confirmar</button></div></div></div>
@@ -891,7 +919,12 @@ async function locRemota(doc){if(jaAplicados.has(doc.id))return;jaAplicados.add(
  if(nav&&cur===x.pp.id){glStops();return}
  if(view==='edit'&&cur===x.pp.id)renderEdit(true);else if(view==='home')renderHome()}
 function msgRemota(doc){if(jaAplicados.has(doc.id))return;jaAplicados.add(doc.id);const d=doc.data();doc.ref.update({aplicado:true}).catch(()=>{});const x=acharPorId(d.paradaId);
- if(x){x.s.ultimaMsg=d.texto;save()}say(`${d.nome||'Cliente'} respondeu: ${d.texto}`,false);toast(`💬 <b>${esc(d.nome||'Cliente')}:</b> ${esc(d.texto)}`);if(view==='edit')renderEdit()}
+ const em=d.em&&d.em.toMillis?d.em.toMillis():Date.now();
+ if(x){const s=x.s;s.ultimaMsg=d.texto;s.chat=s.chat||[];if(!s.chat.some(m=>m.id===doc.id)){s.chat.push({id:doc.id,de:'c',txt:d.texto,t:em,fmt:d.formato||'texto',midia:d.midia||''});s.chat.sort((a,b)=>a.t-b.t)}
+  if(!(chatAberto&&chatAberto.s===s))s.naoLidas=(s.naoLidas||0)+1;save()}
+ if(cfg.lerMsg!==false)say(`${(d.nome||'Cliente').split(' ')[0]} mandou: ${d.formato&&d.formato!=='texto'?d.texto.replace(/^\S+\s/,'um '):d.texto}`,false);
+ if(x&&view==='nav'){chatBalao(x.s,x.pp)}else toast(`💬 <b>${esc(d.nome||'Cliente')}:</b> ${esc(d.texto)}`);
+ if(chatAberto&&x&&chatAberto.s===x.s)chatPinta();if(view==='edit')renderEdit()}
 const ST={enviando:'enviando…',sent:'✓ enviada',delivered:'✓✓ entregue',read:'✓✓ lida',failed:'falhou'};
 function statusTxt(s){const st=statusMap[s.id];if(!st)return s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:'';
  return ` <span class="wst${st.status==='failed'?' f':''}">· ${ST[st.status]||st.status}${st.status==='failed'&&st.erro?' ('+esc(st.erro)+')':''}</span>${s.ultimaMsg?` <span class="wst">· 💬 ${esc(s.ultimaMsg)}</span>`:''}`}
@@ -1410,9 +1443,41 @@ function navTick(){if(!nav||!myPos)return;if(!nav.r){if(Date.now()-nav.lastRe>40
 // Avisos ao cliente (só saem se ele falou com a gente nas últimas 24h: sem custo)
 function avisoCli(s,tipo,manual){if(!s||!s.tel||!fbUser||(s.avisos||{})[tipo])return;
  fnC('avisoCliente')({tel:s.tel,tipo,nome:s.cliente||''}).then(r=>{const d=r.data||{};
-  if(d.ok){s.avisos=Object.assign(s.avisos||{},{[tipo]:Date.now()});save();if(manual){toast('✓ Cliente avisado que você chegou');$('#nchg').textContent='✓ Avisado';$('#nchg').disabled=true}}
+  if(d.ok){s.avisos=Object.assign(s.avisos||{},{[tipo]:Date.now()});(s.chat=s.chat||[]).push({de:'e',t:Date.now(),txt:tipo==='caminho'?`Oi${s.cliente?', '+s.cliente.split(' ')[0]:''}! Seu pedido é o próximo da rota. Já estou a caminho 🛵`:'Cheguei! 📍 Estou na frente com o seu pedido.'});save();if(manual){toast('✓ Cliente avisado que você chegou');$('#nchg').textContent='✓ Avisado';$('#nchg').disabled=true}}
   else if(manual)toast(d.motivo==='janela'?'Esse cliente não falou com a gente hoje: o aviso grátis não pode sair. Ligue para ele.':'Aviso já enviado.')}).catch(()=>{if(manual)toast('Não deu para avisar agora')})}
 $('#nchg').onclick=()=>{const s=P().paradas[nav.idx];avisoCli(s,'cheguei',true)};
+// ---------- Chat com o cliente ----------
+const SUGEST=[['👍 Beleza, já chego','Beleza, já chego! 👍',1],['📍 Cheguei, estou na frente','Cheguei! 📍 Estou na frente com o seu pedido.'],['🙏 Pode descer, por favor?','Pode descer, por favor? 🙏'],['🔎 Não achei, manda referência?','Não estou achando o endereço. Pode mandar um ponto de referência? 🔎'],['📞 Me liga pelo WhatsApp','Pode me ligar por aqui pelo WhatsApp, por favor? 📞'],['❤️ Obrigado!','Obrigado! ❤️ Bom apetite!']];
+let chatAberto=null,cbTimer=null;
+const ini=n=>(String(n||'C').trim()[0]||'C').toUpperCase();
+const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function chatBalao(s,pp){const b=$('#cbal');$('#cbAv').textContent=ini(s.cliente);$('#cbNm').textContent=(s.cliente||s.rua||'Cliente').split(' ')[0];
+ $('#cbSp').textContent=cfg.lerMsg!==false?'· 🔊 lendo em voz alta':'';$('#cbTx').textContent=s.ultimaMsg||'';$('#cbCt').textContent=s.naoLidas||1;
+ const nb=$('#navbot');b.style.bottom=((nb&&nb.offsetHeight)||180)+10+'px';b.classList.remove('hide');b.onclick=()=>{b.classList.add('hide');chatAbrir(s,pp)};
+ clearTimeout(cbTimer);cbTimer=setTimeout(()=>b.classList.add('hide'),25000)}
+function chatAbrir(s,pp){chatAberto={s,pp};s.naoLidas=0;save();$('#cbal').classList.add('hide');
+ $('#chAv').textContent=ini(s.cliente);$('#chNm').textContent=s.cliente||'Cliente';const ix=pp?pp.paradas.indexOf(s):-1;$('#chEn').textContent=(s.rua||'')+(ix>=0?' · parada '+(ix+1):'');
+ $('#chSg').innerHTML=SUGEST.map(([r,t,p],i)=>`<button${p?' class="p"':''} data-i="${i}">${esc(r)}</button>`).join('');
+ $('#chSg').querySelectorAll('button').forEach(b=>b.onclick=()=>chatEnviar(SUGEST[+b.dataset.i][1]));
+ chatPinta();$('#csh').classList.remove('hide')}
+function chatPinta(){if(!chatAberto)return;const s=chatAberto.s,ms=s.chat||[];
+ $('#chMs').innerHTML=ms.length?ms.map((m,i)=>`<div class="m ${m.de==='e'?'e':'c'}${m.falhou?' f':''}">${m.midia&&m.fmt==='audio'?`<button data-mi="${i}">▶ Ouvir áudio</button>`:m.midia&&m.fmt==='image'?`<button data-mi="${i}">📷 Ver foto</button>`:esc(m.txt)}<small>${hm(m.t)}${m.de==='e'?(m.falhou?' · não enviada':' ✓'):''}</small></div>`).join(''):'<div class="vazio">Nenhuma mensagem ainda.<br>Use as respostas prontas abaixo.</div>';
+ $('#chMs').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>chatMidia(ms[+b.dataset.mi],b));
+ $('#chTts').innerHTML=`🔊 Ler as mensagens novas em voz alta <b style="color:${cfg.lerMsg!==false?'#16a34a':'#6b7280'}">${cfg.lerMsg!==false?'Ligado':'Desligado'}</b>`;
+ $('#chTts').onclick=()=>{cfg.lerMsg=cfg.lerMsg===false;save();chatPinta()};
+ const el=$('#chMs');el.scrollTop=el.scrollHeight}
+async function chatMidia(m,b){if(m._url){abre();return}b.textContent='Carregando…';
+ try{const r=(await fnC('chatMidia')({midia:m.midia})).data;m._url=`data:${r.mime};base64,${r.base64}`;abre()}catch(e){b.textContent='Não deu para abrir'}
+ function abre(){const h=m.fmt==='audio'?`<audio controls autoplay src="${m._url}"></audio>`:`<img src="${m._url}" alt="Foto do cliente">`;b.outerHTML=h}}
+async function chatEnviar(txt){if(!chatAberto)return;const s=chatAberto.s;if(!s.tel){toast('Esse cliente está sem telefone');return}
+ const m={de:'e',t:Date.now(),txt};(s.chat=s.chat||[]).push(m);save();chatPinta();
+ try{const r=(await fnC('chatEnviar')({tel:s.tel,texto:txt})).data||{};
+  if(!r.ok){m.falhou=true;save();chatPinta();toast(r.motivo==='janela'?'O cliente não falou com a gente nas últimas 24 h: a mensagem grátis não sai. Toque em 📞 para ligar.':r.motivo==='rapido'?'Espere um instante entre as mensagens':'A mensagem não saiu, tente de novo')}}
+ catch(e){m.falhou=true;save();chatPinta();toast('Sem internet: a mensagem não saiu')}}
+$('#nchat').onclick=()=>{const p=P();if(!p||!nav)return;const st=p.paradas[nav.idx];if(st)chatAbrir(st,p)};
+setInterval(()=>{if(view!=='nav'||!nav||!P())return;const st=P().paradas[nav.idx];const n=st&&st.naoLidas||0;const e=$('#nchatN');e.textContent=n;e.classList.toggle('on',n>0);$('#nchat').style.display=st&&st.tel?'':'none'},1000);
+$('#chX').onclick=()=>{$('#csh').classList.add('hide');chatAberto=null};
+$('#chTel').onclick=()=>{const s=chatAberto&&chatAberto.s;if(s&&s.tel)location.href='tel:'+String(s.tel).replace(/\D/g,'')};
 function chegou(){nav.arrived=true;const p=P(),s=p.paradas[nav.idx];simStop();
  if(s&&s.tel){const b=$('#nchg');b.style.display='';const ja=(s.avisos||{}).cheguei;b.textContent=ja?'✓ Avisado':'📍 Cheguei';b.disabled=!!ja}
  setBanner(null,'Você chegou: '+s.rua,{maneuver:{type:'arrive'}});$('#nthen').style.display='none';$('#ndone').classList.add('go');$('#nsld').classList.add('go');

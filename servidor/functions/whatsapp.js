@@ -70,7 +70,8 @@ function eventos(body) {
           const r = m.interactive.button_reply || m.interactive.list_reply || {};
           out.push({ tipo: 'texto', de: m.from, id: m.id, texto: limpa(r.title, 200) });
         } else {
-          out.push({ tipo: 'outro', de: m.from, id: m.id, formato: m.type });
+          const md = m[m.type] || {};
+          out.push({ tipo: 'outro', de: m.from, id: m.id, formato: m.type, midia: md.id || '', mime: md.mime_type || '', legenda: limpa(md.caption || '', 200) });
         }
       }
       for (const s of v.statuses || []) {
