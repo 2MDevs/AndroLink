@@ -47,7 +47,10 @@ jobs:
         run: |
           for n in WA_TOKEN WA_APP_SECRET WA_VERIFY_TOKEN; do
             v="${!n}"
-            if [ -n "$v" ]; then printf '%s' "$v" | firebase functions:secrets:set "$n" --data-file=- --project "$PROJETO" --force --non-interactive; fi
+            [ -n "$v" ] || continue
+            atual="$(firebase functions:secrets:access "$n" --project "$PROJETO" 2>/dev/null || true)"
+            if [ "$atual" = "$v" ]; then echo "$n sem mudança"; continue; fi
+            printf '%s' "$v" | firebase functions:secrets:set "$n" --data-file=- --project "$PROJETO" --force --non-interactive
           done
       - name: Configuração
         if: env.TEM_SA == 'true'
@@ -71,6 +74,9 @@ jobs:
       - name: Publicar
         if: env.TEM_SA == 'true'
         run: firebase deploy --only functions,firestore,hosting --project "$PROJETO" --force --non-interactive
+      - name: Apagar versões antigas dos segredos (economia)
+        if: env.TEM_SA == 'true'
+        run: firebase functions:secrets:prune --project "$PROJETO" --force --non-interactive || true
       - name: Endereço do webhook
         if: env.TEM_SA == 'true'
         run: echo "Webhook da Meta https://southamerica-east1-$PROJETO.cloudfunctions.net/whatsappWebhook" >> "$GITHUB_STEP_SUMMARY"
