@@ -1,5 +1,6 @@
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineSecret, defineString, defineInt } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const W = require('./whatsapp');
@@ -185,6 +186,7 @@ exports.enviarAviso = onCall({ secrets: [WA_TOKEN] }, async (req) => {
     const para = W.normTel(it.tel);
     if (!id || !para) { resultados[k] = { id, ok: false, erro: 'Número inválido' }; continue; }
     if (aceitos >= restante) { resultados[k] = { id, ok: false, erro: 'Limite diário atingido' }; continue; }
+    if (await L.naoQuerMensagem(para)) { resultados[k] = { id, ok: false, erro: 'O cliente pediu para não receber mensagens' }; continue; }
     aceitos++;
     envios.push({ k, it, id, para });
   }
@@ -265,6 +267,28 @@ exports.whatsappWebhook = onRequest({ secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN, 
         }
         continue;
       }
+      // pedidos do cliente: SAIR, VOLTAR e APAGAR MEUS DADOS (valem mesmo sem entrega em andamento)
+      if (ev.tipo === 'texto' && ev.texto) {
+        const cmd = String(ev.texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+        const responder = (body) => graph(`${WA_PHONE_ID.value()}/messages`, { messaging_product: 'whatsapp', to: ev.de, type: 'text', text: { body } }).catch(() => {});
+        if (/^(sair|parar|stop|cancelar mensagens)$/.test(cmd)) {
+          await L.marcarOptout(ev.de, true);
+          await responder('Pronto, você não vai mais receber mensagens do Motool. Se mudar de ideia, responda VOLTAR. Para apagar seus dados, responda APAGAR MEUS DADOS.');
+          continue;
+        }
+        if (cmd === 'voltar') {
+          await L.marcarOptout(ev.de, false);
+          await responder('Tudo certo, você voltou a receber os avisos de entrega do Motool.');
+          continue;
+        }
+        if (/apagar (os )?meus dados|excluir (os )?meus dados/.test(cmd)) {
+          await L.apagarCliente(ev.de);
+          await L.marcarOptout(ev.de, true);
+          logger.info('dados do cliente apagados a pedido', { tel: String(ev.de).slice(-4) });
+          await responder('Seus dados foram apagados do Motool: telefone, endereços, localizações e mensagens. Você também não vai mais receber mensagens. Se quiser voltar a receber, responda VOLTAR.');
+          continue;
+        }
+      }
       const c = await acharContato(ev.de);
       if (!c) continue;
       // janela de 24h aberta: mensagens de texto para esse cliente saem sem custo
@@ -339,6 +363,7 @@ exports.chatEnviar = onCall({ secrets: [WA_TOKEN] }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Faça login.');
   const d = req.data || {}; const texto = String(d.texto || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   if (!texto) throw new HttpsError('invalid-argument', 'Mensagem vazia.');
+  if (await L.naoQuerMensagem(d.tel)) return { ok: false, motivo: 'optout' };
   const jan = await janelaDe(req.auth.uid, d.tel);
   if (!jan || jan.d.uid !== req.auth.uid || Date.now() - (jan.d.em || 0) > 23.5 * 3600e3) return { ok: false, motivo: 'janela' };
   if (Date.now() - (jan.d.ultChat || 0) < 3000) return { ok: false, motivo: 'rapido' };
@@ -688,4 +713,10 @@ exports.versaoApp = onRequest(async (req, res) => {
     } catch (e) { /* mantém o cache */ }
   }
   res.json({ versao: versaoCache.v, url: 'https://appmotool.web.app' });
+});
+
+// Limpeza diária dos dados antigos, nos prazos da política de privacidade
+exports.limpezaDiaria = onSchedule({ schedule: '30 4 * * *', timeZone: 'America/Sao_Paulo', timeoutSeconds: 540 }, async () => {
+  const r = await L.limpeza();
+  logger.info('limpeza diária', r);
 });

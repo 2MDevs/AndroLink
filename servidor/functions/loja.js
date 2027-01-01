@@ -80,7 +80,8 @@ module.exports = (db, FV, W, admins = () => []) => {
         }
         e.usadoEm = Date.now();
       }
-      const up = { tel: n, enderecos: ends.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 15), atualizado: FV.serverTimestamp() };
+      const vivos = ends.filter((x) => (x.usadoEm || x.criado || Date.now()) > Date.now() - VALIDADE_LOC);
+      const up = { tel: n, enderecos: vivos.sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0)).slice(0, 15), atualizado: FV.serverTimestamp() };
       if (dados.nome) up.nome = txt(dados.nome, 60);
       if (dados.compra) {
         // compra concluída: último endereço, data e tags (tipo de lugar onde pediu) por mês
@@ -158,22 +159,139 @@ module.exports = (db, FV, W, admins = () => []) => {
   const VALIDADE_LOC = 180 * 86400e3;
   const locValida = (e) => e && e.lat != null && e.locEm && Date.now() - e.locEm < VALIDADE_LOC;
 
+  // ---------- segurança das consultas de clientes ----------
+  // A localização só sai quando telefone E endereço batem; nada de outros endereços nem histórico.
+  // números do endereço (casa, lote, quadra): "Rua X, 190" -> [190]; "Rua X, Lt 15 Qd 28" -> [15, 28]
+  const numsEnd = (x) => { const p = String(x || '').split(','); return p.length > 1 ? (p.slice(1).join(',').match(/\d+/g) || []) : []; };
+  // Mesma rua basta. Só não vale se os dois têm número e nenhum número bate (outra casa na mesma rua).
+  const mesmoEndSrv = (a, b) => {
+    const ra = chaveRuaTxt(a), rb = chaveRuaTxt(b);
+    if (!(ra.length > 3 && rb.length > 3 && (ra === rb || ra.includes(rb) || rb.includes(ra)))) return false;
+    const na = numsEnd(a), nb = numsEnd(b);
+    return !na.length || !nb.length || na.some((n) => nb.includes(n));
+  };
+  // Nome parecido basta: primeiro nome igual pelo som (Thamires = Tamires) ou com 1-2 letras de diferença
+  const nomeBate = (a, b) => {
+    const fa = fonetico(a).split(' ')[0], fb = fonetico(b).split(' ')[0];
+    if (!fa || !fb) return false;
+    return fa === fb || (fa.length >= 4 && lev(fa, fb) <= (fa.length >= 7 ? 2 : 1));
+  };
+  const SEG_PADRAO = { novoDias: 7, novoDia: 50, dia: 150, minuto: 10, horasSuspeita: 3, maxSuspeitas: 20, taxaMin: 0.3, minParaTaxa: 20 };
+  let segCache = null, segEm = 0;
+  async function segCfg() {
+    if (segCache && Date.now() - segEm < 300000) return segCache;
+    const d = (await db.doc('config/seguranca').get()).data() || {};
+    segCache = { ...SEG_PADRAO, ...d }; segEm = Date.now();
+    return segCache;
+  }
+  async function controleBusca(uid) {
+    if (ehAdmin(uid)) return;
+    const cfg = await segCfg();
+    const refU = db.doc(`usuarios/${uid}`), refL = db.doc(`buscas/${uid}_${hojeBR()}`), agora = Date.now();
+    const r = await db.runTransaction(async (t) => {
+      const [u, l] = await Promise.all([t.get(refU), t.get(refL)]);
+      const ud = u.data() || {}, ld = l.data() || {};
+      if (ud.bloqueado === true || ud.buscaTravada) return { travada: true };
+      const criado = ud.criado && ud.criado.toMillis ? ud.criado.toMillis() : 0;
+      const lim = criado && agora - criado < cfg.novoDias * 86400e3 ? cfg.novoDia : cfg.dia;
+      const rec = (ld.recentes || []).filter((x) => agora - x < 60000);
+      if ((ld.n || 0) >= lim) return { limite: 'dia' };
+      if (rec.length >= cfg.minuto) return { limite: 'minuto' };
+      t.set(refL, { uid, dia: hojeBR(), n: (ld.n || 0) + 1, recentes: [...rec, agora].slice(-20), em: FV.serverTimestamp() }, { merge: true });
+      return { n: (ld.n || 0) + 1 };
+    });
+    if (r.travada) throw new HttpsError('permission-denied', 'A busca de clientes está pausada nesta conta. Fale com o suporte do Motool.');
+    if (r.limite === 'dia') throw new HttpsError('resource-exhausted', 'Limite de buscas de clientes de hoje atingido.');
+    if (r.limite === 'minuto') throw new HttpsError('resource-exhausted', 'Muitas buscas seguidas. Espere um minuto.');
+    if (r.n % 10 === 0) verificarSuspeita(uid, cfg).catch((e) => console.warn('suspeita', e.message));
+  }
+  // Toda consulta deixa rastro: quem, qual telefone, quando e se achou a localização
+  async function registrarConsulta(uid, tel, tipo, achou, comLoc) {
+    await db.collection('consultas').add({ uid, tel: W.normTel(tel) || txt(tel, 20), tipo, achou: !!achou, comLoc: !!comLoc, fechada: false, em: Date.now() });
+  }
+  async function fecharConsultas(uid, tel, como) {
+    const n = W.normTel(tel); if (!n) return;
+    const q = await db.collection('consultas').where('uid', '==', uid).where('tel', '==', n).where('fechada', '==', false).limit(10).get();
+    if (q.empty) return;
+    const b = db.batch(); q.docs.forEach((x) => b.update(x.ref, { fechada: true, como, fechadaEm: Date.now() })); await b.commit();
+  }
+  // Consulta sem "Entregue" nem "Não entregue" depois de X horas conta como suspeita. Passou do limite: trava só a busca e avisa o admin.
+  async function verificarSuspeita(uid, cfg) {
+    const agora = Date.now(), ini = agora - 86400e3, corte = agora - cfg.horasSuspeita * 3600e3;
+    const base = db.collection('consultas').where('uid', '==', uid).where('em', '>=', ini).where('em', '<=', corte);
+    const [tot, abertas] = await Promise.all([base.count().get(), db.collection('consultas').where('uid', '==', uid).where('fechada', '==', false).where('em', '>=', ini).where('em', '<=', corte).count().get()]);
+    const n = tot.data().count, ab = abertas.data().count, taxa = n ? 1 - ab / n : 1;
+    if (ab > cfg.maxSuspeitas || (n >= cfg.minParaTaxa && taxa < cfg.taxaMin)) {
+      const motivo = ab > cfg.maxSuspeitas ? `${ab} consultas sem entrega em 24h` : `só ${Math.round(taxa * 100)}% das consultas viraram entrega`;
+      await db.doc(`usuarios/${uid}`).set({ buscaTravada: { em: agora, motivo, consultas: n, abertas: ab } }, { merge: true });
+      await db.collection('alertas').add({ tipo: 'busca', uid, motivo, consultas: n, abertas: ab, em: agora, visto: false });
+    }
+  }
+  const saidaLoc = (e) => {
+    if (e.preferirMoto && e.mLat != null) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
+    if (locValida(e)) return { end: e.end || '', lat: e.lat, lng: e.lng, locEm: e.locEm, fonte: 'cliente' };
+    if (e.mLat != null && e.mEm && Date.now() - e.mEm < VALIDADE_LOC) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
+    return null;
+  };
   const clienteBuscar = onCall(async (req) => {
-    login(req);
-    const c = await buscar(req.data && req.data.tel);
-    if (!c) return { achou: false };
-    return {
-      achou: true, nome: c.nome || '', ultimoEnd: c.ultimoEnd || '', ultimaCompra: c.ultimaCompra || null,
-      tags: Object.values(c.tags || {}).map((t) => ({ nome: t.nome, total: t.total || 0, mes: (t.meses || {})[hojeBR().slice(0, 7)] || 0 })),
-      // localização do cliente vale primeiro; sem ela, onde o motoboy entregou
-      enderecos: (c.enderecos || []).map((e) => {
-        if (e.preferirMoto && e.mLat != null) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
-        if (locValida(e)) return { end: e.end || '', lat: e.lat, lng: e.lng, locEm: e.locEm, fonte: 'cliente' };
-        if (e.mLat != null && e.mEm && Date.now() - e.mEm < VALIDADE_LOC) return { end: e.end || '', lat: e.mLat, lng: e.mLng, locEm: e.mEm, fonte: 'motoboy' };
-        return { end: e.end || '', lat: null, lng: null, locEm: null, fonte: 'manual' };
-      }),
-    };
+    const uid = login(req);
+    const d = req.data || {};
+    if (String(d.tel) === '0') return { achou: false }; // só acorda o servidor
+    const end = txt(d.end, 140), nome = txt(d.nome, 60);
+    if (!W.normTel(d.tel) || !end || /^pedido #/i.test(end)) return { achou: false };
+    await controleBusca(uid);
+    const c = await buscar(d.tel);
+    // confluência: telefone (chave) + rua + nome. Ficha sem nome salvo: vale telefone + rua.
+    const nomeOk = c && (!chaveNome(c.nome) || nomeBate(nome, c.nome));
+    const e = c && nomeOk ? (c.enderecos || []).find((x) => x.end && mesmoEndSrv(end, x.end)) : null;
+    const loc = e ? saidaLoc(e) : null;
+    await registrarConsulta(uid, d.tel, 'telefone', !!c, !!loc).catch(() => {});
+    if (!loc) return { achou: false };
+    return { achou: true, nome: c.nome || '', enderecos: [loc] };
   });
+  // Botão "Não entregue / cancelado": fecha a consulta como legítima
+  const consultaFechar = onCall(async (req) => {
+    const uid = login(req);
+    await fecharConsultas(uid, req.data && req.data.tel, 'nao_entregue');
+    return { ok: true };
+  });
+
+  // ---------- pedidos do cliente: SAIR e APAGAR MEUS DADOS ----------
+  async function apagarCliente(tel) {
+    const n = W.normTel(tel); if (!n) return false;
+    const vs = [...new Set(W.variacoes(n))];
+    const docs = await db.getAll(...vs.map((v) => db.doc(`clientes/${v}`)));
+    // moradores de rua ligados ao nome e aos endereços desse cliente
+    for (const x of docs) {
+      const c = x.data(); if (!c) continue;
+      const nk = chaveNome(c.nome);
+      for (const e of c.enderecos || []) {
+        const la = e.lat != null ? e.lat : e.mLat, lo = e.lat != null ? e.lng : e.mLng;
+        const id = chaveRuaReg(e.end, la, lo); if (!id || !nk) continue;
+        const ref = db.doc(`ruas/${id}`);
+        await db.runTransaction(async (t) => { const v = (await t.get(ref)).data(); if (!v) return; t.set(ref, { moradores: (v.moradores || []).filter((m) => m.chave !== nk) }, { merge: true }); }).catch(() => {});
+      }
+    }
+    const b = db.batch();
+    vs.forEach((v) => { b.delete(db.doc(`clientes/${v}`)); b.delete(db.doc(`contatos/${v}`)); b.delete(db.doc(`janelas/${v}`)); });
+    await b.commit();
+    for (const grupo of [vs.slice(0, 10)]) {
+      const ms = await db.collectionGroup('mensagens').where('tel', 'in', grupo).limit(500).get();
+      for (let i = 0; i < ms.docs.length; i += 400) { const bb = db.batch(); ms.docs.slice(i, i + 400).forEach((x) => bb.delete(x.ref)); await bb.commit(); }
+    }
+    return true;
+  }
+  async function naoQuerMensagem(tel) {
+    const vs = W.variacoes(W.normTel(tel) || ''); if (!vs.length) return false;
+    const docs = await db.getAll(...vs.map((v) => db.doc(`optout/${v}`)));
+    return docs.some((x) => x.exists);
+  }
+  async function marcarOptout(tel, sim) {
+    const n = W.normTel(tel); if (!n) return;
+    const ref = db.doc(`optout/${n}`);
+    if (sim) await ref.set({ em: Date.now() }); else await ref.delete();
+  }
+
   const clienteLembrar = onCall(async (req) => {
     login(req);
     const d = req.data || {};
@@ -181,6 +299,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     const mla = num(d.motoLat), mln = num(d.motoLng);
     await lembrar(d.tel, { nome: d.nome, end: d.end, tipo: d.tipo, compra: !!d.compra, ...(lat != null && lng != null && d.confirmada ? { lat, lng, fonte: 'app' } : {}), ...(mla != null && mln != null ? { moto: { lat: mla, lng: mln } } : {}), corrigida: !!d.corrigida });
     if (d.compra) {
+      fecharConsultas(req.auth.uid, d.tel, 'entregue').catch(() => {});
       let pl = d.confirmada ? lat : null, pg = d.confirmada ? lng : null;
       if (pl == null && mla != null) { pl = mla; pg = mln; }
       if (pl == null || pg == null) { const c = await buscar(d.tel); const e = c && (c.enderecos || []).find((x) => x.lat != null && chaveEnd(x.end) === chaveEnd(d.end)); if (e) { pl = e.lat; pg = e.lng; } }
@@ -516,8 +635,10 @@ module.exports = (db, FV, W, admins = () => []) => {
       || unico((m) => { const o = fm(m).split(' ')[0]; return f1.length >= 4 && lev(o, f1) <= (f1.length >= 7 ? 2 : 1); });
   }
   const ruaBuscar = onCall(async (req) => {
-    login(req);
+    const uid = login(req);
     const d = req.data || {};
+    if (!chaveNome(d.nome)) return { achou: false };
+    await controleBusca(uid);
     const la0 = num(d.lat), lo0 = num(d.lng);
     const ids = [...new Set([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
       .map(([a, b]) => la0 == null ? null : chaveRuaReg(d.rua, la0 + a * 0.05, lo0 + b * 0.05)).filter(Boolean))];
@@ -525,7 +646,9 @@ module.exports = (db, FV, W, admins = () => []) => {
     const docs = await db.getAll(...ids.map((i) => db.doc(`ruas/${i}`)));
     const lista = docs.flatMap((x) => (x.data() || {}).moradores || []);
     const m = acharMorador(lista, d.nome);
-    if (!m || m.lat == null || Date.now() - (m.em || 0) > VALIDADE_LOC) return { achou: false, moradores: lista.length };
+    const okLoc = !!(m && m.lat != null && Date.now() - (m.em || 0) <= VALIDADE_LOC);
+    await db.collection('consultas').add({ uid, tel: '', rua: txt(d.rua, 80), nome: txt(d.nome, 40), tipo: 'rua', achou: !!m, comLoc: okLoc, fechada: true, em: Date.now() }).catch(() => {});
+    if (!okLoc) return { achou: false, moradores: lista.length };
     return { achou: true, nome: m.nome, lat: m.lat, lng: m.lng, fonte: m.fonte, em: m.em, moradores: lista.length };
   });
   const ruaLembrar = onCall(async (req) => { login(req); return lembrarRua(req.data || {}); });
@@ -605,9 +728,60 @@ module.exports = (db, FV, W, admins = () => []) => {
   });
   const souAdmin = onCall(async (req) => ({ admin: ehAdmin(login(req)) }));
 
+  // ---------- admin: registro de consultas e busca travada ----------
+  const adminConsultas = onCall(async (req) => {
+    const uid = login(req); if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só admin.');
+    const d = req.data || {};
+    let q = db.collection('consultas');
+    if (d.tel) q = q.where('tel', '==', W.normTel(d.tel) || txt(d.tel, 20));
+    else if (d.uid) q = q.where('uid', '==', txt(d.uid, 60));
+    const r = await q.orderBy('em', 'desc').limit(200).get();
+    const alertas = await db.collection('alertas').where('visto', '==', false).limit(50).get();
+    return { consultas: r.docs.map((x) => x.data()), alertas: alertas.docs.map((x) => ({ id: x.id, ...x.data() })) };
+  });
+  const adminBusca = onCall(async (req) => {
+    const uid = login(req); if (!ehAdmin(uid)) throw new HttpsError('permission-denied', 'Só admin.');
+    const d = req.data || {}; const alvo = txt(d.uid, 60); if (!alvo) throw new HttpsError('invalid-argument', 'Informe a conta.');
+    if (d.acao === 'liberar') await db.doc(`usuarios/${alvo}`).set({ buscaTravada: FV.delete() }, { merge: true });
+    else if (d.acao === 'travar') await db.doc(`usuarios/${alvo}`).set({ buscaTravada: { em: Date.now(), motivo: 'admin' } }, { merge: true });
+    if (d.alerta) await db.doc(`alertas/${txt(d.alerta, 60)}`).set({ visto: true }, { merge: true });
+    return { ok: true };
+  });
+
+  // ---------- limpeza automática (prazos da política de privacidade) ----------
+  async function apagarLotes(q) {
+    let total = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = await q.limit(400).get(); if (r.empty) break;
+      const b = db.batch(); r.docs.forEach((x) => b.delete(x.ref)); await b.commit(); total += r.size;
+      if (r.size < 400) break;
+    }
+    return total;
+  }
+  async function limpeza() {
+    const agora = Date.now(), d90 = admin.firestore.Timestamp.fromMillis(agora - 90 * 86400e3);
+    const d180 = admin.firestore.Timestamp.fromMillis(agora - VALIDADE_LOC);
+    const out = {};
+    out.mensagens = await apagarLotes(db.collectionGroup('mensagens').where('em', '<', d90));
+    out.localizacoes = await apagarLotes(db.collectionGroup('localizacoes').where('em', '<', d90));
+    out.contatos = await apagarLotes(db.collection('contatos').where('em', '<', d90));
+    out.wamids = await apagarLotes(db.collection('wamids').where('em', '<', d90));
+    out.consultas = await apagarLotes(db.collection('consultas').where('em', '<', agora - 365 * 86400e3));
+    out.buscas = await apagarLotes(db.collection('buscas').where('em', '<', admin.firestore.Timestamp.fromMillis(agora - 7 * 86400e3)));
+    out.clientes = await apagarLotes(db.collection('clientes').where('atualizado', '<', d180));
+    // moradores de rua sem uso há 180 dias
+    const rs = await db.collection('ruas').where('atualizado', '<', d180).limit(500).get();
+    for (const x of rs.docs) {
+      const ms = (x.data().moradores || []).filter((m) => (m.usado || m.em || 0) > agora - VALIDADE_LOC);
+      if (ms.length) await x.ref.set({ moradores: ms }, { merge: true }); else await x.ref.delete();
+    }
+    out.ruas = rs.size;
+    return out;
+  }
+
   return {
-    fns: { clienteBuscar, clienteLembrar, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, velocidadeTrechos, velocidadeMapa, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
-    lembrar, lembrarRua,
+    fns: { clienteBuscar, clienteLembrar, consultaFechar, adminConsultas, adminBusca, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, velocidadeTrechos, velocidadeMapa, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
+    lembrar, lembrarRua, apagarCliente, naoQuerMensagem, marcarOptout, limpeza,
   };
 };
 module.exports.puras = { hojeBR, chaveEnd, distKm };

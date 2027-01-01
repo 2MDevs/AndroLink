@@ -698,7 +698,7 @@ function popEl(p,i){const d=document.createElement('div');d.className='pop';cons
  d.innerHTML=`<b>${i+1}. ${esc(s.rua)}</b><div class="mu sm">Ordem de entrega:</div><div class="ord">${p.paradas.map((_,j)=>`<button data-j="${j}"${j===i?' class="on"':''}>${j+1}</button>`).join('')}</div><button class="cli" style="width:100%;margin-bottom:6px">${I.user}${s.cliente?esc(s.cliente):'Nome e telefone do cliente'}</button><button class="del">Remover rua</button>`;
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('cli')){map.closePopup();cliente(p,i);return}
-  if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){p.paradas.splice(i,1);save();toast('Rua removida');if(checaFim(p))return}
+  if(b.dataset.j!=null){const j=+b.dataset.j;if(j!==i){moveStop(p,i,j);toast(`<b>${esc(s.rua)}</b> agora é a nº ${j+1}`)}}else if(b.classList.contains('del')){naoEntregue(p.paradas[i]);p.paradas.splice(i,1);save();toast('Rua removida');if(checaFim(p))return}
   map.closePopup();renderEdit()});return d}
 function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2300)}
 function tagCli(s){if(s.entregue)return '';
@@ -726,7 +726,7 @@ function renderEdit(fit){const p=P();if(!p)return show('home');aquecer();
  $('#ebot').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const s=p.paradas[+b.dataset.c];if(map&&s)map.setView([s.lat,s.lon],17)});
  $('#ebot').querySelectorAll('.bt button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
   if(b.dataset.a==='w')return cliente(p,i);
-  if(b.dataset.a==='u')moveStop(p,i,i-1);else if(b.dataset.a==='d')moveStop(p,i,i+1);else{p.paradas.splice(i,1);save();if(checaFim(p))return}renderEdit()});
+  if(b.dataset.a==='u')moveStop(p,i,i-1);else if(b.dataset.a==='d')moveStop(p,i,i+1);else{naoEntregue(p.paradas[i]);p.paradas.splice(i,1);save();if(checaFim(p))return}renderEdit()});
  $('#ebot').querySelectorAll('[data-cli]').forEach(t=>t.onclick=()=>{const i=+t.dataset.cli;if(!p.paradas[i].entregue)cliente(p,i)});
  $('#start').onclick=()=>iniciarComAviso(p);
  if($('#avis'))$('#avis').onclick=()=>avisarTodos(p,null,true);
@@ -853,9 +853,11 @@ async function mostraRua(s,nome){const box=$('#cficha');if(!box)return;if(!nome|
  <div class="sm" style="display:flex;justify-content:space-between;margin-top:6px;gap:8px"><span class="mu">Rua</span><b style="text-align:right">${esc(s.rua)}</b></div>
  <div class="sm" style="display:flex;justify-content:space-between;margin-top:4px"><span class="mu">Localização exata</span><b style="color:#22c55e">${r.fonte==='cliente'?'do cliente':'do entregador'} · ${dt}</b></div>
  <div class="sm mu" style="margin-top:8px">🟢 Ao salvar, o pino fica verde sem gastar crédito.</div></div>`}
-async function buscaFicha(tel){const ck=String(tel).replace(/\D/g,'');if(memCache[ck]&&Date.now()-memCache[ck].t<90000)return memCache[ck].r;if(!fbUser)return null;
- try{const r=(await fnC('clienteBuscar')({tel})).data;memCache[ck]={r,t:Date.now()};return r}catch(e){return null}}
-async function mostraFicha(tel,s){const r=await buscaFicha(tel);const box=$('#cficha');if(!box)return;if(!r||!r.achou){box.innerHTML='';return}
+function naoEntregue(s){if(s&&s.tel&&!s.entregue&&fbUser)try{fnC('consultaFechar')({tel:s.tel}).catch(()=>{})}catch(e){}}
+function avisoBusca(e){const c=e&&e.code||'';if(/resource-exhausted|permission-denied/.test(c))toast('⚠️ '+esc(e.message||'Busca de clientes indisponível'))}
+async function buscaFicha(tel,end,nome){end=String(end||'').trim();nome=String(nome||'').trim();if(!end||/^pedido #/i.test(end))return null;const ck=String(tel).replace(/\D/g,'')+'|'+end.toLowerCase()+'|'+nome.toLowerCase();if(memCache[ck]&&Date.now()-memCache[ck].t<90000)return memCache[ck].r;if(!fbUser)return null;
+ try{const r=(await fnC('clienteBuscar')({tel,end,nome})).data;memCache[ck]={r,t:Date.now()};return r}catch(e){avisoBusca(e);return null}}
+async function mostraFicha(tel,s){const r=await buscaFicha(tel,s.rua,($('#cnome')&&$('#cnome').value.trim())||s.cliente||'');const box=$('#cficha');if(!box)return;if(!r||!r.achou){box.innerHTML='';return}
  if(r.nome&&!$('#cnome').value.trim())$('#cnome').value=r.nome;
  const com=(r.enderecos||[]).filter(e=>e.lat!=null);const e=s.rua&&!/^pedido #/i.test(s.rua)?com.find(x=>mesmoEnd(s.rua,x.end)):com.find(x=>mesmoEnd(x.end,r.ultimoEnd));
  const vd=!!e,cor=vd?'#22c55e':'#ffcc00',dt=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'';
@@ -1500,7 +1502,7 @@ $('#nexit').onclick=()=>{document.body.classList.remove('gl');simStop();calar();
 document.addEventListener('visibilitychange',async()=>{if(nav&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
 // todas as paradas que sobraram já estavam entregues: fecha o percurso
 function checaFim(p){if(p&&p===P()&&p.status==='andamento'&&p.paradas.length&&!p.paradas.some(x=>!x.entregue)){finalizar(true);return true}return false}
-function finalizar(auto){const p=P();simStop();p.status='finalizado';if(perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())fnC('motoboyNaLoja')({}).catch(()=>{});p.fim=Date.now();p.inicio=p.inicio||p.criado;save();
+function finalizar(auto){const p=P();simStop();p.paradas.filter(x=>!x.entregue).forEach(naoEntregue);p.status='finalizado';if(perfil&&perfil.lojaAtual&&perfil.lojaAtual.dia===hojeBR())fnC('motoboyNaLoja')({}).catch(()=>{});p.fim=Date.now();p.inicio=p.inicio||p.criado;save();
  if(auto)say(`Percurso finalizado. ${p.paradas.length} entregas concluídas. Bom trabalho!`,true);
  document.body.classList.remove('gl');acordado(false);try{wake?.release()}catch(e){}nav=null;if(routeLine){routeLine.remove();routeLine=null}show('detail')}
 
@@ -1603,7 +1605,7 @@ function tocar(on){clearInterval(toque);toque=null;if(!on)return;let ac;try{ac=n
  bip();toque=setInterval(bip,1600);setTimeout(()=>{if(toque)tocar(false)},45000)}
 function acharPedido(pid){for(const p of db.percursos)for(const s of p.paradas)if(s.pedido&&s.pedido.id===pid)return{p,s};return null}
 function chamado(doc){const d=doc.data();if(filaCh.some(x=>x.id===doc.id))return;
- if(d.cancelado){doc.ref.update({visto:true}).catch(()=>{});const x=acharPedido(doc.id);if(x&&!x.s.entregue){x.p.paradas.splice(x.p.paradas.indexOf(x.s),1);save();if(!checaFim(x.p))redesenha();toast(`A loja tirou o pedido #${esc(d.num||'')} de você`);say('A loja tirou um pedido de você.',true)}return}
+ if(d.cancelado){doc.ref.update({visto:true}).catch(()=>{});const x=acharPedido(doc.id);if(x&&!x.s.entregue){naoEntregue(x.s);x.p.paradas.splice(x.p.paradas.indexOf(x.s),1);save();if(!checaFim(x.p))redesenha();toast(`A loja tirou o pedido #${esc(d.num||'')} de você`);say('A loja tirou um pedido de você.',true)}return}
  if(acharPedido(doc.id)){doc.ref.update({visto:true}).catch(()=>{});return}
  filaCh.push({id:doc.id,ref:doc.ref,d});if(filaCh.length===1)mostraChamado()}
 function mostraChamado(){const c=filaCh[0];if(!c){tocar(false);$('#pdlg').classList.remove('on');return}const d=c.d;
@@ -1658,14 +1660,12 @@ async function conferirLocal(s){if(!s||!s.loc||!myPos||s.lat==null)return;
  if(errada){s.corrigida=[myPos[0],myPos[1]];save();toast('📍 Corrigido: a próxima entrega desse cliente vai para onde você entregou')}}
 function fichaCliente(s){ruaFicha(s);if(!s||!s.tel||!fbUser)return;const t=trabAtual();const d={tel:s.tel,nome:s.cliente||'',end:s.rua||'',tipo:(t&&t.tipo)||'',compra:true};
  if(s.corrigida){d.motoLat=s.corrigida[0];d.motoLng=s.corrigida[1];d.corrigida=true}else if(s.loc&&s.lat!=null){d.lat=s.lat;d.lng=s.lon;d.confirmada=true}else{const m=posEntrega(s);if(m){d.motoLat=m[0];d.motoLng=m[1]}}fnC('clienteLembrar')(d).catch(()=>{})}
-async function memoria(s,p){if(!s.tel||!fbUser)return false;let r;const ck=String(s.tel).replace(/\D/g,'');
- if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel})).data;memCache[ck]={r,t:Date.now()}}catch(e){return false}}if(!r||!r.achou)return false;
+async function memoria(s,p){if(!s.tel||!fbUser)return false;const txt0=String(s.rua||'').trim();if(!txt0||/^pedido #/i.test(txt0))return false;let r;const nm0=String(s.cliente||'').trim();const ck=String(s.tel).replace(/\D/g,'')+'|'+txt0.toLowerCase()+'|'+nm0.toLowerCase();
+ if(memCache[ck]&&Date.now()-memCache[ck].t<90000)r=memCache[ck].r;else{try{r=(await fnC('clienteBuscar')({tel:s.tel,end:txt0,nome:nm0})).data;memCache[ck]={r,t:Date.now()}}catch(e){avisoBusca(e);return false}}if(!r||!r.achou)return false;
  if(r.nome&&!s.cliente){s.cliente=r.nome;save()}
  const com=(r.enderecos||[]).filter(e=>e.lat!=null);const txt=String(s.rua||'').trim();let e=null;
- if(!txt||/^pedido #/i.test(txt))e=com.find(x=>mesmoEnd(x.end,r.ultimoEnd))||null;     // sem endereço digitado: vale o último endereço de entrega
- else e=com.find(x=>mesmoEnd(txt,x.end))||null;
+ e=com.find(x=>mesmoEnd(txt,x.end))||com[0]||null;     // o servidor só devolve o endereço que bate com o digitado
  if(!e){if(r.nome)toast(`👤 Cliente: <b>${esc(r.nome)}</b> · endereço novo, pedindo a localização`);return false}
- if(!txt||/^pedido #/i.test(txt))s.rua=e.end;
  s.lat=e.lat;s.lon=e.lng;s.loc=Date.now();s.locSalva=e.locEm||true;s.locFonte=e.fonte==='motoboy'?'motoboy':'cliente';save();
  toast(`📍 Cliente: <b>${esc(r.nome||'conhecido')}</b> · mesmo endereço, usei a localização ${e.fonte==='motoboy'?'onde o entregador entregou':'exata que ele mandou'}`);return true}
 
