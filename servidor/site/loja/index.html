@@ -258,7 +258,7 @@ const IC={pedidos:'<path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h6"/>',quadr
 const svg=k=>`<svg class="ico" viewBox="0 0 24 24">${IC[k]||''}</svg>`;
 const GRUPOS=[['Operação',[['pedidos','Pedidos'],['quadro','Quadro'],['acerto','Acerto']]],['Clientes',[['nps','NPS'],['atendimento','Atendimento'],['clientes','Clientes'],['campanhas','Campanhas']]],['Loja',[['creditos','Créditos'],['taxa','Taxa de entrega'],['impressao','Impressão'],['integracoes','Integrações']]]];
 const TABS=GRUPOS.flatMap(g=>g[1]);
-const SUB={pedidos:'',quadro:'Arraste o pedido até o motoboy para enviar',acerto:'Quanto cada motoboy tem a receber',nps:'Quanto os clientes recomendam a sua loja',atendimento:'Configure as mensagens automáticas ao cliente',clientes:'Seus clientes, quem está sumido e a importação da planilha',campanhas:'Chame de volta quem parou de pedir',creditos:'Saldo para as mensagens do atendimento',taxa:'Raios e áreas de entrega',impressao:'Comanda da área de entrega',integracoes:'Conecte o PDV e as plataformas da loja'};
+const SUB={pedidos:'',quadro:'Arraste o pedido até o motoboy para enviar',acerto:'Quanto cada motoboy tem a receber',nps:'Quanto os clientes recomendam a sua loja',atendimento:'Mensagens automáticas ao cliente',clientes:'Seus clientes, quem está sumido e a importação da planilha',campanhas:'Chame de volta quem parou de pedir',creditos:'Saldo para as mensagens do atendimento',taxa:'Raios e áreas de entrega',impressao:'Comanda da área de entrega',integracoes:'Conecte o PDV e as plataformas da loja'};
 /* ---------- tema claro / escuro / automático ---------- */
 const mqClaro=matchMedia('(prefers-color-scheme: light)');
 function temaAplica(){const t=localStorage.getItem('mt_tema')||'auto';document.documentElement.dataset.tema=t==='auto'?(mqClaro.matches?'claro':'escuro'):t;
@@ -500,7 +500,7 @@ const OFFTXT='Essa função ainda não foi ligada para a sua loja. Para liberar,
 /* ---------- atendimento ---------- */
 const ATD=[['saiu','Saiu para entrega','Avisa o cliente, diz quem leva e pede a localização.'],['chegando','A caminho','Mostra a distância e o tempo estimado.'],['entregue','Chegou e recebeu?','Quando o motoboy chega: "Você recebeu? Sim / Não".'],['nps','Pesquisa de nota (NPS)','Depois do "Sim, recebi": de 0 a 10, quanto recomendaria a loja.'],['comentario','Comentário depois da nota','Se a nota for até 6, pergunta o que deu errado.']];
 function desenhaAt(){const on=lig('atendimento'),cfg=loja.atendimento||{},nps=loja.nps||{};const v=k=>cfg[k]!==undefined?cfg[k]:k!=='comentario';
- $('#vAt').innerHTML=`<div class="grid3"><div class="card pane">${on?'':offBox('Atendimento da entrega desligado',OFFTXT)}<h3>Mensagens automáticas</h3><p class="mu sm">Saem do número Motool Lojas, com o nome da sua loja.</p>
+ $('#vAt').innerHTML=`<div class="grid3" style="grid-template-columns:420px minmax(0,1fr)"><div class="card pane">${on?'':offBox('Atendimento da entrega desligado',OFFTXT)}<h3>Mensagens automáticas</h3><p class="mu sm">Saem do número Motool Lojas, com o nome da sua loja.</p>
   ${ATD.map(([k,n,d])=>`<div class="tg"><span><b>${n}</b><small>${d}</small></span><input type="checkbox" class="sw" data-at="${k}" ${v(k)?'checked':''} ${!on||(k==='nps'||k==='comentario')&&!lig('nps')?'disabled':''}></div>`).join('')}
   <div class="aviso" style="margin-top:12px">Cliente que já tem localização confirmada não recebe o pedido de localização: o pino vai direto para o motoboy.</div>
   <p class="mu sm" style="margin-top:10px"><b>Custo:</b> 1 crédito por pedido (a 1ª mensagem). As outras saem grátis na conversa aberta de 24h.</p></div>
@@ -510,8 +510,7 @@ function desenhaAt(){const on=lig('atendimento'),cfg=loja.atendimento||{},nps=lo
   <div class="bl">🛵 Júnior está a caminho: <b>2,1 km</b>, uns <b>6 min</b>.<small>19:08</small></div><div class="bl">Seu motoboy chegou! 🏁<small>19:14</small></div>
   <div class="bl">Você recebeu seu pedido?<div class="nps"><i>Sim</i><i>Não</i></div><small>19:15</small></div><div class="bl eu">Sim<small>19:15 ✓✓</small></div>
   <div class="bl">De 0 a 10, quanto você recomendaria a <b>${esc(loja.nome)}</b> para um amigo?<div class="nps">${[...Array(11).keys()].map(n=>`<i>${n}</i>`).join('')}</div><small>19:15</small></div><div class="bl eu">10 👏 pizza chegou quentinha<small>19:16 ✓✓</small></div></div></div>
- <div class="card pane"><h3>Nota da loja (NPS)</h3><p class="mu sm">A nota, o histórico de respostas e o desempenho de cada motoboy ficam na tela NPS.</p><button class="btn s" id="irNps" style="margin-top:10px;width:100%">Abrir NPS</button></div></div></div>`;
- const irN=$('#irNps');if(irN)irN.onclick=()=>irAba('nps');
+</div></div>`;
  $$('#vAt [data-at]').forEach(x=>x.onchange=async()=>{const c={};ATD.forEach(([k])=>c[k]=$(`#vAt [data-at="${k}"]`).checked);try{await chama('lojaAtendimento',{lojaId,cfg:c});toast('✓ Salvo')}catch(e){x.checked=!x.checked}})}
 
 
@@ -599,11 +598,13 @@ function desenhaCr(){const c=loja.creditos||0;
  <div class="card pane"><h3>Extrato</h3>${extrato.length?`<div class="lst">${extrato.map(x=>`<div class="li"><span>${esc(x.motivo||'')}<br><span class="mu sm">${new Date(x.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></span><b style="color:${x.qtd>0?'var(--vd)':'var(--ink)'}">${x.qtd>0?'+':''}${x.qtd}</b></div>`).join('')}</div>`:'<p class="mu">Nenhuma movimentação ainda.</p>'}</div></div>`}
 
 /* ---------- integrações ---------- */
+const DOM={'WhatsApp da loja':'business.whatsapp.com','Delivery Direto':'deliverydireto.com.br','iFood':'ifood.com.br','99Food':'99app.com','Saipos':'saipos.com','Anota AI':'anota.ai','Open Delivery':'opendelivery.com.br'};
+const logoInt=(c,t,n)=>DOM[n]?`<div class="lg2" style="background:#fff;border:1px solid var(--ln);overflow:hidden"><img src="https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${DOM[n]}&size=128" alt="${esc(n)}" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.outerHTML='<div class=lg2 style=&quot;background:${c};${c==='#facc15'?'color:#111':''}&quot;>${t}</div>'"></div>`:`<div class="lg2" style="background:${c};${c==='#facc15'?'color:#111':''}">${t}</div>`;
 function desenhaInt(){const I=[['#25d366','WA','WhatsApp da loja','Só leitura · não envia mensagem','Quando o cliente manda a localização no WhatsApp da loja, o Motool acha o pedido pelo celular e atualiza o pino.','breve'],
  ['#e11d48','DD','Delivery Direto','Cardápio e site próprio','Recebe os pedidos sozinho e devolve "saiu para entrega" e "entregue".','breve'],['#ea1d2c','iF','iFood','Marketplace','Pedidos com entrega própria da loja.','breve'],
  ['#facc15','99','99Food','Marketplace','Pedidos da 99Food com entrega pela loja.','breve'],['#7c3aed','Sa','Saipos','PDV','Pedidos que passam pelo PDV (balcão, telefone e apps).','breve'],['#0ea5e9','AA','Anota AI','Atendente no WhatsApp','Pedidos feitos pelo robô do WhatsApp.','breve'],
  ['#16a34a','OD','Open Delivery','Padrão Abrasel','Qualquer PDV compatível manda pedidos para o Motool.','breve'],['#334155','🖨','Impressora','Área de entrega','Comanda do motoboy na impressora térmica (58 ou 80 mm).','imp']];
- $('#gi').innerHTML=I.map(([c,s,n,sub,d,st])=>`<div class="card it"><div class="hd"><div class="lg2" style="background:${c};${c==='#facc15'?'color:#111':''}">${s}</div><div><b>${n}</b><br><span class="mu sm">${sub}</span></div></div>
+ $('#gi').innerHTML=I.map(([c,s,n,sub,d,st])=>`<div class="card it"><div class="hd">${logoInt(c,s,n)}<div><b>${n}</b><br><span class="mu sm">${sub}</span></div></div>
  <span class="st ${st==='imp'?'s-loja':'s-voltando'}" style="align-self:flex-start">${st==='imp'?'● Pelo navegador':'Em breve'}</span><div class="mu sm" style="flex:1">${d}</div>${st==='imp'?'<button class="btn s" data-goimp>Configurar</button>':'<button class="btn s" disabled>Em breve</button>'}</div>`).join('');
  const g=$('[data-goimp]');if(g)g.onclick=()=>irAba('impressao')}
 </script>
