@@ -65,3 +65,16 @@ assert.equal(LP.chaveEnd('Av. Brasil, 4410'), LP.chaveEnd('avenida brasil 4410')
 assert.ok(Math.abs(LP.distKm({ lat: -22.9, lng: -43.4 }, { lat: -22.9, lng: -43.39 }) - 1.02) < 0.05);
 assert.match(LP.hojeBR(), /^\d{4}-\d{2}-\d{2}$/);
 console.log('loja ok');
+// CRM da loja: planilha
+{
+  const C = require('./lojacrm').puras;
+  assert.equal(C.dataPlan('31/12/2026'), Date.UTC(2026, 11, 31, 12));
+  assert.equal(C.dataPlan('2026-12-31'), Date.UTC(2026, 11, 31, 12));
+  assert.equal(C.dataPlan('5/1/26'), Date.UTC(2026, 0, 5, 12));
+  assert.ok(Math.abs(C.dataPlan(46022) - Date.UTC(2025, 11, 31)) < 86400e3);
+  assert.equal(C.dataPlan('ontem'), null);
+  const l = C.linhaCrm({ tel: '(21) 99888-7766', nome: ' Ana ', end: 'Rua A, 1', qtd: '7', ultimo: '01/12/2026', gasto: '123.5' }, W.normTel);
+  assert.equal(l.tel, '5521998887766'); assert.equal(l.nome, 'Ana'); assert.equal(l.qtd, 7); assert.equal(l.gasto, 123.5);
+  assert.equal(C.linhaCrm({ tel: '123' }, W.normTel), null);
+  console.log('crm ok');
+}

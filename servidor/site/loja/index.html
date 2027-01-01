@@ -3,87 +3,142 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motool · Painel da loja</title>
 <link rel="icon" href="/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("mt_tema")||"auto";var c=t==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro"):t;document.documentElement.dataset.tema=c}catch(e){}})()</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0f1115;--pn:#16191f;--pn2:#1a1e25;--ln:#262a33;--ln2:#2f3540;--mu:#9aa0aa;--ink:#e8eaed;--am:#ffcc00;--vd:#22c55e;--az:#3b82f6;--lj:#f97316;--rx:#a855f7;--vm:#ef4444}
+:root{--bg:#0e1013;--pn:#171a1f;--pn2:#1f2329;--pn3:#12151a;--ln:#272c34;--ln2:#323843;--mu:#8e96a1;--ink:#eef0f3;--ink2:#c9ced6;--am:#ffcc00;--vd:#22c55e;--vdT:#4ade80;--vdB:#10301f;--az:#3b82f6;--azT:#60a5fa;--azB:#13243d;--lj:#f97316;--ljT:#fb923c;--ljB:#3a2312;--rx:#a855f7;--vm:#ef4444;--vmT:#fca5a5;--vmB:#3b1416;--sh:0 1px 0 #ffffff08 inset;--inp:#0f1115;--hov:#262b33;--dim:#000a;--ovr:#1d1c14;color-scheme:dark}
+html[data-tema=claro]{--bg:#f4f5f7;--pn:#ffffff;--pn2:#f1f3f6;--pn3:#f7f8fa;--ln:#e6e8ec;--ln2:#dadde3;--mu:#6b7380;--ink:#14171c;--ink2:#3b424d;--vd:#16a34a;--vdT:#15803d;--vdB:#e6f7ec;--az:#2563eb;--azT:#1d4ed8;--azB:#e7efff;--lj:#ea580c;--ljT:#c2410c;--ljB:#fff0e6;--vm:#dc2626;--vmT:#b91c1c;--vmB:#fde8e8;--sh:0 1px 2px #0000000d;--inp:#ffffff;--hov:#eef0f3;--dim:#0006;--ovr:#fffbe6;color-scheme:light}
 html,body{height:100%}body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-button{font:inherit;cursor:pointer;border:0}input,select,textarea{font:inherit;color:var(--ink);background:#0f1115;border:1px solid #333a46;border-radius:9px;padding:9px 11px;width:100%}
-input:focus,select:focus,textarea:focus{outline:2px solid #ffcc0066;border-color:var(--am)}
+button{font:inherit;cursor:pointer;border:0;color:inherit}input,select,textarea{font:inherit;color:var(--ink);background:var(--inp);border:1px solid var(--ln2);border-radius:10px;padding:9px 11px;width:100%}
+input:focus,select:focus,textarea:focus{outline:3px solid #ffcc0040;border-color:var(--am)}
 label{display:block;font-size:12px;color:var(--mu);margin:10px 0 5px}
-.btn{background:var(--am);color:#111;font-weight:700;border-radius:10px;padding:10px 14px}.btn:disabled{opacity:.5;cursor:default}
-.btn.s{background:#232832;color:var(--ink);border:1px solid #333a46}.btn.p{padding:7px 10px;font-size:12px}.btn.r{background:#3a1d1d;color:#fca5a5;border:1px solid #5b2626}
-.mu{color:var(--mu)}.sm{font-size:12px}.hide{display:none!important}
-.top{height:60px;display:flex;align-items:center;gap:16px;padding:0 18px;background:var(--pn);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:500}
-.top img{height:28px}.loja{white-space:nowrap;font-size:14px;color:var(--mu);cursor:pointer}.loja b{color:#fff}
-.tabs{display:flex;gap:4px;overflow:auto}.tab{white-space:nowrap;padding:8px 12px;border-radius:10px;color:var(--mu);background:none}.tab.on{background:var(--am);color:#111;font-weight:700}
-.sp{flex:1}
-.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px}
-h3{font-size:15px;margin-bottom:10px}
-.view{height:calc(100vh - 60px);padding:14px;overflow:hidden}
-.g3{display:grid;grid-template-columns:330px 1fr 320px;gap:14px;height:100%}
+a{color:inherit}
+.btn{background:var(--am);color:#111;font-weight:800;border-radius:10px;padding:9px 14px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
+.btn.s{background:var(--pn);color:var(--ink);border:1px solid var(--ln);font-weight:600}.btn.s:hover{background:var(--hov)}.btn.p{padding:7px 11px;font-size:12.5px}.btn.r{background:var(--vmB);color:var(--vmT);border:1px solid transparent}
+.mu{color:var(--mu)}.sm{font-size:12px}.hide{display:none!important}.sp{flex:1}
+/* estrutura: menu lateral + área principal */
+.app{display:flex;height:100vh}
+.side{width:236px;flex:none;background:var(--pn);border-right:1px solid var(--ln);padding:18px 14px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.side .lg{height:26px;align-self:flex-start;margin:0 8px 16px}
+.store{display:flex;align-items:center;gap:10px;background:var(--pn2);border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer;text-align:left;width:100%}
+.store .sa{width:34px;height:34px;border-radius:10px;background:var(--am);color:#111;display:grid;place-items:center;font-weight:900;flex:none}
+.store b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.store small{font-size:12px;color:var(--vd)}.store .cv{margin-left:auto;color:var(--mu)}.store>div{min-width:0}
+.gp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:12px 10px 4px;font-weight:700}
+.tab{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--mu);font-weight:600;background:none;width:100%;text-align:left}.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on{background:var(--am);color:#111}.tab em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;background:var(--pn2);color:var(--ink);padding:1px 7px;border-radius:99px}.tab.on em{background:#111;color:var(--am)}
+.tab svg,.ico{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tema{margin-top:auto;display:flex;background:var(--pn2);border-radius:12px;padding:4px;margin-top:16px}.tema button{flex:1;background:none;color:var(--mu);padding:8px;border-radius:9px;display:grid;place-items:center}.tema .on{background:var(--pn);color:var(--ink);box-shadow:0 1px 3px #0002}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:22px 24px;gap:14px;overflow:hidden}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:12px}.hdr h1{font-size:25px;letter-spacing:-.02em}.hdr p{color:var(--mu);font-size:13px}
+.hda{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pl{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mu);border:1px solid var(--ln);border-radius:99px;padding:6px 11px;background:var(--pn)}.pl i{width:7px;height:7px;border-radius:50%;background:var(--vd)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.kpi{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:13px 16px;box-shadow:var(--sh)}.kpi span{color:var(--mu);font-size:12.5px}.kpi b{display:block;font-size:25px;letter-spacing:-.02em;margin:1px 0}.kpi small{color:var(--vd);font-size:12px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh)}
+h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px}.cnt{font-style:normal;font-size:11.5px;background:var(--pn2);padding:1px 8px;border-radius:99px;color:var(--mu);font-weight:700}
+.view{flex:1;min-height:0;overflow:hidden}
+.g3{display:grid;grid-template-columns:330px 1fr 300px;gap:12px;height:100%}
 .col{padding:14px;overflow:auto}
-.ped{border:1px solid var(--ln2);border-radius:12px;padding:11px;margin-bottom:9px;background:var(--pn2)}
-.ped.sel{border-color:var(--am);box-shadow:0 0 0 2px #ffcc0033}
+.ped{border:1px solid var(--ln);border-radius:12px;padding:11px 12px;margin-bottom:8px;background:var(--pn);cursor:pointer}
+.ped.sel{border-color:var(--am);box-shadow:0 0 0 3px #ffcc0026}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.n{display:inline-flex;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--am);color:#111;font-weight:800;align-items:center;justify-content:center;font-size:12px;margin-right:6px}
-.src{font-size:10px;padding:3px 7px;border-radius:6px;font-weight:700;color:#fff;background:#475569;text-transform:uppercase}
-.ad{font-size:13px;color:#c9cdd4;margin:6px 0 8px}.row{display:flex;gap:6px;flex-wrap:wrap}
-.ok{color:#4ade80}.tx{color:var(--am);font-weight:800}
-.st{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:700;white-space:nowrap}.s-loja{background:#22c55e22;color:#4ade80}.s-rota{background:#3b82f622;color:#60a5fa}.s-voltando{background:#f9731622;color:#fb923c}.s-saiu{background:#3a404c;color:var(--mu)}
-.mb{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--pn2);border:1px solid var(--ln2);margin-bottom:9px}
-.av{width:36px;height:36px;border-radius:50%;background:#2b303a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex:none}
+.n{font-weight:800;margin-right:6px}
+.src{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:800;color:var(--ink2);background:var(--pn2);white-space:nowrap}
+.src.dd,.src.if{background:var(--vmB);color:var(--vm)}.src.wa{background:var(--vdB);color:var(--vd)}
+.tm{color:var(--mu);font-size:12px;margin-left:auto}
+.ad{font-size:13px;color:var(--ink2);margin:6px 0 8px}.row{display:flex;gap:6px;flex-wrap:wrap}
+.ok{color:var(--vd)}.tx{color:var(--ink);font-weight:800}
+.st{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:800;white-space:nowrap}.s-loja{background:var(--vdB);color:var(--vd)}.s-rota{background:var(--azB);color:var(--az)}.s-voltando{background:var(--ljB);color:var(--lj)}.s-saiu{background:var(--pn2);color:var(--mu)}
+.mb{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--ln);margin-bottom:8px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--pn2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex:none}
 .mi{flex:1;min-width:0}.mi b{font-size:14px}.mi div{font-size:12px;color:var(--mu)}
-#mapa,#mapaT{height:100%;border-radius:14px}
-.leaflet-tile-pane{filter:brightness(.62) invert(1) contrast(2.6) hue-rotate(200deg) saturate(.25) brightness(.75)}
-.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px #0008}
+.fila{background:var(--pn2);border-radius:12px;padding:10px 12px;margin-top:4px}
+#mapa,#mapaT{height:100%;border-radius:16px}
+html:not([data-tema=claro]) .leaflet-tile-pane{filter:brightness(.62) invert(1) contrast(2.6) hue-rotate(200deg) saturate(.25) brightness(.75)}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px #0006}
 .pin span{transform:rotate(45deg);font-weight:800;font-size:11px;color:#111}
-.pin.am{background:var(--am)}.pin.vd{background:var(--vd)}.pin.az{background:var(--az)}.pin.az span{color:#fff}
-.lojapin{width:34px;height:34px;border-radius:50%;background:var(--am);display:flex;align-items:center;justify-content:center;font-size:18px;border:3px solid #111}
-.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:1000}.dlg.on{display:flex}
-.dlg .card{width:440px;max-width:94vw;max-height:92vh;overflow:auto;padding:18px}
-.opt{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--ln2);margin-bottom:8px;cursor:pointer}
-.opt.on{border-color:var(--am);background:#ffcc0011}
-.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0 14px;color:#c9cdd4}.chk input{width:auto}
-.sug{background:#1f232b;border:1px solid #333a46;border-radius:9px;margin-top:4px;max-height:180px;overflow:auto}.sug div{padding:8px 10px;cursor:pointer;font-size:13px}.sug div:hover{background:#2a2f39}
+.pin.am{background:var(--am)}.pin.vd{background:#22c55e}.pin.az{background:#3b82f6}.pin.az span{color:#fff}
+.lojapin{width:34px;height:34px;border-radius:12px;background:var(--pn);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px #0004}
+.dlg{position:fixed;inset:0;background:var(--dim);display:none;align-items:center;justify-content:center;z-index:1000}.dlg.on{display:flex}
+.dlg .card{width:460px;max-width:94vw;max-height:92vh;overflow:auto;padding:20px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--ln);margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:var(--am);background:#ffcc0014}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0 14px;color:var(--ink2)}.chk input{width:auto}
+.sug{background:var(--pn);border:1px solid var(--ln2);border-radius:10px;margin-top:4px;max-height:180px;overflow:auto;box-shadow:0 8px 20px #0002}.sug div{padding:8px 10px;cursor:pointer;font-size:13px}.sug div:hover{background:var(--hov)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.cli{background:linear-gradient(135deg,#13261a,#1a1e25);border:1px solid var(--vd);border-radius:12px;padding:10px;margin-top:8px;font-size:13px}
-.cli .e{padding:6px 8px;border-radius:8px;border:1px solid var(--ln2);margin-top:6px;cursor:pointer}.cli .e:hover{border-color:var(--vd)}
+.cli{background:var(--vdB);border:1px solid var(--vd);border-radius:12px;padding:10px;margin-top:8px;font-size:13px}
+.cli .e{padding:6px 8px;border-radius:8px;border:1px solid var(--ln);margin-top:6px;cursor:pointer;background:var(--pn)}.cli .e:hover{border-color:var(--vd)}
 /* quadro */
-.kb{display:flex;gap:12px;height:100%;overflow-x:auto;padding-bottom:6px}
-.colk{width:262px;flex:none;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto}
-.colk.over{border-color:var(--am);background:#1d1c14}
-.ch{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}.ch b{font-size:14px;white-space:nowrap}.cnt{margin-left:auto;font-size:12px;background:#232832;padding:2px 8px;border-radius:10px;color:#c9cdd4}
-.k{background:#1f232b;border:1px solid var(--ln2);border-radius:11px;padding:10px;font-size:12px;cursor:grab}.k b{font-size:13px}.k .a{color:#c9cdd4;margin:4px 0 6px}
-.k.ent{opacity:.55;cursor:default}.k.rota{border-color:var(--az)}
-.kf{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.kb{display:flex;gap:12px;height:100%;overflow-x:auto;padding-bottom:4px}
+.colk{flex:1;min-width:188px;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto;box-shadow:var(--sh)}
+.colk.wait{background:var(--pn2);border-style:dashed;border-color:var(--ln2)}
+.colk.over{border-color:var(--am);background:var(--ovr)}
+.colk.over .drop{display:grid}
+.drop{display:none;border:2px dashed var(--am);border-radius:12px;height:54px;place-items:center;color:var(--mu);font-size:12px;background:#ffcc000d;flex:none}
+.ch{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid var(--ln)}.ch .nm{flex:1;min-width:0}.ch b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.ch small{display:block;color:var(--mu);font-size:11.5px}
+.k{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 11px;font-size:12px;cursor:grab;flex:none}.k b{font-size:13px}.k .a{color:var(--ink);font-weight:600;font-size:13px;margin:4px 0 2px}
+.k.ent{opacity:.55;cursor:default}.k.rota{border-color:var(--az);box-shadow:0 0 0 3px #3b82f61f}.k.dragging{transform:rotate(-2.5deg);border-color:var(--am);box-shadow:0 14px 30px #0004}
+.kf{display:flex;justify-content:space-between;align-items:center;gap:6px}.kf .tx{white-space:nowrap}
+.cfoot{margin-top:auto;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);padding-top:6px}.cfoot b{color:var(--ink)}
+.qrmini{margin-top:auto;background:var(--pn);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mu);cursor:pointer;border:1px solid var(--ln)}
 .qrb{background:#fff;padding:8px;border-radius:10px;display:inline-block}
 /* acerto */
-table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mu);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--ln2)}td{padding:8px;border-bottom:1px solid #22262e}
-.mbh{display:flex;align-items:center;gap:14px;background:var(--pn2);border:1px solid var(--ln2);border-radius:12px;padding:12px 14px;margin:12px 0 4px;cursor:pointer}
-.tot{font-size:18px;font-weight:800;color:var(--am)}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mu);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--ln)}td{padding:8px;border-bottom:1px solid var(--ln)}
+.mbh{display:flex;align-items:center;gap:14px;background:var(--pn2);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin:12px 0 4px;cursor:pointer}
+.tot{font-size:18px;font-weight:800;color:var(--ink)}
 /* taxa */
-.ly{display:flex;align-items:center;gap:8px;background:var(--pn2);border:1px solid var(--ln2);border-radius:12px;padding:9px}
+.ly{display:flex;align-items:center;gap:8px;background:var(--pn2);border:1px solid var(--ln);border-radius:12px;padding:9px}
 .ly input{width:70px;text-align:right;padding:6px 8px;min-width:0}.ly b{white-space:nowrap}.dot{width:14px;height:14px;border-radius:50%;flex:none}
-.sec{font-size:11px;color:var(--mu);margin-top:8px;text-transform:uppercase;letter-spacing:.5px}
+.sec{font-size:11px;color:var(--mu);margin-top:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .tool{position:absolute;left:58px;top:12px;display:flex;gap:6px;z-index:600}
-/* impressão */
-.tg{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid #22262e;gap:10px}
-.sw{appearance:none;width:36px!important;height:20px;border-radius:20px;background:#3a404c;position:relative;padding:0!important;border:0!important;cursor:pointer;flex:none}.sw:checked{background:var(--am)}
-.sw:after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#9aa0aa;transition:.15s}.sw:checked:after{left:18px;background:#111}
-.paper{background:#fff;color:#111;font-family:'Courier New',monospace;font-size:13px;padding:16px 14px;border-radius:4px;width:300px;box-shadow:0 10px 30px #0008;white-space:normal}
+/* impressão e ajustes */
+.tg{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:10px 0;border-bottom:1px solid var(--ln);gap:12px}.tg:last-child{border:0}.tg small{display:block;color:var(--mu);font-size:12px}
+.sw{appearance:none;width:40px!important;height:22px;border-radius:22px;background:var(--ln2);position:relative;padding:0!important;border:0!important;cursor:pointer;flex:none}.sw:checked{background:var(--am)}.sw:disabled{opacity:.45;cursor:default}
+.sw:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--mu);transition:.15s}.sw:checked:after{left:21px;background:#111}
+.paper{background:#fff;color:#111;font-family:'Courier New',monospace;font-size:13px;padding:16px 14px;border-radius:4px;width:300px;box-shadow:0 10px 30px #0004;white-space:normal}
 /* integrações */
-.gi{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:14px}
-.it{padding:14px;display:flex;flex-direction:column;gap:10px}.lg{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;flex:none}
+.gi{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.it{padding:14px;display:flex;flex-direction:column;gap:10px}.lg2{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;flex:none}
 .hd{display:flex;align-items:center;gap:12px}.hd b{font-size:15px}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#232832;border:1px solid #3a404c;padding:12px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:2000;pointer-events:none}
+/* telas novas */
+.scroll{overflow:auto;height:100%}
+.pane{padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.grid3{display:grid;grid-template-columns:380px minmax(0,1fr) 360px;gap:12px;align-items:start;height:100%}
+.aviso{border:1px solid #ffcc0066;background:#ffcc0014;border-radius:12px;padding:11px 13px;font-size:13px;color:var(--ink2)}
+.off{display:flex;gap:12px;align-items:center;border:1px dashed var(--ln2);background:var(--pn2);border-radius:14px;padding:12px 14px;margin-bottom:12px}.off b{display:block}.off .ico{color:var(--am);width:22px;height:22px}
+.phone{background:var(--pn3);border:6px solid var(--ln);border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:8px;max-width:340px;margin:0 auto}
+.phone .tt{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid var(--ln)}.phone .mm{width:30px;height:30px;border-radius:50%;background:var(--am);color:#111;font-weight:900;display:grid;place-items:center}
+.bl{background:var(--pn);border:1px solid var(--ln);border-radius:12px 12px 12px 3px;padding:8px 10px;font-size:13px;max-width:88%}.bl.eu{align-self:flex-end;background:var(--vdB);border-color:transparent;border-radius:12px 12px 3px 12px}
+.bl small{display:block;text-align:right;color:var(--mu);font-size:10.5px;margin-top:3px}
+.nps{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}.nps i{font-style:normal;border:1px solid var(--ln2);border-radius:6px;padding:1px 6px;font-size:11px}
+.big{font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.tri div{border:1px solid var(--ln);border-radius:12px;padding:10px}.tri span{font-size:12px;color:var(--mu)}.tri b{display:block;font-size:20px}
+.lst .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:13px}.lst .li:last-child{border:0}
+.tbl td,.tbl th{white-space:nowrap}.tbl tr:hover td{background:var(--hov)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{font-size:12.5px;padding:6px 12px;border-radius:99px;background:var(--pn);border:1px solid var(--ln);color:var(--ink2)}.chips .on{background:var(--am);border-color:var(--am);color:#111;font-weight:800}
+.drag-zone{border:2px dashed var(--ln2);border-radius:14px;padding:22px;text-align:center;color:var(--mu);cursor:pointer}.drag-zone.on{border-color:var(--am);background:#ffcc000d}
+.hero{background:var(--am);color:#111;border-radius:16px;padding:18px}.hero span{font-size:13px;color:#3a3000}.hero b{display:block;font-size:40px;font-weight:900;letter-spacing:-.03em;line-height:1.1}.hero small{color:#3a3000}
+html[data-tema=claro] .lgE,html:not([data-tema=claro]) .lgC{display:none}
+
+/* NPS */
+.npsTop{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:12px;align-items:stretch}.npsTop .pane{padding:12px 14px}
+.gauge{display:flex;flex-direction:column;align-items:center;text-align:center}.gauge svg{width:100%;max-width:230px;height:auto}.gauge .big{font-size:34px}
+.gauge .zona{font-weight:800;font-size:14px;padding:3px 12px;border-radius:99px;margin-top:2px}
+.dist{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:10px 0 6px;background:var(--pn2)}.dist i{display:block;height:100%}
+.leg{display:flex;gap:14px;font-size:12.5px;color:var(--mu);flex-wrap:wrap}.leg b{color:var(--ink)}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.spark{width:100%;height:118px}
+.notaB{display:inline-grid;place-items:center;min-width:32px;height:28px;border-radius:8px;font-weight:900;font-size:13px;color:#111}
+.hist .li{align-items:flex-start}.hist .cm{color:var(--ink2);font-size:13px;margin-top:2px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--pn);border:1px solid var(--ln2);color:var(--ink);padding:12px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:2000;pointer-events:none;box-shadow:0 10px 30px #0003}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .login{max-width:380px;margin:9vh auto;padding:24px}
-@media (max-width:1100px){.g3{grid-template-columns:1fr;height:auto}.view{height:auto;overflow:visible}#mapa{height:380px}}
+@media (max-width:1180px){.g3,.grid3{grid-template-columns:1fr;height:auto}.view{overflow:auto}#mapa{height:380px}.kp{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:820px){.app{flex-direction:column;height:auto}.side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.side .gp,.tema{display:none}.side .lg{margin:0 8px 0 0}.tab{width:auto}.main{overflow:visible}.grid2{grid-template-columns:1fr}}
 @media print{body *{visibility:hidden}}
 </style></head><body>
 <div id="vLogin" class="card login hide">
-  <img src="/logo.png" style="height:34px"><h3 style="margin:16px 0 4px;font-size:20px">Painel da loja</h3>
+  <img class="lgE" src="/logo.png" style="height:34px"><img class="lgC" src="/logo-escuro.png" style="height:30px"><h3 style="margin:16px 0 4px;font-size:20px">Painel da loja</h3>
   <p class="mu sm">Entre com a mesma conta do app Motool.</p>
   <label>E-mail</label><input id="lE" type="email" autocomplete="username">
   <label>Senha</label><input id="lS" type="password" autocomplete="current-password">
@@ -99,35 +154,48 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   <button class="btn" id="cB" style="width:100%;margin-top:16px">Criar loja</button>
   <button class="btn s" id="cSair" style="width:100%;margin-top:8px">Sair da conta</button>
 </div>
-<div id="vApp" class="hide">
-  <div class="top"><img src="/logo.png"><span class="loja" id="tLoja" title="Trocar de loja"></span>
-    <div class="tabs" id="tabs"></div><span class="sp"></span><span id="tAcao"></span></div>
-  <div class="view" id="v-pedidos"><div class="g3">
-    <div class="card col"><div class="ph" style="margin-bottom:10px"><h3 style="margin:0">Pedidos</h3><button class="btn p" id="bNovo">+ Pedido</button></div><div id="lPed"></div></div>
-    <div class="card" style="position:relative;overflow:hidden"><div id="mapa"></div></div>
-    <div class="card col"><h3>Motoboys trabalhando hoje <span class="mu" id="nMb"></span></h3><div id="lMb"></div>
-      <div class="card" style="padding:12px;margin-top:12px;background:var(--pn2)"><div class="mu sm">Fila da vez</div><div id="fila" style="margin-top:4px"></div></div>
-      <p class="mu sm" style="margin-top:12px">O motoboy entra na lista ao ler o QR Code do dia (aba Quadro) no app Motool.</p></div>
-  </div></div>
-  <div class="view hide" id="v-quadro"><div class="kb" id="kb"></div></div>
-  <div class="view hide" id="v-acerto" style="overflow:auto"><div class="card" style="padding:16px">
-    <div class="ph"><h3 style="margin:0">Acerto com entregadores</h3><div class="row"><input type="date" id="aDia" style="width:auto"><button class="btn s" id="aCsv">⬇ Baixar planilha</button></div></div>
-    <div id="lAc"></div></div></div>
-  <div class="view hide" id="v-taxa"><div style="display:grid;grid-template-columns:1fr 400px;gap:14px;height:100%">
-    <div class="card" style="position:relative;overflow:hidden"><div id="mapaT"></div>
-      <div class="tool"><button class="btn s p" id="tDes">⬠ Desenhar área</button><button class="btn p hide" id="tFim">✓ Terminar área</button><button class="btn s p hide" id="tCan">Cancelar</button></div></div>
-    <div class="card col"><h3 style="margin:0">Taxa de entrega</h3><p class="mu sm" style="margin:4px 0 6px">A taxa de cada pedido entra sozinha no saldo do motoboy que levou.</p>
-      <div class="sec">Raios (camadas)</div><div id="lRaios" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
-      <button class="btn s" id="tAddR" style="margin-top:8px">+ Adicionar raio</button>
-      <div class="sec">Áreas desenhadas</div><div id="lAreas" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
-      <p class="mu sm" style="margin-top:8px;border:1px dashed #3a404c;border-radius:10px;padding:9px">⚑ A área desenhada vale mais que o raio. Pedido fora de todas as áreas aparece com aviso.</p>
-      <button class="btn" id="tSalvar" style="margin-top:12px">Salvar taxas</button></div>
-  </div></div>
-  <div class="view hide" id="v-impressao" style="overflow:auto"><div class="card" style="padding:16px;display:grid;grid-template-columns:440px 1fr;gap:36px;align-items:start">
-    <div><h3>Comanda da área de entrega</h3><p class="mu sm" style="margin-bottom:8px">Sai na impressora quando o pedido é enviado ao motoboy. Use a impressora térmica como impressora padrão do computador.</p><div id="fImp"></div>
-      <div class="row" style="margin-top:14px"><button class="btn s" id="iTeste">🖨 Imprimir teste</button><button class="btn" id="iSalvar">Salvar</button></div></div>
-    <div id="iPrev" style="display:flex;justify-content:center"></div></div></div>
-  <div class="view hide" id="v-integracoes" style="overflow:auto"><h3 style="font-size:20px;margin:0">Integrações</h3><p class="mu">Conecte o PDV e as plataformas da loja. Os pedidos entram sozinhos no mapa do Motool.</p><div class="gi" id="gi"></div></div>
+<div id="vApp" class="app hide">
+  <aside class="side">
+    <img class="lg lgE" src="/logo.png" alt="Motool"><img class="lg lgC" src="/logo-escuro.png" alt="Motool">
+    <button class="store" id="tLoja" title="Trocar de loja"></button>
+    <nav id="tabs"></nav>
+    <div class="tema" id="tema"></div>
+  </aside>
+  <div class="main">
+    <div class="hdr"><div><h1 id="hT">Pedidos</h1><p id="hS"></p></div><div class="hda" id="tAcao"></div></div>
+    <div class="kp" id="kp"></div>
+    <div class="view" id="v-pedidos"><div class="g3">
+      <div class="card col"><h3>Aguardando motoboy <em class="cnt" id="nPed">0</em></h3><div id="lPed"></div></div>
+      <div class="card" style="position:relative;overflow:hidden"><div id="mapa"></div></div>
+      <div class="card col"><h3>Motoboys hoje <em class="cnt" id="nMb">0</em></h3><div id="lMb"></div>
+        <div class="fila"><div class="mu sm">Fila da vez</div><div id="fila" style="margin-top:3px"></div></div>
+        <p class="mu sm" style="margin-top:12px">O motoboy entra na lista ao ler o QR Code do dia no app Motool.</p></div>
+    </div></div>
+    <div class="view hide" id="v-quadro"><div class="kb" id="kb"></div></div>
+    <div class="view hide" id="v-acerto"><div class="card pane scroll">
+      <div class="ph"><h3 style="margin:0">Acerto com entregadores</h3><div class="row"><input type="date" id="aDia" style="width:auto"><button class="btn s" id="aCsv">⬇ Baixar planilha</button></div></div>
+      <div id="lAc"></div></div></div>
+    <div class="view hide" id="v-nps"><div class="scroll" id="vNps"></div></div>
+    <div class="view hide" id="v-atendimento"><div class="scroll" id="vAt"></div></div>
+    <div class="view hide" id="v-clientes"><div class="scroll" id="vCl"></div></div>
+    <div class="view hide" id="v-campanhas"><div class="scroll" id="vCa"></div></div>
+    <div class="view hide" id="v-creditos"><div class="scroll" id="vCr"></div></div>
+    <div class="view hide" id="v-taxa"><div style="display:grid;grid-template-columns:1fr 400px;gap:12px;height:100%">
+      <div class="card" style="position:relative;overflow:hidden"><div id="mapaT"></div>
+        <div class="tool"><button class="btn s p" id="tDes">⬠ Desenhar área</button><button class="btn p hide" id="tFim">✓ Terminar área</button><button class="btn s p hide" id="tCan">Cancelar</button></div></div>
+      <div class="card col"><h3 style="margin:0">Taxa de entrega</h3><p class="mu sm" style="margin:4px 0 6px">A taxa de cada pedido entra sozinha no saldo do motoboy que levou.</p>
+        <div class="sec">Raios (camadas)</div><div id="lRaios" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
+        <button class="btn s" id="tAddR" style="margin-top:8px">+ Adicionar raio</button>
+        <div class="sec">Áreas desenhadas</div><div id="lAreas" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
+        <p class="mu sm" style="margin-top:10px;border:1px dashed var(--ln2);border-radius:10px;padding:9px">⚑ A área desenhada vale mais que o raio. Pedido fora de todas as áreas aparece com aviso.</p>
+        <button class="btn" id="tSalvar" style="margin-top:12px">Salvar taxas</button></div>
+    </div></div>
+    <div class="view hide" id="v-impressao"><div class="card pane scroll" style="display:grid;grid-template-columns:440px 1fr;gap:36px;align-items:start">
+      <div><h3>Comanda da área de entrega</h3><p class="mu sm" style="margin-bottom:8px">Sai na impressora quando o pedido é enviado ao motoboy. Use a impressora térmica como impressora padrão do computador.</p><div id="fImp"></div>
+        <div class="row" style="margin-top:14px"><button class="btn s" id="iTeste">🖨 Imprimir teste</button><button class="btn" id="iSalvar">Salvar</button></div></div>
+      <div id="iPrev" style="display:flex;justify-content:center"></div></div></div>
+    <div class="view hide" id="v-integracoes"><div class="scroll"><div class="gi" id="gi"></div></div></div>
+  </div>
 </div>
 
 <div class="dlg" id="dNovo"><div class="card"><h3>Novo pedido</h3>
@@ -181,7 +249,22 @@ const auth=firebase.auth(),fs=firebase.firestore(),fn=n=>firebase.app().function
 const chama=async(n,d)=>{try{return (await fn(n)(d)).data}catch(e){toast('⚠ '+esc(e.message||'Falhou'));throw e}};
 
 let souAdm=false,user=null,lojas=[],loja=null,lojaId=localStorage.getItem('mt_loja')||'',pedidos=[],motoboys=[],ouv=[],aba='pedidos';
-const TABS=[['pedidos','Pedidos'],['quadro','Quadro'],['acerto','Acerto'],['taxa','Taxa de entrega'],['impressao','Impressão'],['integracoes','Integrações']];
+const IC={pedidos:'<path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h6"/>',quadro:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',acerto:'<path d="M4 7h16v12H4z"/><path d="M4 11h16M8 15h3"/>',
+ atendimento:'<path d="M4 5h16v11H9l-5 4z"/>',nps:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3"/>',clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4"/>',campanhas:'<path d="M3 11v3l12 5V6L3 11z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+ creditos:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/>',taxa:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+ impressao:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',integracoes:'<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7z"/><path d="M12 17v5"/>',
+ sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',lua:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',auto:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+ cad:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'};
+const svg=k=>`<svg class="ico" viewBox="0 0 24 24">${IC[k]||''}</svg>`;
+const GRUPOS=[['Operação',[['pedidos','Pedidos'],['quadro','Quadro'],['acerto','Acerto']]],['Clientes',[['nps','NPS'],['atendimento','Atendimento'],['clientes','Clientes'],['campanhas','Campanhas']]],['Loja',[['creditos','Créditos'],['taxa','Taxa de entrega'],['impressao','Impressão'],['integracoes','Integrações']]]];
+const TABS=GRUPOS.flatMap(g=>g[1]);
+const SUB={pedidos:'',quadro:'Arraste o pedido até o motoboy para enviar',acerto:'Quanto cada motoboy tem a receber',nps:'Quanto os clientes recomendam a sua loja',atendimento:'Configure as mensagens automáticas ao cliente',clientes:'Seus clientes, quem está sumido e a importação da planilha',campanhas:'Chame de volta quem parou de pedir',creditos:'Saldo para as mensagens do atendimento',taxa:'Raios e áreas de entrega',impressao:'Comanda da área de entrega',integracoes:'Conecte o PDV e as plataformas da loja'};
+/* ---------- tema claro / escuro / automático ---------- */
+const mqClaro=matchMedia('(prefers-color-scheme: light)');
+function temaAplica(){const t=localStorage.getItem('mt_tema')||'auto';document.documentElement.dataset.tema=t==='auto'?(mqClaro.matches?'claro':'escuro'):t;
+ const b=$('#tema');if(b){b.innerHTML=[['claro','sol','Claro'],['escuro','lua','Escuro'],['auto','auto','Automático (segue o sistema)']].map(([k,i,n])=>`<button class="${t===k?'on':''}" data-tm="${k}" title="${n}">${svg(i)}</button>`).join('');$$('#tema [data-tm]').forEach(x=>x.onclick=()=>{localStorage.setItem('mt_tema',x.dataset.tm);temaAplica()})}}
+mqClaro.addEventListener('change',temaAplica);
+const lig=f=>!!(loja&&loja.funcoes&&loja.funcoes[f]);
 function mostra(v){['#vLogin','#vCriar','#vApp'].forEach(x=>$(x).classList.toggle('hide',x!==v))}
 
 /* ---------- conta ---------- */
@@ -228,8 +311,8 @@ let tmM;$('#mBusca').addEventListener('input',()=>{clearTimeout(tmM);tmM=setTime
 
 /* ---------- loja aberta ---------- */
 function abrirLoja(id){lojaId=id;localStorage.setItem('mt_loja',id);mostra('#vApp');ouv.forEach(f=>f());ouv=[];
- $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab" data-t="${k}">${n}</button>`).join('');$$('#tabs .tab').forEach(b=>b.onclick=()=>irAba(b.dataset.t));
- ouv.push(fs.doc('lojas/'+id).onSnapshot(d=>{loja={id,...d.data()};$('#tLoja').innerHTML=`${souAdm?'<span class="st s-voltando" style="margin-right:6px">ADMIN</span>':''}Painel da loja · <b>${esc(loja.nome)}</b> ▾`;if(!taxaEdit)taxaEdit=JSON.parse(JSON.stringify(loja.taxas||{raios:[],areas:[]}));if(!impEdit)impEdit={...(loja.impressao||{})};desenha()},e=>toast('Sem acesso a esta loja')));
+ $('#tabs').innerHTML=GRUPOS.map(([g,it])=>`<div class="gp">${g}</div>`+it.map(([k,n])=>`<button class="tab" data-t="${k}">${svg(k)}<span>${n}</span><em id="bd-${k}" class="hide"></em></button>`).join('')).join('');$$('#tabs .tab').forEach(b=>b.onclick=()=>irAba(b.dataset.t));temaAplica();
+ ouv.push(fs.doc('lojas/'+id).onSnapshot(d=>{loja={id,...d.data()};$('#tLoja').innerHTML=`<span class="sa">${esc(ini(loja.nome).slice(0,1))}</span><div><b>${esc(loja.nome)}</b><small style="${loja.bloqueada?'color:var(--vm)':''}">${loja.bloqueada?'bloqueada':souAdm?'você é admin':'painel da loja'}</small></div><span class="cv">▾</span>`;if(!taxaEdit)taxaEdit=JSON.parse(JSON.stringify(loja.taxas||{raios:[],areas:[]}));if(!impEdit)impEdit={...(loja.impressao||{})};desenha()},e=>toast('Sem acesso a esta loja')));
  ouv.push(fs.collection(`lojas/${id}/pedidos`).where('dia','==',hojeBR()).onSnapshot(q=>{const novos=q.docChanges().filter(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites).length;pedidos=q.docs.map(d=>({id:d.id,...d.data()}));desenha()},()=>{}));
  ouv.push(fs.collection(`lojas/${id}/motoboys`).where('dia','==',hojeBR()).onSnapshot(q=>{motoboys=q.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>m.ativo);desenha()},()=>{}));
  irAba(aba)}
@@ -237,10 +320,13 @@ $('#tLoja').onclick=()=>{$('#lLojas').innerHTML=lojas.map(l=>`<div class="opt${l
  $$('#lLojas .opt').forEach(o=>o.onclick=()=>{fecha('#dLojas');taxaEdit=null;impEdit=null;abrirLoja(o.dataset.id)});abre('#dLojas')};
 $('#bNovaLoja').onclick=()=>{fecha('#dLojas');mostra('#vCriar')};
 function irAba(t){aba=t;$$('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));TABS.forEach(([k])=>$('#v-'+k).classList.toggle('hide',k!==t));
- $('#tAcao').innerHTML=(t==='quadro'&&souAdm?'<button class="btn s" id="bTeste" style="margin-right:8px">🧪 + Motoboy de teste</button>':'')+(t==='quadro'||t==='pedidos'?'<button class="btn s" id="bQr">📱 QR Code do dia</button>':'');const q=$('#bQr');if(q)q.onclick=verQr;
+ $('#hT').textContent=(TABS.find(x=>x[0]===t)||[])[1]||'';$('#hS').textContent=SUB[t]||new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ const op=t==='quadro'||t==='pedidos';$('#kp').classList.toggle('hide',!op);
+ $('#tAcao').innerHTML=(t==='pedidos'?'<span class="pl"><i></i>Delivery Direto</span><span class="pl"><i></i>iFood</span>':'')+(t==='quadro'&&souAdm?'<button class="btn s" id="bTeste">🧪 Motoboy de teste</button>':'')+(op?'<button class="btn s" id="bQr">QR Code do dia</button><button class="btn" id="bNovo">+ Novo pedido</button>':'');
+ const q=$('#bQr');if(q)q.onclick=verQr;const bn=$('#bNovo');if(bn)bn.onclick=novoPedido;
  const bt=$('#bTeste');if(bt)bt.onclick=async()=>{await chama('lojaTeste',{lojaId,acao:'motoboy'});toast('🧪 Motoboy de teste entrou no quadro')};
- if(t==='pedidos')setTimeout(()=>{iniMapa();mapa.invalidateSize()},30);if(t==='taxa')setTimeout(()=>{iniMapaT();mapaT.invalidateSize();desenhaTaxa()},30);if(t==='acerto')carregaAcerto();desenha()}
-function desenha(){if(!loja)return;if(aba==='pedidos')desenhaPedidos();if(aba==='quadro')desenhaQuadro();if(aba==='impressao')desenhaImp();if(aba==='integracoes')desenhaInt();if(aba==='taxa'&&!desenhando)desenhaTaxaLista()}
+ if(t==='pedidos')setTimeout(()=>{iniMapa();mapa.invalidateSize()},30);if(t==='taxa')setTimeout(()=>{iniMapaT();mapaT.invalidateSize();desenhaTaxa()},30);if(t==='acerto')carregaAcerto();if(t==='clientes'||t==='campanhas')carregaCrm();if(t==='nps')carregaNps();if(t==='creditos')carregaCreditos();desenha()}
+function desenha(){if(!loja)return;desenhaKpi();if(aba==='pedidos')desenhaPedidos();if(aba==='atendimento')desenhaAt();if(aba==='nps')desenhaNps();if(aba==='clientes')desenhaCl();if(aba==='campanhas')desenhaCa();if(aba==='creditos')desenhaCr();if(aba==='quadro')desenhaQuadro();if(aba==='impressao')desenhaImp();if(aba==='integracoes')desenhaInt();if(aba==='taxa'&&!desenhando)desenhaTaxaLista()}
 
 /* ---------- taxa de entrega (cálculo) ---------- */
 function distKm(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
@@ -254,19 +340,29 @@ function iniMapa(){if(mapa||!loja||!loja.local)return;mapa=L.map('mapa',{zoomCon
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);camP=L.layerGroup().addTo(mapa);desenhaPedidos()}
 const ativo=p=>p.status!=='entregue'&&!p.cancelado;
 const corPin=p=>p.status==='aguardando'?(p.locVerificada?'vd':'am'):'az';
-function cardPed(p,i){const tx=p.taxa?`<span class="tx">${brl(p.taxa)}</span>`:'';const st=p.status==='aguardando'?'':`<div class="sm" style="color:#60a5fa;margin-bottom:6px">🛵 ${esc(p.motoboyNome||'')} · ${({enviado:'enviado, aguardando aceite',aceito:'aceitou',em_rota:'em rota'})[p.status]||p.status}</div>`;
- return `<div class="ped${selP===p.id?' sel':''}" data-id="${p.id}"><div class="ph"><span><span class="n">${esc(p.num)}</span><b>${esc(p.cliente||'Cliente')}</b></span><span class="src" style="background:${ORIGC[p.origem]||'#475569'}">${esc(ORIG[p.origem]||p.origem)}</span></div>
- <div class="ad">${esc(p.end)}${p.area?` · <span class="mu">${esc(p.area)}</span>`:''}${p.locVerificada?'<br><span class="ok sm">📍 Localização verificada do cliente</span>':''}${p.lat==null?'<br><span class="sm" style="color:#fb923c">⚠ Sem ponto no mapa</span>':''}</div>${st}
+const SRC={deliverydireto:'dd',ifood:'if',whatsapp:'wa'};const srcTag=(p,c)=>`<span class="src ${SRC[p.origem]||''}">${esc(c&&p.origem==='deliverydireto'?'Direto':ORIG[p.origem]||p.origem)}</span>`;
+const minDe=t=>{const s=t&&t.seconds?t.seconds*1000:t&&t.toDate?t.toDate().getTime():null;return s?Math.max(0,Math.round((Date.now()-s)/60000)):null};
+function cardPed(p,i){const tx=p.taxa?`<span class="tx">${brl(p.taxa)}</span>`:'';const st=p.status==='aguardando'?'':`<div class="sm" style="color:var(--az);margin-bottom:6px">🛵 ${esc(p.motoboyNome||'')} · ${({enviado:'enviado, aguardando aceite',aceito:'aceitou',em_rota:'em rota'})[p.status]||p.status}</div>`;const m=minDe(p.criado);
+ return `<div class="ped${selP===p.id?' sel':''}" data-id="${p.id}"><div class="ph"><span><span class="n">#${esc(p.num)}</span>${srcTag(p)}</span><span class="tm">${m!=null?m+' min':''}</span></div>
+ <div class="ad"><b style="color:var(--ink)">${esc(p.end)}</b><br><span class="mu sm">${esc(p.cliente||'Cliente')}${p.area?' · '+esc(p.area):''}</span><br><span class="sm">${p.locVerificada?'🟢 Localização confirmada':p.lat==null?'<span style="color:var(--lj)">⚠ Sem ponto no mapa</span>':'🟡 Aguardando localização'}</span></div>${st}
  <div class="kf"><div class="row">${p.status==='aguardando'?`<button class="btn p" data-env="${p.id}">Enviar p/ motoboy</button>`:`<button class="btn s p" data-dev="${p.id}">Devolver</button>`}<button class="btn s p" data-imp="${p.id}">🖨</button></div>${tx}</div></div>`}
 function desenhaPedidos(){const at=pedidos.filter(ativo).sort((a,b)=>(a.status==='aguardando'?0:1)-(b.status==='aguardando'?0:1)||((a.criado&&a.criado.seconds)||0)-((b.criado&&b.criado.seconds)||0));
- $('#lPed').innerHTML=at.length?at.map(cardPed).join(''):'<p class="mu">Nenhum pedido em aberto. Clique em <b>+ Pedido</b> para lançar.</p>';ligaBotoes($('#lPed'));
+ $('#nPed').textContent=at.filter(p=>p.status==='aguardando').length;$('#lPed').innerHTML=at.length?at.map(cardPed).join(''):'<p class="mu">Nenhum pedido em aberto. Clique em <b>+ Novo pedido</b> para lançar.</p>';ligaBotoes($('#lPed'));
  $$('#lPed .ped').forEach(el=>el.onclick=e=>{if(e.target.closest('button'))return;selP=el.dataset.id;const p=pedidos.find(x=>x.id===selP);if(mapa&&p&&p.lat!=null)mapa.setView([p.lat,p.lng],16);desenhaPedidos()});
- const mb=motoboys.slice().sort(ordFila);$('#nMb').textContent='· '+mb.length;
+ const mb=motoboys.slice().sort(ordFila);$('#nMb').textContent=mb.length;
  $('#lMb').innerHTML=mb.length?mb.map(m=>{const em=pedidos.filter(p=>p.motoboy===m.uid&&ativo(p));const ent=pedidos.filter(p=>p.motoboy===m.uid&&p.status==='entregue');
-  return `<div class="mb"><div class="av">${esc(ini(m.nome))}</div><div class="mi"><b>${esc(m.nome)}</b><div>${em.length?'Levando '+em.map(p=>'#'+esc(p.num)).join(', '):ent.length+' entregas hoje'} · ${brl(ent.reduce((a,p)=>a+(p.taxa||0),0))}</div></div><span class="st s-${m.status||'loja'}">${({loja:'Na loja',rota:'Em rota',voltando:'Voltando'})[m.status]||'Na loja'}</span></div>`}).join(''):'<p class="mu sm">Nenhum motoboy entrou ainda. Mostre o QR Code do dia.</p>';
+  return `<div class="mb"><div class="av">${esc(ini(m.nome))}</div><div class="mi"><b>${esc(m.nome)}</b><div>${em.length?'Levando '+em.map(p=>'#'+esc(p.num)).join(', '):ent.length+(ent.length===1?' entrega':' entregas')+' hoje'} · ${brl(ent.reduce((a,p)=>a+(p.taxa||0),0))}</div></div><span class="st s-${m.status||'loja'}">${STM[m.status]||'Na loja'}</span></div>`}).join(''):'<p class="mu sm">Nenhum motoboy entrou ainda. Mostre o QR Code do dia.</p>';
  const fila=mb.filter(m=>(m.status||'loja')==='loja');$('#fila').innerHTML=fila.length?fila.map((m,i)=>`${i?'· ':''}<b>${i+1}º</b> ${esc(m.nome)}`).join(' '):'<span class="mu sm">Ninguém na loja agora</span>';
  if(mapa){camP.clearLayers();L.marker([loja.local.lat,loja.local.lng],{icon:L.divIcon({className:'',html:'<div class="lojapin">🍕</div>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(camP);
   at.filter(p=>p.lat!=null).forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="pin ${corPin(p)}"><span>${esc(String(p.num).slice(-3))}</span></div>`,iconSize:[30,30],iconAnchor:[15,30]})}).bindTooltip(`#${esc(p.num)} ${esc(p.cliente||'')} — ${esc(p.end)}`).addTo(camP))}}
+const STM={loja:'Na loja',rota:'Em rota',voltando:'Voltando'};
+function desenhaKpi(){if(aba!=='pedidos'&&aba!=='quadro')return;const vivos=pedidos.filter(p=>!p.cancelado),ent=vivos.filter(p=>p.status==='entregue'),ag=vivos.filter(p=>p.status==='aguardando'),rota=vivos.filter(p=>['enviado','aceito','em_rota'].includes(p.status));
+ const tmp=ent.map(p=>{const a=(p.criado||{}).seconds,b=(p.entregueEm||{}).seconds;return a&&b?(b-a)/60:null}).filter(x=>x!=null&&x<240);const med=tmp.length?Math.round(tmp.reduce((a,b)=>a+b,0)/tmp.length):null;
+ const velho=ag.map(p=>minDe(p.criado)).filter(x=>x!=null).sort((a,b)=>b-a)[0];const mbRota=new Set(rota.map(p=>p.motoboy)).size;const apagar=ent.reduce((a,p)=>a+(p.taxa||0),0);
+ const K=aba==='pedidos'?[['Pedidos hoje',vivos.length,`${ent.length} entregues`],['Em rota agora',rota.length,`${mbRota} motoboy${mbRota===1?'':'s'}`],['Tempo médio',med!=null?med+' min':'—','do pedido à entrega'],['Nota (NPS)',loja.nps&&loja.nps.n?Math.round(loja.nps.valor):'—',loja.nps&&loja.nps.n?loja.nps.n+' respostas':lig('nps')?'sem respostas ainda':'função desligada']]
+  :[['Aguardando',ag.length,velho!=null?`mais antigo: ${velho} min`:'nenhum esperando'],['Em rota',rota.length,`${mbRota} motoboy${mbRota===1?'':'s'}`],['Entregues hoje',ent.length,med!=null?`tempo médio ${med} min`:''],['A pagar motoboys',brl(apagar),'fecha no Acerto']];
+ $('#kp').innerHTML=K.map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+ const bd=$('#bd-pedidos');if(bd){bd.textContent=ag.length;bd.classList.toggle('hide',!ag.length)}}
 const ordFila=(a,b)=>((a.chegou||a.entrada||{}).seconds||0)-((b.chegou||b.entrada||{}).seconds||0);
 function ligaBotoes(root){root.querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>dlgEnviar(b.dataset.env));root.querySelectorAll('[data-dev]').forEach(b=>b.onclick=async()=>{if(!confirmar('Tirar este pedido do motoboy e voltar para aguardando?'))return;await chama('lojaDevolver',{lojaId,pedidoId:b.dataset.dev});toast('Pedido voltou para aguardando')});
  root.querySelectorAll('[data-imp]').forEach(b=>b.onclick=()=>imprimir(pedidos.find(p=>p.id===b.dataset.imp)))}
@@ -274,15 +370,18 @@ function confirmar(t){return window.confirm(t)}
 
 /* novo pedido */
 let novoPos=null,cliMem=null;
-$('#bNovo').onclick=()=>{['#pTel','#pNum','#pNome','#pEnd','#pRef','#pTot','#pTro','#pIt'].forEach(s=>$(s).value='');$('#pCli').innerHTML='';$('#pTaxa').innerHTML='';novoPos=null;cliMem=null;abre('#dNovo');setTimeout(()=>$('#pTel').focus(),50)};
+function novoPedido(){['#pTel','#pNum','#pNome','#pEnd','#pRef','#pTot','#pTro','#pIt'].forEach(s=>$(s).value='');$('#pCli').innerHTML='';$('#pTaxa').innerHTML='';novoPos=null;cliMem=null;abre('#dNovo');setTimeout(()=>$('#pTel').focus(),50)}
 autoEnd($('#pEnd'),$('#pSug'),()=>loja&&loja.local,x=>{novoPos={lat:x.lat,lng:x.lng,ver:false};mostraTaxa()});
 $('#pEnd').addEventListener('input',()=>{novoPos=null;mostraTaxa()});
 $('#pMapa').onclick=()=>escolherNoMapa(novoPos||(loja&&loja.local),x=>{novoPos={lat:x.lat,lng:x.lng,ver:false};mostraTaxa()});
 function mostraTaxa(){const t=novoPos?calcTaxa(novoPos):null;$('#pTaxa').innerHTML=!novoPos?'<span class="mu">Escolha o endereço na lista ou marque no mapa para calcular a taxa.</span>':t&&t.fora?`<span style="color:#fb923c">⚠ Fora das áreas de entrega (${t.km.toFixed(1)} km)</span>`:t?`Taxa de entrega: <b class="tx">${brl(t.valor)}</b> <span class="mu">· ${esc(t.area)}${t.km?` · ${t.km.toFixed(1)} km`:''}</span>${novoPos.ver?' <span class="ok">· 📍 localização verificada</span>':''}`:''}
-$('#pTel').addEventListener('blur',async()=>{const d=$('#pTel').value.replace(/\D/g,'');if(d.length<10)return;try{const r=await chama('clienteBuscar',{tel:d});cliMem=r.achou?r:null}catch(e){cliMem=null}
- if(!cliMem){$('#pCli').innerHTML='';return}if(cliMem.nome&&!$('#pNome').value)$('#pNome').value=cliMem.nome;
- $('#pCli').innerHTML=`<div class="cli"><b class="ok">✓ Cliente já conhecido</b>${(cliMem.enderecos||[]).map((e,i)=>`<div class="e" data-i="${i}">${e.lat!=null?'🟢':'🟡'} ${esc(e.end||'Localização enviada')} ${e.locEm?`<span class="mu sm">· 📍 ${new Date(e.locEm).toLocaleDateString('pt-BR')}</span>`:''}</div>`).join('')}</div>`;
- $$('#pCli .e').forEach(el=>el.onclick=async()=>{const e=cliMem.enderecos[el.dataset.i];$('#pEnd').value=e.end||'';if(e.lat!=null){novoPos={lat:e.lat,lng:e.lng,ver:true}}else{const r=await geobusca(e.end,loja.local);novoPos=r[0]?{lat:r[0].lat,lng:r[0].lng,ver:false}:null}mostraTaxa()})});
+// Cliente já conhecido: vem do CRM da própria loja (quando a função está ligada).
+// A localização confirmada do cliente o servidor aplica sozinho ao salvar (telefone + rua).
+$('#pTel').addEventListener('blur',async()=>{const d=$('#pTel').value.replace(/\D/g,'');cliMem=null;$('#pCli').innerHTML='';if(d.length<10||!lig('crm'))return;
+ const tel=d.length<=11?'55'+d:d;let c=null;try{const x=await fs.doc(`lojas/${lojaId}/crm/${tel}`).get();c=x.exists?x.data():null}catch(e){}
+ if(!c)return;cliMem=c;if(c.nome&&!$('#pNome').value)$('#pNome').value=c.nome;
+ $('#pCli').innerHTML=`<div class="cli"><b class="ok">✓ Cliente da loja</b> <span class="mu sm">· ${c.qtd||0} pedido${c.qtd===1?'':'s'}${c.ultimo?' · último '+new Date(c.ultimo).toLocaleDateString('pt-BR'):''}</span>${(c.enderecos||[]).map((e,i)=>`<div class="e" data-i="${i}">📍 ${esc(e)}</div>`).join('')}</div>`;
+ $$('#pCli .e').forEach(el=>el.onclick=async()=>{const e=c.enderecos[el.dataset.i];$('#pEnd').value=e;const r=await geobusca(e,loja.local);novoPos=r&&r[0]?{lat:r[0].lat,lng:r[0].lng,ver:false}:null;mostraTaxa()})});
 const numBR=v=>{const n=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(n)?n:null};
 $('#pSalvar').onclick=async()=>{const end=$('#pEnd').value.trim();if(!end)return toast('Informe o endereço');const t=novoPos?calcTaxa(novoPos):null;
  if(t&&t.fora&&!confirmar('Esse endereço está fora das áreas de entrega. Salvar mesmo assim?'))return;
@@ -302,19 +401,24 @@ async function enviar(pid,mb,imp){await chama('lojaEnviar',{lojaId,pedidoId:pid,
 
 /* ---------- quadro (kanban) ---------- */
 const PROX={enviado:['aceito','✓ Aceitar'],aceito:['em_rota','🛵 Saiu'],em_rota:['entregue','📦 Entregar']};
-function cardK(p,arr){const ent=p.status==='entregue';const sim=souAdm&&String(p.motoboy||'').startsWith('teste-')&&PROX[p.status];return `<div class="k${ent?' ent':''}${p.status==='em_rota'?' rota':''}" ${arr?`draggable="true" data-drag="${p.id}"`:''}><div class="kf"><b>#${esc(p.num)}</b>${ent?`<span>✓ Entregue ${hora(p.entregueEm)}</span>`:p.status==='aguardando'?`<span class="src" style="background:${ORIGC[p.origem]||'#475569'}">${esc(ORIG[p.origem]||p.origem)}</span>`:`<span style="color:#60a5fa">${({enviado:'🔔 Tocando',aceito:'✓ Aceitou',em_rota:'🛵 Em rota'})[p.status]||''}</span>`}</div>
- <div class="a">${esc(p.end)}</div><div class="kf"><span class="mu">${esc(p.area||'')}</span><span class="tx">${p.taxa?brl(p.taxa):''}</span></div>${p.status==='aguardando'?`<button class="btn p" data-env="${p.id}" style="width:100%;margin-top:8px">Enviar p/ motoboy</button>`:''}${sim?`<button class="btn s p" data-sim="${p.id}" data-st="${PROX[p.status][0]}" style="width:100%;margin-top:8px">🧪 ${PROX[p.status][1]}</button>`:''}</div>`}
-function desenhaQuadro(){const ag=pedidos.filter(p=>p.status==='aguardando'&&!p.cancelado);const mb=motoboys.slice().sort(ordFila);
- let h=`<div class="colk" data-col="" style="border-color:#ffcc0066"><div class="ch"><b>Pedidos aguardando</b><span class="cnt">${ag.length}</span></div>${ag.map(p=>cardK(p,true)).join('')||'<p class="mu sm">Nenhum pedido aguardando.</p>'}</div>`;
+function cardK(p,arr){const ent=p.status==='entregue';const sim=souAdm&&String(p.motoboy||'').startsWith('teste-')&&PROX[p.status];
+ const lin=ent?`<span class="mu">✓ Entregue ${hora(p.entregueEm)}</span>`:p.status==='aguardando'?`<span class="mu">${esc(p.area||'')}${p.lat==null?' · ⚠ sem ponto':p.locVerificada?' · 🟢':' · 🟡'}</span>`:`<span style="color:var(--az)">${({enviado:'🔔 Tocando no app',aceito:'✓ Aceitou',em_rota:'🛵 A caminho'})[p.status]||''}</span>`;
+ return `<div class="k${ent?' ent':''}${p.status==='em_rota'||p.status==='aceito'?' rota':''}" ${arr?`draggable="true" data-drag="${p.id}"`:''}><div class="kf"><span><b>#${esc(p.num)}</b> ${p.status==='aguardando'?srcTag(p,1):''}</span><span class="tx">${p.taxa?brl(p.taxa).replace(',00',''):''}</span></div>
+ <div class="a">${esc(p.end)}</div><div class="sm">${lin}</div>${p.status==='aguardando'?`<button class="btn p" data-env="${p.id}" style="width:100%;margin-top:8px">Enviar p/ motoboy</button>`:''}${sim?`<button class="btn s p" data-sim="${p.id}" data-st="${PROX[p.status][0]}" style="width:100%;margin-top:8px">🧪 ${PROX[p.status][1]}</button>`:''}</div>`}
+function desenhaQuadro(){const ag=pedidos.filter(p=>p.status==='aguardando'&&!p.cancelado);const mb=motoboys.slice().sort(ordFila);const filaL=mb.filter(m=>(m.status||'loja')==='loja');
+ let h=`<div class="colk wait" data-col=""><div class="ch"><div class="nm"><b>Aguardando</b><small>arraste até o motoboy</small></div><em class="cnt">${ag.length}</em></div><div class="drop">Solte para devolver</div>${ag.map(p=>cardK(p,true)).join('')||'<p class="mu sm">Nenhum pedido aguardando.</p>'}
+  <div class="qrmini" id="bQr3">${svg('quadro')}<span>Motoboy entra no quadro lendo o QR Code do dia. Clique para mostrar.</span></div></div>`;
  for(const m of mb){const ps=pedidos.filter(p=>p.motoboy===m.uid&&!p.cancelado).sort((a,b)=>(a.status==='entregue')-(b.status==='entregue')||(((b.enviadoEm||{}).seconds||0)-((a.enviadoEm||{}).seconds||0)));
-  const saldo=ps.filter(p=>p.status==='entregue').reduce((a,p)=>a+(p.taxa||0),0);
-  h+=`<div class="colk" data-col="${m.uid}"><div class="ch"><div class="av">${esc(ini(m.nome))}</div><b>${m.teste?"🧪 ":""}${esc(m.nome)}</b>${m.teste?`<button class="btn r p" data-rmt="${m.uid}" title="Tirar do quadro" style="padding:2px 7px">✕</button>`:''}<span class="st s-${m.status||'loja'}">${({loja:'Na loja',rota:'Em rota',voltando:'Voltando'})[m.status]||'Na loja'}</span><span class="cnt">${brl(saldo)}</span></div>${ps.map(p=>cardK(p,p.status!=='entregue')).join('')||'<p class="mu sm">Arraste um pedido para cá.</p>'}</div>`}
- if(!mb.length)h+=`<div class="colk" style="justify-content:center;text-align:center"><p class="mu">Nenhum motoboy no quadro.<br>Mostre o QR Code do dia para eles lerem no app.</p><button class="btn" id="bQr2" style="margin-top:10px">📱 QR Code do dia</button></div>`;
+  const ent=ps.filter(p=>p.status==='entregue'),bag=ps.filter(p=>p.status!=='entregue');const saldo=ent.reduce((a,p)=>a+(p.taxa||0),0);const pos=filaL.indexOf(m);
+  const det=bag.length?`${bag.length} na bag`:`${ent.length} entrega${ent.length===1?'':'s'}${pos>=0?` · ${pos+1}º da fila`:''}`;
+  h+=`<div class="colk" data-col="${m.uid}"><div class="ch"><div class="av">${esc(ini(m.nome))}</div><div class="nm"><b>${m.teste?"🧪 ":""}${esc(m.nome)}</b><small>${det}</small></div>${m.teste?`<button class="btn r p" data-rmt="${m.uid}" title="Tirar do quadro" style="padding:2px 7px">✕</button>`:''}<span class="st s-${m.status||'loja'}">${STM[m.status]||'Na loja'}</span></div>
+   <div class="drop">Solte aqui para enviar</div>${ps.map(p=>cardK(p,p.status!=='entregue')).join('')||'<p class="mu sm">Arraste um pedido para cá.</p>'}<div class="cfoot"><span>A receber hoje</span><b>${brl(saldo)}</b></div></div>`}
+ if(!mb.length)h+=`<div class="colk" style="justify-content:center;text-align:center"><p class="mu">Nenhum motoboy no quadro.<br>Mostre o QR Code do dia para eles lerem no app.</p><button class="btn" id="bQr2" style="margin-top:10px">QR Code do dia</button></div>`;
  $('#kb').innerHTML=h;ligaBotoes($('#kb'));
  $$('#kb [data-sim]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await chama('lojaTeste',{lojaId,acao:'status',pedidoId:b.dataset.sim,status:b.dataset.st})}catch(e){b.disabled=false}});
- $$('#kb [data-rmt]').forEach(b=>b.onclick=async()=>{await chama('lojaTeste',{lojaId,acao:'remover',motoboy:b.dataset.rmt})});const q2=$('#bQr2');if(q2)q2.onclick=verQr;
- $$('#kb [data-drag]').forEach(c=>c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.drag)});
- $$('#kb .colk[data-col]').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
+ $$('#kb [data-rmt]').forEach(b=>b.onclick=async()=>{await chama('lojaTeste',{lojaId,acao:'remover',motoboy:b.dataset.rmt})});['#bQr2','#bQr3'].forEach(i=>{const q=$(i);if(q)q.onclick=verQr});
+ $$('#kb [data-drag]').forEach(c=>{c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.drag);setTimeout(()=>c.classList.add('dragging'),0)};c.ondragend=()=>c.classList.remove('dragging')});
+ $$('#kb .colk[data-col]').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=e=>{if(!col.contains(e.relatedTarget))col.classList.remove('over')};
   col.ondrop=async e=>{e.preventDefault();col.classList.remove('over');const pid=e.dataTransfer.getData('text/plain');const p=pedidos.find(x=>x.id===pid);if(!p)return;const alvo=col.dataset.col;
    if(!alvo){if(p.status!=='aguardando')await chama('lojaDevolver',{lojaId,pedidoId:pid});return}if(p.motoboy===alvo)return;await enviar(pid,alvo,(loja.impressao||{}).auto!==false)}})}
 async function verQr(){const r=await chama('lojaQr',{lojaId});$('#qrCod').textContent=r.codigo;$('#qrBox').innerHTML='';new QRCode($('#qrBox'),{text:`https://appmotool.web.app/entrar?c=${r.codigo}`,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});abre('#dQr')}
@@ -388,12 +492,118 @@ function imprimir(p,c){if(!p)return;c=c||loja.impressao||{};const tmp=document.c
 function imprimeHtml(html,mm){const f=$('#pf');const d=f.contentDocument;d.open();d.write(`<html><head><style>@page{size:${mm}mm auto;margin:3mm}body{margin:0;width:${mm-6}mm}img{max-width:100%;display:block;margin:0 auto}</style></head><body>${html}</body></html>`);d.close();
  setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print()},250)}
 
+
+/* ---------- função desligada ---------- */
+const offBox=(t,d)=>`<div class="off">${svg('cad')}<div><b>${t}</b><span class="mu sm">${d}</span></div></div>`;
+const OFFTXT='Essa função ainda não foi ligada para a sua loja. Para liberar, fale com o Motool pelo Instagram @motool.app.';
+
+/* ---------- atendimento ---------- */
+const ATD=[['saiu','Saiu para entrega','Avisa o cliente, diz quem leva e pede a localização.'],['chegando','A caminho','Mostra a distância e o tempo estimado.'],['entregue','Chegou e recebeu?','Quando o motoboy chega: "Você recebeu? Sim / Não".'],['nps','Pesquisa de nota (NPS)','Depois do "Sim, recebi": de 0 a 10, quanto recomendaria a loja.'],['comentario','Comentário depois da nota','Se a nota for até 6, pergunta o que deu errado.']];
+function desenhaAt(){const on=lig('atendimento'),cfg=loja.atendimento||{},nps=loja.nps||{};const v=k=>cfg[k]!==undefined?cfg[k]:k!=='comentario';
+ $('#vAt').innerHTML=`<div class="grid3"><div class="card pane">${on?'':offBox('Atendimento da entrega desligado',OFFTXT)}<h3>Mensagens automáticas</h3><p class="mu sm">Saem do número Motool Lojas, com o nome da sua loja.</p>
+  ${ATD.map(([k,n,d])=>`<div class="tg"><span><b>${n}</b><small>${d}</small></span><input type="checkbox" class="sw" data-at="${k}" ${v(k)?'checked':''} ${!on||(k==='nps'||k==='comentario')&&!lig('nps')?'disabled':''}></div>`).join('')}
+  <div class="aviso" style="margin-top:12px">Cliente que já tem localização confirmada não recebe o pedido de localização: o pino vai direto para o motoboy.</div>
+  <p class="mu sm" style="margin-top:10px"><b>Custo:</b> 1 crédito por pedido (a 1ª mensagem). As outras saem grátis na conversa aberta de 24h.</p></div>
+ <div class="card pane"><div class="phone"><div class="tt"><span class="mm">M</span><div><b>Motool</b><div class="mu sm">conta comercial</div></div></div>
+  <div class="bl">🍕 <b>${esc(loja.nome)}</b>: o motoboy <b>Júnior</b> está com seu pedido <b>#4821</b>. Pode mandar sua localização pra ele chegar direto na porta? 👇<small>19:02</small></div>
+  <div class="bl eu">📍 Localização<small>19:02 ✓✓</small></div><div class="bl">Recebemos sua localização! 👍<small>19:02</small></div>
+  <div class="bl">🛵 Júnior está a caminho: <b>2,1 km</b>, uns <b>6 min</b>.<small>19:08</small></div><div class="bl">Seu motoboy chegou! 🏁<small>19:14</small></div>
+  <div class="bl">Você recebeu seu pedido?<div class="nps"><i>Sim</i><i>Não</i></div><small>19:15</small></div><div class="bl eu">Sim<small>19:15 ✓✓</small></div>
+  <div class="bl">De 0 a 10, quanto você recomendaria a <b>${esc(loja.nome)}</b> para um amigo?<div class="nps">${[...Array(11).keys()].map(n=>`<i>${n}</i>`).join('')}</div><small>19:15</small></div><div class="bl eu">10 👏 pizza chegou quentinha<small>19:16 ✓✓</small></div></div></div>
+ <div class="card pane"><h3>Nota da loja (NPS)</h3><p class="mu sm">A nota, o histórico de respostas e o desempenho de cada motoboy ficam na tela NPS.</p><button class="btn s" id="irNps" style="margin-top:10px;width:100%">Abrir NPS</button></div></div></div>`;
+ const irN=$('#irNps');if(irN)irN.onclick=()=>irAba('nps');
+ $$('#vAt [data-at]').forEach(x=>x.onchange=async()=>{const c={};ATD.forEach(([k])=>c[k]=$(`#vAt [data-at="${k}"]`).checked);try{await chama('lojaAtendimento',{lojaId,cfg:c});toast('✓ Salvo')}catch(e){x.checked=!x.checked}})}
+
+
+/* ---------- NPS ---------- */
+let npsR=[],npsLido=null,npsDias=30,npsFil='todas';
+async function carregaNps(){if(npsLido===lojaId+npsDias)return;try{const de=Date.now()-Math.max(npsDias,90)*864e5;const q=await fs.collection(`lojas/${lojaId}/nps`).where('em','>=',de).orderBy('em','desc').limit(2000).get();npsR=q.docs.map(d=>d.data());npsLido=lojaId+npsDias}catch(e){npsR=[]}desenha()}
+const catN=n=>n>=9?'pro':n>=7?'neu':'det';const corN=n=>n>=9?'#22c55e':n>=7?'#facc15':'#ef4444';
+function calcNps(L){const t=L.length;if(!t)return null;const p=L.filter(r=>r.nota>=9).length,d=L.filter(r=>r.nota<=6).length;return{v:Math.round((p-d)/t*100),t,p,n:t-p-d,d}}
+const ZONA=v=>v>=75?['Excelência','#22c55e']:v>=50?['Qualidade','#84cc16']:v>=0?['Aperfeiçoamento','#f59e0b']:['Crítica','#ef4444'];
+function gaugeSvg(v){const R=120,cx=150,cy=150,ang=x=>Math.PI*(1-(x+100)/200);const pt=(x,r)=>[cx+r*Math.cos(ang(x)),cy-r*Math.sin(ang(x))];
+ const arco=(a,b,c)=>{const [x1,y1]=pt(a,R),[x2,y2]=pt(b,R);return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="22" fill="none"/>`};
+ const tk=[-100,-50,0,50,100].map(x=>{const [a,b]=pt(x,R-20),[c,d]=pt(x,R-32);return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--mu)" stroke-width="2"/><text x="${pt(x,R-46)[0]}" y="${pt(x,R-46)[1]+4}" text-anchor="middle" font-size="11" fill="var(--mu)">${x}</text>`}).join('');
+ const nv=v==null?0:Math.max(-100,Math.min(100,v));const [nx,ny]=pt(nv,R-14);
+ return `<svg viewBox="0 0 300 180">${arco(-100,-1,'#ef4444')}${arco(0,49,'#f59e0b')}${arco(50,74,'#84cc16')}${arco(75,100,'#22c55e')}${tk}
+  ${v==null?'':`<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" style="transition:.6s"/>`}<circle cx="${cx}" cy="${cy}" r="10" fill="var(--ink)"/><circle cx="${cx}" cy="${cy}" r="4" fill="var(--pn)"/></svg>`}
+function sparkSvg(L){const sem=[];for(let i=11;i>=0;i--){const fim=Date.now()-i*7*864e5,ini=fim-7*864e5;const c=calcNps(L.filter(r=>r.em>=ini&&r.em<fim));sem.push({v:c?c.v:null,ini})}
+ const W=600,H=150,P=26,X=i=>P+i*(W-2*P)/11,Y=v=>H-P-(v+100)/200*(H-2*P);const pts=sem.map((s,i)=>s.v==null?null:[X(i),Y(s.v),s]).filter(Boolean);
+ const linha=pts.length>1?`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#ffcc00" stroke-width="3" stroke-linejoin="round"/>`:'';
+ return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${[-100,0,50,100].map(v=>`<line x1="${P}" x2="${W-P}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)" stroke-dasharray="${v?'3 4':''}"/><text x="2" y="${Y(v)+4}" font-size="10" fill="var(--mu)">${v}</text>`).join('')}${linha}
+  ${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#ffcc00"/><text x="${p[0]}" y="${p[1]-9}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${p[2].v}</text>`).join('')}
+  ${sem.map((s,i)=>i%2?'':`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mu)">${new Date(s.ini+7*864e5).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</text>`).join('')}</svg>`}
+function desenhaNps(){const on=lig('nps');const de=Date.now()-npsDias*864e5;const L=npsR.filter(r=>r.em>=de);const c=calcNps(L);const ant=calcNps(npsR.filter(r=>r.em<de&&r.em>=de-npsDias*864e5));
+ const [zn,zc]=c?ZONA(c.v):['—','var(--mu)'];const pc=x=>c?Math.round(x/c.t*100):0;
+ const H=L.filter(r=>npsFil==='todas'||catN(r.nota)===npsFil||(npsFil==='coment'&&r.comentario));
+ $('#vNps').innerHTML=`${on?'':offBox('Pesquisa de nota desligada',OFFTXT)}<div class="row" style="margin-bottom:12px"><div class="chips">${[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']].map(([d,n])=>`<button data-nd="${d}" class="${npsDias===d?'on':''}">${n}</button>`).join('')}</div></div>
+ <div class="npsTop"><div class="card pane gauge"><h3 style="align-self:flex-start">Nota da loja</h3>${gaugeSvg(c?c.v:null)}
+   <div class="big" style="margin-top:-8px;color:${zc}">${c?c.v:'—'}</div><span class="zona" style="background:${c?zc+'22':'var(--pn2)'};color:${zc}">${zn}</span>
+   <p class="mu sm" style="margin-top:8px">${c?`${c.t} resposta${c.t===1?'':'s'} nos últimos ${npsDias} dias${ant?` · ${c.v-ant.v>=0?'▲':'▼'} ${Math.abs(c.v-ant.v)} vs período anterior`:''}`:'Ainda sem respostas nesse período.'}</p></div>
+  <div class="card pane"><h3>Como a nota é feita</h3><div class="dist"><i style="width:${pc(c?c.p:0)}%;background:#22c55e"></i><i style="width:${pc(c?c.n:0)}%;background:#facc15"></i><i style="width:${pc(c?c.d:0)}%;background:#ef4444"></i></div>
+   <div class="leg"><span><i style="background:#22c55e"></i>Promotores (9–10) <b>${pc(c?c.p:0)}%</b></span><span><i style="background:#facc15"></i>Neutros (7–8) <b>${pc(c?c.n:0)}%</b></span><span><i style="background:#ef4444"></i>Detratores (0–6) <b>${pc(c?c.d:0)}%</b></span></div>
+   <p class="mu sm" style="margin-top:8px">NPS = % de promotores − % de detratores. Vai de −100 a 100.</p><div class="tri" style="margin:10px 0 0">${[['Respostas',c?c.t:0],['Com comentário',L.filter(r=>r.comentario).length],['Nota média',L.length?(L.reduce((a,r)=>a+r.nota,0)/L.length).toFixed(1).replace('.',','):'—']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div></div>
+  <div class="card pane"><h3>Evolução por semana</h3>${npsR.length?sparkSvg(npsR):'<p class="mu sm">O gráfico aparece com as primeiras respostas.</p>'}</div></div>
+ <div style="margin-top:12px"><div class="card pane"><div class="ph" style="margin-bottom:8px"><h3 style="margin:0">Histórico de respostas <em class="cnt">${H.length}</em></h3><div class="chips">${[['todas','Todas'],['pro','Promotores'],['neu','Neutros'],['det','Detratores'],['coment','Com comentário']].map(([k,n])=>`<button data-nf="${k}" class="${npsFil===k?'on':''}">${n}</button>`).join('')}</div></div>
+   ${H.length?`<div class="lst hist">${H.slice(0,500).map(r=>`<div class="li"><span class="notaB" style="background:${corN(r.nota)}">${r.nota}</span><span style="flex:1"><b>${esc(r.cliente||'Cliente')}</b> <span class="mu sm">· pedido #${esc(r.pedidoNum||'')} · ${new Date(r.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>${r.comentario?`<div class="cm">“${esc(r.comentario)}”</div>`:''}</span></div>`).join('')}</div>`:'<p class="mu">Nenhuma resposta nesse filtro.</p>'}</div></div>`;
+ $$('#vNps [data-nd]').forEach(x=>x.onclick=()=>{npsDias=Number(x.dataset.nd);carregaNps();desenhaNps()});$$('#vNps [data-nf]').forEach(x=>x.onclick=()=>{npsFil=x.dataset.nf;desenhaNps()})}
+
+/* ---------- clientes (CRM) e importação ---------- */
+let crm=[],crmFiltro='todos',crmBusca='',crmLido=null;
+async function carregaCrm(){if(!lig('crm')){crm=[];desenha();return}if(crmLido===lojaId)return;try{const q=await fs.collection(`lojas/${lojaId}/crm`).limit(2000).get();crm=q.docs.map(d=>d.data()).sort((a,b)=>(b.ultimo||0)-(a.ultimo||0));crmLido=lojaId}catch(e){crm=[]}desenha()}
+const dias=t=>t?Math.floor((Date.now()-t)/86400e3):null;
+function filtraCrm(){const b=crmBusca.toLowerCase();return crm.filter(c=>{const d=dias(c.ultimo);if(crmFiltro==='sumidos'&&!(d!=null&&d>30))return false;if(crmFiltro==='frequentes'&&!((c.qtd||0)>=5))return false;if(crmFiltro==='novos'&&!((c.qtd||0)<=1))return false;
+ return !b||(c.nome||'').toLowerCase().includes(b)||String(c.tel||'').includes(b.replace(/\D/g,'')||'§')||(c.enderecos||[]).join(' ').toLowerCase().includes(b)})}
+function desenhaCl(){const on=lig('crm'),imp=lig('importar');const L=filtraCrm();const sum=crm.filter(c=>dias(c.ultimo)>30).length;
+ $('#vCl').innerHTML=`<div class="grid2" style="grid-template-columns:minmax(0,1fr) 380px"><div class="card pane">${on?'':offBox('CRM de clientes desligado',OFFTXT)}
+  <div class="kp" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px"><div class="kpi"><span>Clientes</span><b>${on?(loja.crmTotal||crm.length):'—'}</b><small>na sua base</small></div><div class="kpi"><span>Sumidos +30 dias</span><b>${on?sum:'—'}</b><small style="color:var(--lj)">bons para campanha</small></div><div class="kpi"><span>Frequentes</span><b>${on?crm.filter(c=>(c.qtd||0)>=5).length:'—'}</b><small>5 pedidos ou mais</small></div></div>
+  <div class="row" style="margin-bottom:10px;align-items:center"><input id="clB" placeholder="Buscar nome, celular ou rua" value="${esc(crmBusca)}" style="max-width:320px" ${on?'':'disabled'}><div class="chips">${[['todos','Todos'],['sumidos','Sumidos'],['frequentes','Frequentes'],['novos','Novos']].map(([k,n])=>`<button data-cf="${k}" class="${crmFiltro===k?'on':''}">${n}</button>`).join('')}</div></div>
+  ${on?(L.length?`<table class="tbl"><tr><th>Cliente</th><th>Celular</th><th>Endereço</th><th>Pedidos</th><th>Último</th></tr>${L.slice(0,300).map(c=>{const d=dias(c.ultimo);return `<tr><td><b>${esc(c.nome||'—')}</b>${c.origem==='planilha'?' <span class="src">planilha</span>':''}</td><td>${esc(telFmt(c.tel))}</td><td class="mu">${esc((c.enderecos||[])[0]||'')}</td><td>${c.qtd||0}</td><td style="${d>30?'color:var(--lj)':''}">${d==null?'—':d===0?'hoje':d+' dias'}</td></tr>`}).join('')}</table>${L.length>300?`<p class="mu sm" style="margin-top:8px">Mostrando 300 de ${L.length}. Use a busca.</p>`:''}`:'<p class="mu">Nenhum cliente aqui ainda. Cada pedido lançado entra sozinho nessa lista.</p>'):'<p class="mu">Cada pedido lançado vai montando a sua base de clientes: quem pediu, quantas vezes e há quanto tempo.</p>'}</div>
+ <div class="card pane"><h3>Importar planilha</h3>${imp?'':offBox('Importação desligada',OFFTXT)}<p class="mu sm" style="margin-bottom:10px">Traga os clientes do seu sistema antigo (.xlsx ou .csv). Precisa de uma coluna de celular; nome, endereço, último pedido e nº de pedidos ajudam.</p>
+  <label class="drag-zone" id="imZ">${imp?'Arraste o arquivo aqui ou clique para escolher':'Disponível quando a função for ligada'}<input type="file" id="imF" accept=".csv,.xlsx,.xls" class="hide" ${imp?'':'disabled'}></label>
+  <div id="imP" style="margin-top:10px"></div></div></div>`;
+ const b=$('#clB');if(b)b.oninput=()=>{crmBusca=b.value;const pos=b.selectionStart;desenhaCl();const n=$('#clB');n.focus();n.setSelectionRange(pos,pos)};
+ $$('#vCl [data-cf]').forEach(x=>x.onclick=()=>{crmFiltro=x.dataset.cf;desenhaCl()});
+ const z=$('#imZ'),f=$('#imF');if(imp&&z){z.ondragover=e=>{e.preventDefault();z.classList.add('on')};z.ondragleave=()=>z.classList.remove('on');z.ondrop=e=>{e.preventDefault();z.classList.remove('on');if(e.dataTransfer.files[0])lerPlanilha(e.dataTransfer.files[0])};f.onchange=()=>f.files[0]&&lerPlanilha(f.files[0])}}
+const COLS={tel:/cel|fone|telefone|whats|phone|contato/i,nome:/nome|cliente|name/i,end:/endere|rua|logradouro|address/i,bairro:/bairro/i,ultimo:/ultim|último|data|last/i,qtd:/qtd|quant|pedidos|vezes|compras/i,gasto:/total|gasto|valor|faturamento/i};
+async function lerPlanilha(arq){const P=$('#imP');P.innerHTML='<p class="mu sm">Lendo a planilha…</p>';let rows=[];
+ try{if(/\.csv$/i.test(arq.name)){const t=await arq.text();const sep=(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':',';rows=t.split(/\r?\n/).filter(Boolean).map(l=>l.split(sep).map(c=>c.replace(/^"|"$/g,'').trim()))}
+  else{if(!window.XLSX)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+   const wb=XLSX.read(await arq.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}}catch(e){P.innerHTML='<p class="sm" style="color:var(--vm)">Não consegui ler esse arquivo. Salve como .xlsx ou .csv e tente de novo.</p>';return}
+ const cab=(rows[0]||[]).map(String);const idx={};for(const [k,re] of Object.entries(COLS))idx[k]=cab.findIndex((c,i)=>re.test(c)&&!Object.values(idx).includes(i));
+ if(idx.tel<0){P.innerHTML='<p class="sm" style="color:var(--vm)">Não achei a coluna de celular. Dê o nome "Celular" ou "Telefone" para ela na primeira linha.</p>';return}
+ const linhas=rows.slice(1).map(r=>{const o={};for(const k in idx)if(idx[k]>=0)o[k]=r[idx[k]];return o}).filter(o=>String(o.tel||'').replace(/\D/g,'').length>=10);
+ P.innerHTML=`<div class="aviso"><b>${linhas.length}</b> clientes com celular em <b>${esc(arq.name)}</b>.<br><span class="sm">Colunas: ${Object.entries(idx).filter(x=>x[1]>=0).map(([k,i])=>esc(cab[i])).join(' · ')}</span></div>
+  <label class="chk"><input type="checkbox" id="imA"> Autorizo o Motool a guardar esses dados para localizar entregas, melhorar as rotas e gerar estatísticas, conforme os <a href="/termos.html" target="_blank" style="color:var(--am)">termos</a> e a <a href="/privacidade.html" target="_blank" style="color:var(--am)">política de privacidade</a>.</label>
+  <button class="btn" id="imOk" style="width:100%">Importar ${linhas.length} clientes</button>`;
+ $('#imOk').onclick=async()=>{if(!$('#imA').checked)return toast('Marque a autorização para importar');$('#imOk').disabled=true;let ok=0,ru=0;
+  try{for(let i=0;i<linhas.length;i+=2000){$('#imOk').textContent=`Importando… ${Math.min(i+2000,linhas.length)}/${linhas.length}`;const r=await chama('lojaImportar',{lojaId,linhas:linhas.slice(i,i+2000),aceite:true,arquivo:arq.name});ok+=r.ok;ru+=r.ruins}
+   P.innerHTML=`<div class="aviso">✓ <b>${ok}</b> clientes importados${ru?` · ${ru} linhas sem celular válido`:''}.</div>`;crmLido=null;carregaCrm()}catch(e){$('#imOk').disabled=false;$('#imOk').textContent='Tentar de novo'}}}
+
+/* ---------- campanhas ---------- */
+function desenhaCa(){const on=lig('campanhas');const f=n=>crm.filter(c=>dias(c.ultimo)>n).length;
+ $('#vCa').innerHTML=`<div class="grid2"><div class="card pane">${on?'':offBox('Campanhas de retorno desligadas',OFFTXT)}<h3>Quem parou de pedir</h3>
+  <div class="tri">${[30,60,90].map(n=>`<div><span>Há +${n} dias</span><b>${lig('crm')?f(n):'—'}</b></div>`).join('')}</div>
+  <p class="mu sm">A campanha manda uma mensagem pelo número Motool Lojas, com o nome da sua loja, para quem está sumido. Cada mensagem usa 1 crédito.</p>
+  <button class="btn" style="width:100%;margin-top:12px" disabled>Criar campanha · em breve</button></div>
+ <div class="card pane"><h3>Como a mensagem chega</h3><div class="phone"><div class="tt"><span class="mm">M</span><div><b>Motool</b><div class="mu sm">conta comercial</div></div></div>
+  <div class="bl">Oi, Ana! Aqui é da <b>${esc(loja.nome)}</b> 🍕 Faz tempo que você não pede… Hoje tem <b>entrega grátis</b> pra você. Bora?<div class="nps"><i>Ver cardápio</i><i>Não quero receber</i></div><small>18:30</small></div></div>
+  <p class="mu sm" style="margin-top:10px">Quem tocar em "Não quero receber" sai da lista na hora.</p></div></div>`}
+
+/* ---------- créditos ---------- */
+let extrato=[];async function carregaCreditos(){try{const q=await fs.collection(`lojas/${lojaId}/creditos`).orderBy('em','desc').limit(50).get();extrato=q.docs.map(d=>d.data())}catch(e){extrato=[]}desenha()}
+function desenhaCr(){const c=loja.creditos||0;
+ $('#vCr').innerHTML=`<div class="grid2"><div class="card pane"><div class="hero"><span>Créditos de atendimento</span><b>${c.toLocaleString('pt-BR')}</b><small>≈ ${c.toLocaleString('pt-BR')} pedidos com o atendimento completo${loja.ultPix?' · última recarga '+new Date(loja.ultPix).toLocaleDateString('pt-BR'):''}</small></div>
+  <h3 style="margin-top:16px">Como funciona</h3><div class="lst"><div class="li"><span>Atendimento da entrega (por pedido)</span><b>1 crédito</b></div><div class="li"><span>Mensagens seguintes na mesma conversa (24h)</span><b>grátis</b></div><div class="li"><span>Campanha de retorno (por cliente)</span><b>1 crédito</b></div></div>
+  <div class="aviso" style="margin-top:12px">Para recarregar, fale com o Motool pelo Instagram <b>@motool.app</b>. Sem crédito, o atendimento pausa sozinho e os pedidos continuam normais.</div></div>
+ <div class="card pane"><h3>Extrato</h3>${extrato.length?`<div class="lst">${extrato.map(x=>`<div class="li"><span>${esc(x.motivo||'')}<br><span class="mu sm">${new Date(x.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></span><b style="color:${x.qtd>0?'var(--vd)':'var(--ink)'}">${x.qtd>0?'+':''}${x.qtd}</b></div>`).join('')}</div>`:'<p class="mu">Nenhuma movimentação ainda.</p>'}</div></div>`}
+
 /* ---------- integrações ---------- */
 function desenhaInt(){const I=[['#25d366','WA','WhatsApp da loja','Só leitura · não envia mensagem','Quando o cliente manda a localização no WhatsApp da loja, o Motool acha o pedido pelo celular e atualiza o pino.','breve'],
  ['#e11d48','DD','Delivery Direto','Cardápio e site próprio','Recebe os pedidos sozinho e devolve "saiu para entrega" e "entregue".','breve'],['#ea1d2c','iF','iFood','Marketplace','Pedidos com entrega própria da loja.','breve'],
  ['#facc15','99','99Food','Marketplace','Pedidos da 99Food com entrega pela loja.','breve'],['#7c3aed','Sa','Saipos','PDV','Pedidos que passam pelo PDV (balcão, telefone e apps).','breve'],['#0ea5e9','AA','Anota AI','Atendente no WhatsApp','Pedidos feitos pelo robô do WhatsApp.','breve'],
  ['#16a34a','OD','Open Delivery','Padrão Abrasel','Qualquer PDV compatível manda pedidos para o Motool.','breve'],['#334155','🖨','Impressora','Área de entrega','Comanda do motoboy na impressora térmica (58 ou 80 mm).','imp']];
- $('#gi').innerHTML=I.map(([c,s,n,sub,d,st])=>`<div class="card it"><div class="hd"><div class="lg" style="background:${c};${c==='#facc15'?'color:#111':''}">${s}</div><div><b>${n}</b><br><span class="mu sm">${sub}</span></div></div>
+ $('#gi').innerHTML=I.map(([c,s,n,sub,d,st])=>`<div class="card it"><div class="hd"><div class="lg2" style="background:${c};${c==='#facc15'?'color:#111':''}">${s}</div><div><b>${n}</b><br><span class="mu sm">${sub}</span></div></div>
  <span class="st ${st==='imp'?'s-loja':'s-voltando'}" style="align-self:flex-start">${st==='imp'?'● Pelo navegador':'Em breve'}</span><div class="mu sm" style="flex:1">${d}</div>${st==='imp'?'<button class="btn s" data-goimp>Configurar</button>':'<button class="btn s" disabled>Em breve</button>'}</div>`).join('');
  const g=$('[data-goimp]');if(g)g.onclick=()=>irAba('impressao')}
 </script>

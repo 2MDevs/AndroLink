@@ -47,6 +47,14 @@ service cloud.firestore {
       }
       match /motoboys/{m} { allow read: if membro(id); }
       match /acertos/{a} { allow read, write: if membro(id); }
+      // CRM da loja: só aparece quando o Motool liga a função para a loja
+      match /crm/{c} {
+        allow read: if admin() || (membro(id)
+          && get(/databases/$(db)/documents/lojas/$(id)).data.get('funcoes', {}).get('crm', false) == true);
+      }
+      match /creditos/{c} { allow read: if membro(id); }
+      match /nps/{c} { allow read: if membro(id); }
+      match /importacoes/{c} { allow read: if membro(id); }
     }
     // Memória de clientes e QR do dia: só o servidor
     match /clientes/{id} { allow read, write: if false; }

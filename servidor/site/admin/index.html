@@ -2,11 +2,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121417"><meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>Motool Admin</title><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Motool Admin</title>
+<script>(function(){try{var t=localStorage.getItem("mt_tema")||"auto";document.documentElement.dataset.tema=t==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro"):t}catch(e){}})()</script><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/admin/manifest.json">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#121417;--pn:#1b1e23;--pn2:#0f1114;--ln:#2e333b;--ink:#f3f4f6;--mu:#9aa1ab;--ac:#ffcc00;--ok:#3ecf8e;--bad:#ff8a8f}
+:root{--bg:#121417;--pn:#1b1e23;--pn2:#0f1114;--ln:#2e333b;--ink:#f3f4f6;--mu:#9aa1ab;--ac:#ffcc00;--ok:#3ecf8e;--bad:#ff8a8f;--ink2:var(--ink2);--ln2:var(--ln2);--code:var(--code);--okb:#12362a;--peb:#3a3000;--pet:#ffcc00;--blb:#3d1517;--blr:#5a2226;--nav:#1f2328ee;--sheet:#22262c;--grab:#3a4049;--toast:#2a2f36;--sk1:#1b1e23;--sk2:#23272d;color-scheme:dark}
+html[data-tema=claro]{--bg:#f4f5f7;--pn:#ffffff;--pn2:#f1f3f6;--ln:#e3e6ea;--ink:#14171c;--mu:#6b7380;--ok:#15803d;--bad:#dc2626;--ink2:#3b424d;--ln2:#e6e8ec;--code:#f1f3f6;--okb:#e6f7ec;--peb:#fff5cc;--pet:#8a6d00;--blb:#fde8e8;--blr:#f5c2c2;--nav:#ffffffee;--sheet:#ffffff;--grab:#d5d9df;--toast:#ffffff;--sk1:#eceef1;--sk2:#f6f7f9;color-scheme:light}
+html[data-tema=claro] .lgE,html:not([data-tema=claro]) .lgC{display:none}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input{font:inherit;color:inherit}
 .app{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 120px;min-height:100vh}
@@ -16,47 +19,47 @@ h2{font-size:24px;margin:4px 0 14px}
 .hero{background:var(--ac);color:#111;border-radius:20px;padding:18px}.hero .l{font-size:13px;color:#3a3000}.hero .v{font-size:36px;font-weight:900;margin:2px 0;letter-spacing:-.5px}.hero .n{font-size:12.5px;color:#3a3000}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .c{background:var(--pn);border-radius:18px;padding:14px}.c .l{color:var(--mu);font-size:12.5px}.c .v{font-size:23px;font-weight:800;margin:2px 0}.c .n{color:var(--mu);font-size:12px}
-.eq{background:var(--pn);border-radius:18px;padding:12px 15px;margin-top:10px;font-size:14px}.eq .r{display:flex;justify-content:space-between;padding:6px 0;color:#cfd3d8;border-bottom:1px solid #262a31}.eq .r:last-child{border:0;color:var(--ac);font-weight:800}
+.eq{background:var(--pn);border-radius:18px;padding:12px 15px;margin-top:10px;font-size:14px}.eq .r{display:flex;justify-content:space-between;padding:6px 0;color:var(--ink2);border-bottom:1px solid var(--ln2)}.eq .r:last-child{border:0;color:var(--ac);font-weight:800}
 .bar{height:9px;background:var(--ln);border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
 .modo{display:flex;align-items:center;justify-content:space-between;background:var(--ac);color:#111;border-radius:15px;padding:9px 10px 9px 14px;font-weight:900;font-size:13.5px;margin-bottom:10px}.modo button{background:#111;color:var(--ac);border:0;border-radius:99px;padding:7px 12px;font-size:12.5px;font-weight:800}
 .up{color:var(--ok)}.mu{color:var(--mu)}.sm{font-size:12.5px}
 .srch{width:100%;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;outline:none}
 .srch:focus{border-color:var(--ac)}
-.chips{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}.chips button{border:0;font-size:12.5px;padding:7px 12px;border-radius:99px;background:var(--pn);color:#cfd3d8;white-space:nowrap}.chips .on{background:var(--ac);color:#111;font-weight:800}
-.u{background:var(--pn);border-radius:18px;padding:13px 14px;margin-bottom:10px}.u .nm{display:flex;justify-content:space-between;gap:8px;font-weight:800;align-items:flex-start}.u .d{color:var(--mu);font-size:12.5px;margin-top:3px;word-break:break-all}
-.u .cr{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:#cfd3d8}.u .cr b{font-size:19px;color:var(--ink)}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:800;white-space:nowrap}.ok{background:#12362a;color:var(--ok)}.pe{background:#3a3000;color:var(--ac)}.bl{background:#3d1517;color:var(--bad)}
-.acts{display:flex;gap:6px;margin-top:10px}.acts button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--ln);background:transparent;font-size:13px;font-weight:700;color:#cfd3d8}
-.acts .p{background:var(--ac);border-color:var(--ac);color:#111}.acts .r{color:var(--bad);border-color:#5a2226}
+.chips{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}.chips button{border:0;font-size:12.5px;padding:7px 12px;border-radius:99px;background:var(--pn);color:var(--ink2);white-space:nowrap}.chips .on{background:var(--ac);color:#111;font-weight:800}
+.u{background:var(--pn);border-radius:18px;padding:13px 14px;margin-bottom:10px}.u .nm{display:flex;justify-content:space-between;gap:8px;font-weight:800;align-items:flex-start}.u .d{color:var(--mu);font-size:12.5px;margin-top:3px;overflow-wrap:anywhere}
+.u .cr{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--ink2)}.u .cr b{font-size:19px;color:var(--ink)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:800;white-space:nowrap}.ok{background:var(--okb);color:var(--ok)}.pe{background:var(--peb);color:var(--pet)}.bl{background:var(--blb);color:var(--bad)}
+.acts{display:flex;gap:6px;margin-top:10px}.acts button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--ln);background:transparent;font-size:13px;font-weight:700;color:var(--ink2)}
+.acts .p{background:var(--ac);border-color:var(--ac);color:#111}.acts .r{color:var(--bad);border-color:var(--blr)}
 .ig{background:var(--pn);border-radius:18px;padding:14px;margin-bottom:10px}.ig .hd{display:flex;align-items:center;gap:11px}.ig .ic{width:40px;height:40px;border-radius:13px;background:var(--pn2);display:grid;place-items:center;flex:none;color:var(--ac)}
 .ig .ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ig .tt{font-weight:800}.ig .ds{color:var(--mu);font-size:12.5px}
-.ln{background:var(--pn2);border-radius:11px;padding:9px 11px;margin-top:8px;font-size:13px;color:#cfd3d8;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.code{background:#0b0d10;border:1px solid #262a31;border-radius:11px;padding:10px;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:#cfd3d8;margin-top:8px;white-space:pre-wrap;word-break:break-all}
+.ln{background:var(--pn2);border-radius:11px;padding:9px 11px;margin-top:8px;font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.code{background:var(--code);border:1px solid var(--ln2);border-radius:11px;padding:10px;font:11.5px/1.5 ui-monospace,Consolas,monospace;color:var(--ink2);margin-top:8px;white-space:pre-wrap;word-break:break-all}
 .sw{width:42px;height:24px;border-radius:99px;background:var(--ln);position:relative;flex:none;border:0}.sw:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--mu);transition:.2s}.sw.on{background:var(--ac)}.sw.on:after{left:21px;background:#111}
 .lk{background:none;border:0;color:var(--ac);font-weight:700;padding:0}
-.navA{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(488px,calc(100% - 28px));background:#1f2328ee;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--ln);border-radius:24px;display:flex;align-items:center;justify-content:space-around;padding:8px;box-shadow:0 12px 30px #000a;z-index:5}
-.navA[hidden]{display:none}.navA button{display:flex;align-items:center;gap:8px;padding:11px 15px;border-radius:17px;color:var(--mu);background:transparent;border:0;transition:.2s}
+.navA{position:fixed;overflow-x:auto;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(488px,calc(100% - 28px));background:var(--nav);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--ln);border-radius:24px;display:flex;align-items:center;justify-content:space-around;padding:8px;box-shadow:0 12px 30px #000a;z-index:5}
+.navA[hidden]{display:none}.navA button{display:flex;align-items:center;gap:7px;padding:10px 9px;border-radius:17px;color:var(--mu);background:transparent;border:0;transition:.2s}
 .navA button span{display:none;font-weight:800;font-size:14px}.navA button.on{background:var(--ac);color:#111}.navA button.on span{display:inline}
 .navA svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .dim{position:fixed;inset:0;background:#000a;z-index:9;display:none}.dim.on{display:block}
-.sheet{position:fixed;left:50%;transform:translate(-50%,110%);bottom:0;width:min(520px,100%);background:#22262c;border-radius:24px 24px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));z-index:10;transition:transform .25s}
-.sheet.on{transform:translate(-50%,0)}.grab{width:42px;height:4px;background:#3a4049;border-radius:9px;margin:0 auto 12px}
+.sheet{position:fixed;left:50%;transform:translate(-50%,110%);bottom:0;width:min(520px,100%);background:var(--sheet);border-radius:24px 24px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));z-index:10;transition:transform .25s}
+.sheet.on{transform:translate(-50%,0)}.grab{width:42px;height:4px;background:var(--grab);border-radius:9px;margin:0 auto 12px}
 .in{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:13px;padding:13px;margin-top:10px;outline:none}.in:focus{border-color:var(--ac)}
 .qk{display:flex;gap:6px;margin-top:10px}.qk button{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:11px;padding:9px 0;font-weight:800}
 .bt{width:100%;margin-top:12px;background:var(--ac);color:#111;border:0;border-radius:15px;padding:15px;font-weight:900;font-size:16px}.bt:disabled{opacity:.5}
 .bt.gh{background:transparent;border:1px solid var(--ln);color:var(--ink);font-weight:700}
-.lg{max-width:420px;margin:0 auto;padding-top:40px}.lg label{display:block;font-size:13px;color:#cfd3d8;margin:14px 0 5px}
+.lg{max-width:420px;margin:0 auto;padding-top:40px}.lg label{display:block;font-size:13px;color:var(--ink2);margin:14px 0 5px}
 .err{color:var(--bad);font-size:13px;min-height:20px;margin:10px 0 0}
-#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:#2a2f36;border:1px solid var(--ln);padding:11px 16px;border-radius:14px;z-index:20;transition:.25s;font-weight:600;max-width:92%}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--toast);border:1px solid var(--ln);padding:11px 16px;border-radius:14px;z-index:20;transition:.25s;font-weight:600;max-width:92%}
 #toast.on{transform:translate(-50%,0)}
-.sk{background:linear-gradient(90deg,#1b1e23,#23272d,#1b1e23);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:18px;height:90px;margin-top:10px}@keyframes sk{to{background-position:-200% 0}}
+.sk{background:linear-gradient(90deg,var(--sk1),var(--sk2),var(--sk1));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:18px;height:90px;margin-top:10px}@keyframes sk{to{background-position:-200% 0}}
 </style></head><body>
 <div class="app" id="app"></div>
 <nav class="navA" id="nav" hidden>
 <button data-v="dash" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span>Dashboard</span></button>
 <button data-v="users"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.4 3 5.2"/></svg><span>Usuários</span></button>
-<button data-v="integ"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7z"/><path d="M12 17v5"/></svg><span>Integrações</span></button>
+<button data-v="cli"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2.5"/></svg><span>Clientes</span></button><button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapas</span></button><button data-v="loja"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/></svg><span>Lojas</span></button><button data-v="seg"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/></svg><span>Segurança</span></button><button data-v="integ"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7z"/><path d="M12 17v5"/></svg><span>Integrações</span></button>
 </nav>
 <div class="dim" id="dim"></div><div class="sheet" id="sheet"></div><div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -75,7 +78,10 @@ const num=v=>Number(v||0).toLocaleString('pt-BR');
 const fone=d=>{d=String(d||'');return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d};
 const dataBR=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
-const topo=t=>(NO_APP?`<div class="modo"><span>MODO ADMIN</span><button id="sair">← Voltar ao entregador</button></div>`:`<div class="top"><img src="/logo.png" alt="Motool"><button class="pill" id="sair">Admin · Sair</button></div>`)+`<h2>${t}</h2>`;
+const topo=t=>(NO_APP?`<div class="modo"><span>MODO ADMIN</span><button id="sair">← Voltar ao entregador</button></div>`:`<div class="top"><img class="lgE" src="/logo.png" alt="Motool"><img class="lgC" src="/logo-escuro.png" alt="Motool"><span style="display:flex;gap:6px"><button class="pill" id="temaB">${TEMAN[temaAtual()]}</button><button class="pill" id="sair">Admin · Sair</button></span></div>`)+`<h2>${t}</h2>`;
+const TEMAN={auto:'🖥 Automático',claro:'☀️ Claro',escuro:'🌙 Escuro'},temaAtual=()=>{try{return localStorage.getItem('mt_tema')||'auto'}catch(e){return 'auto'}};
+const mqC=matchMedia('(prefers-color-scheme: light)');function temaAplica(){const t=temaAtual();document.documentElement.dataset.tema=t==='auto'?(mqC.matches?'claro':'escuro'):t;const b=$('#temaB');if(b)b.textContent=TEMAN[t]}
+mqC.addEventListener('change',temaAplica);document.addEventListener('click',e=>{if(e.target.id!=='temaB')return;const o=['auto','claro','escuro'];const t=o[(o.indexOf(temaAtual())+1)%3];try{localStorage.setItem('mt_tema',t)}catch(x){}temaAplica()});
 function ligaSair(){const b=$('#sair');if(b)b.onclick=async()=>{if(NO_APP){try{sessionStorage.removeItem('mt_adm')}catch(e){}location.href='index.html';return}await firebase.auth().signOut()}}
 let view='dash',usuarios=[],filtro='todos',busca='',integ=null;
 
@@ -98,7 +104,7 @@ firebase.auth().onAuthStateChanged(async u=>{
  catch(e){const m=e.code==='functions/permission-denied'?'Esta conta não é admin.':e.code==='functions/unauthenticated'?'Faça login de novo.':'Não foi possível abrir o painel: '+(e.message||'');if(NO_APP){toast(m);setTimeout(()=>location.replace('index.html'),1800);return}await firebase.auth().signOut();telaLogin(m)}});
 
 let cacheResumo=null;
-function ir(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg})[v]()}
+function ir(v){if(v==='mapa'){location.href=NO_APP?'demanda.html':'https://appmotool.web.app/demanda';return}view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);({dash:telaDash,users:telaUsers,integ:telaInteg,cli:telaCli,loja:telaLojas,seg:telaSeg})[v]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
 
 /* ---------- dashboard ---------- */
@@ -152,6 +158,112 @@ async function acao(a,u){if(!u)return;
   $('#cn').onclick=fechaSheet;$('#ok').onclick=async()=>{$('#ok').disabled=true;try{const r=(await fn('adminSenha')({uid:u.uid})).data;await firebase.auth().sendPasswordResetEmail(r.email);fechaSheet();toast('✓ Link de nova senha enviado')}catch(e){toast(e.message);$('#ok').disabled=false}};return}
  if(a==='bloq'){const bl=!u.bloqueado;abreSheet(`<b style="font-size:18px">${bl?'Bloquear':'Desbloquear'} · ${esc(u.nome||u.email)}</b><p class="mu" style="margin:8px 0 0">${bl?'A conta sai do app na hora, não entra mais e não usa créditos.':'A conta volta a entrar e usar os créditos.'}</p><button class="bt" id="ok" style="${bl?'background:#ff5a5f;color:#fff':''}">${bl?'Bloquear conta':'Desbloquear conta'}</button><button class="bt gh" id="cn">Cancelar</button>`);
   $('#cn').onclick=fechaSheet;$('#ok').onclick=async()=>{$('#ok').disabled=true;try{await fn('adminBloquear')({uid:u.uid,bloquear:bl});u.bloqueado=bl;fechaSheet();toast(bl?'✓ Conta bloqueada':'✓ Conta desbloqueada');pintaUsers()}catch(e){toast(e.message);$('#ok').disabled=false}}}}
+
+
+/* ---------- lojas ---------- */
+let lojasA=null,lFiltro='todas',lBusca='';
+const FUNC=[['atendimento','Atendimento da entrega','Localização, a caminho, chegou, recebeu?'],['nps','Pesquisa NPS','Depois do "Sim, recebi"'],['crm','CRM de clientes','Lista de clientes no painel da loja'],['campanhas','Campanhas de retorno','Mensagem para quem sumiu'],['importar','Importar planilha','Dados ficam com o Motool (termos)'],['respostaNumeroErrado','Resposta "não recebemos pedidos"','Manda o link da loja para quem tenta pedir no número do Motool']];
+const stLoja=l=>l.bloqueada?['Bloqueada','bl']:!l.pedHoje&&!l.mbHoje&&!l.creditos?['Aguardando','pe']:l.funcoes&&l.funcoes.atendimento&&!l.creditos?['Sem crédito','bl']:['Ativa','ok'];
+async function telaLojas(){app.innerHTML=topo('Lojas')+'<div class="sk"></div><div class="sk"></div>';ligaSair();if(lojasA)pintaLojas();
+ try{lojasA=(await fn('adminLojas')({})).data.lojas;pintaLojas()}catch(e){app.innerHTML=topo('Lojas')+`<p class="err">${esc(e.message)}</p>`;ligaSair()}}
+function pintaLojas(){if(view!=='loja'||!lojasA)return;const L=lojasA,q=lBusca.toLowerCase();
+ const F=L.filter(l=>{const st=stLoja(l)[0];if(lFiltro==='ativas'&&st!=='Ativa')return false;if(lFiltro==='aguardando'&&st!=='Aguardando')return false;if(lFiltro==='semcred'&&st!=='Sem crédito')return false;return !q||(l.nome+' '+l.endereco).toLowerCase().includes(q)});
+ const ativas=L.filter(l=>stLoja(l)[0]==='Ativa').length,ag=L.filter(l=>stLoja(l)[0]==='Aguardando').length,ped=L.reduce((a,l)=>a+(l.pedHoje||0),0);
+ app.innerHTML=topo('Lojas')+`<div class="g2" style="margin-top:0;margin-bottom:10px"><div class="c"><div class="l">Lojas ativas</div><div class="v">${num(ativas)}</div><div class="n">${num(L.length)} cadastradas · ${num(ag)} aguardando</div></div><div class="c"><div class="l">Pedidos hoje</div><div class="v">${num(ped)}</div><div class="n">somando todas as lojas</div></div></div>
+ <input class="srch" id="lb" placeholder="Buscar loja ou cidade" value="${esc(lBusca)}"><div class="chips">${[['todas','Todas'],['ativas','Ativas'],['aguardando','Aguardando'],['semcred','Sem crédito']].map(([k,n])=>`<button data-lf="${k}" class="${lFiltro===k?'on':''}">${n}</button>`).join('')}</div>
+ ${F.map(l=>{const [st,c]=stLoja(l);const f=l.funcoes||{};return `<div class="u" data-l="${l.id}" style="cursor:pointer"><div class="nm"><span>${esc(l.nome)}</span><span class="tag ${c}">${st}</span></div><div class="d">${esc(l.endereco||'')} · ${num(l.mbHoje)} motoboy${l.mbHoje===1?'':'s'} hoje</div>
+  <div class="cr"><span>Créditos de atendimento</span><b>${num(l.creditos)}</b></div><div class="d">${num(l.pedHoje)} pedidos hoje · Atendimento ${f.atendimento?'ligado':'desligado'} · CRM ${num(l.crmTotal)} clientes</div></div>`}).join('')||'<p class="mu">Nenhuma loja nesse filtro.</p>'}`;
+ ligaSair();const b=$('#lb');b.oninput=()=>{lBusca=b.value;pintaLojas();const n=$('#lb');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+ document.querySelectorAll('[data-lf]').forEach(x=>x.onclick=()=>{lFiltro=x.dataset.lf;pintaLojas()});document.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>telaLoja(x.dataset.l))}
+function telaLoja(id){const l=(lojasA||[]).find(x=>x.id===id);if(!l)return;view='loja';window.scrollTo(0,0);const f=l.funcoes||{};
+ app.innerHTML=topo(esc(l.nome)).replace('<h2>','<button class="lk" id="volta">‹ Lojas</button><h2 style="margin-top:6px">')+`<div class="hero"><div class="l">Créditos de atendimento</div><div class="v">${num(l.creditos)}</div><div class="n">≈ ${num(l.creditos)} pedidos com o atendimento completo${l.ultPix?' · última recarga '+new Date(l.ultPix).toLocaleDateString('pt-BR'):''}</div></div>
+ <div class="acts"><button class="p" id="lc">+ Dar créditos</button><button id="lx">Extrato</button><button class="${l.bloqueada?'':'r'}" id="lbq">${l.bloqueada?'Desbloquear':'Bloquear'}</button></div>
+ <div class="ig" style="margin-top:12px"><div class="tt">Funções desta loja</div><div class="ds" style="margin-top:2px">Tudo começa desligado. Ligue quando a loja estiver pronta.</div>${FUNC.map(([k,n,d])=>`<div class="ln"><span><b style="color:var(--ink)">${n}</b><br><span class="mu sm">${d}</span></span><button class="sw ${f[k]?'on':''}" data-fn="${k}"></button></div>`).join('')}</div>
+ <div class="ig"><div class="tt">Loja</div><div class="ln"><span>Pedidos hoje</span><b>${num(l.pedHoje)}</b></div><div class="ln"><span>Motoboys hoje</span><b>${num(l.mbHoje)}</b></div><div class="ln"><span>Clientes no CRM</span><b>${num(l.crmTotal)}</b></div><div class="ln"><span>Pessoas com acesso</span><b>${num(l.membros)}</b></div>
+  <a class="bt gh" style="display:block;text-align:center;text-decoration:none" href="${NO_APP?'https://appmotool.web.app':''}/loja/" target="_blank">Abrir painel da loja</a></div>`;
+ ligaSair();$('#volta').onclick=()=>pintaLojas();
+ const atual=r=>{Object.assign(l,{creditos:r.creditos,funcoes:r.funcoes,bloqueada:r.bloqueada})};
+ document.querySelectorAll('[data-fn]').forEach(b=>b.onclick=async()=>{const v=!b.classList.contains('on');b.classList.toggle('on',v);try{atual((await fn('adminLoja')({lojaId:id,acao:'funcao',funcao:b.dataset.fn,valor:v})).data);toast(v?'✓ Ligado':'Desligado')}catch(e){b.classList.toggle('on',!v);toast(e.message)}});
+ $('#lbq').onclick=()=>{const bl=!l.bloqueada;abreSheet(`<b style="font-size:18px">${bl?'Bloquear':'Desbloquear'} · ${esc(l.nome)}</b><p class="mu" style="margin:8px 0 0">${bl?'A loja não consegue lançar pedidos novos até você desbloquear.':'A loja volta a lançar pedidos.'}</p><button class="bt" id="ok">${bl?'Bloquear':'Desbloquear'}</button><button class="bt gh" id="no">Cancelar</button>`);
+  $('#no').onclick=fechaSheet;$('#ok').onclick=async()=>{try{atual((await fn('adminLoja')({lojaId:id,acao:bl?'bloquear':'desbloquear'})).data);fechaSheet();telaLoja(id);toast(bl?'Loja bloqueada':'Loja desbloqueada')}catch(e){toast(e.message)}}};
+ $('#lc').onclick=()=>{abreSheet(`<b style="font-size:18px">Dar créditos · ${esc(l.nome)}</b><p class="mu sm" style="margin:6px 0 0">Use quando a loja pagar a recarga. Número negativo tira créditos.</p><input class="in" id="qtd" inputmode="numeric" placeholder="Quantidade"><div class="qk">${[100,500,1000,2000].map(n=>`<button data-q="${n}">+${num(n)}</button>`).join('')}</div><input class="in" id="mot" placeholder="Motivo (ex.: Pix 01/01)" maxlength="80"><button class="bt" id="add">Adicionar</button>`);
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#qtd').value=b.dataset.q});
+  $('#add').onclick=async()=>{const q=Math.round(Number($('#qtd').value));if(!q)return toast('Digite a quantidade');$('#add').disabled=true;try{atual((await fn('adminLoja')({lojaId:id,acao:'creditos',qtd:q,motivo:$('#mot').value})).data);fechaSheet();telaLoja(id);toast('✓ Créditos atualizados')}catch(e){toast(e.message);$('#add').disabled=false}}};
+ $('#lx').onclick=async()=>{abreSheet('<b style="font-size:18px">Extrato</b><div class="sk"></div>');try{const r=(await fn('adminLoja')({lojaId:id,acao:'extrato'})).data.extrato;
+  $('#sheet').innerHTML='<div class="grab"></div><b style="font-size:18px">Extrato · '+esc(l.nome)+'</b>'+(r.length?r.map(x=>`<div class="ln"><span>${esc(x.motivo||'')}<br><span class="mu sm">${new Date(x.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></span><b style="color:${x.qtd>0?'var(--ok)':'var(--ink)'}">${x.qtd>0?'+':''}${num(x.qtd)}</b></div>`).join(''):'<p class="mu">Nenhuma movimentação.</p>')}catch(e){toast(e.message)}}}
+
+/* ---------- segurança ---------- */
+let segA=null,segAba='alertas';
+const SEGL=[['novoDia','Conta nova · buscas por dia',''],['novoDias','Conta é "nova" por','dias'],['dia','Conta normal · buscas por dia',''],['minuto','Buscas por minuto',''],['horasSuspeita','Sem "Entregue" gera alerta em','h'],['taxaMin','Taxa mínima de entrega','%'],['minParaTaxa','Começa a checar a taxa depois de','buscas']];
+const SEGP={novoDias:7,novoDia:50,dia:150,minuto:10,horasSuspeita:3,maxSuspeitas:20,taxaMin:.3,minParaTaxa:20};
+async function telaSeg(){app.innerHTML=topo('Segurança')+'<div class="sk"></div><div class="sk"></div>';ligaSair();if(segA)pintaSeg();
+ try{const [a,b]=await Promise.all([fn('adminConsultas')({}),fn('adminSeguranca')({})]);segA={...a.data,...b.data};(segA.alertas||[]).forEach(x=>x.travou=x.tipo==='busca');if(!usuarios.length)fn('adminUsuarios')({}).then(r=>{usuarios=r.data.usuarios;pintaSeg()}).catch(()=>{});pintaSeg()}catch(e){app.innerHTML=topo('Segurança')+`<p class="err">${esc(e.message)}</p>`;ligaSair()}}
+const nomeU=uid=>{const u=(usuarios||[]).find(x=>x.uid===uid);return u?(u.nome||u.email):String(uid||'').slice(0,8)+'…'};
+function pintaSeg(){if(view!=='seg'||!segA)return;const A=segA.alertas||[],C=segA.consultas||[],cfg={...SEGP,...(segA.config||{})};const pct=segA.consultasHoje?Math.round(segA.fechadasHoje/segA.consultasHoje*100):null;
+ let corpo='';
+ if(segAba==='alertas')corpo=A.length?A.map(a=>`<div class="u"><div class="nm"><span>${esc(a.tipo==='travada'||a.travou?'Conta travada':a.motivo||'Alerta')}</span><span class="tag ${a.travou?'bl':'pe'}">${a.em?new Date(a.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="d">${esc(nomeU(a.uid))} · ${esc(a.motivo||'')}</div>
+  <div class="acts"><button data-vc="${esc(a.uid)}">Ver consultas</button>${a.travou?`<button class="p" data-lib="${esc(a.uid)}" data-al="${a.id}">Liberar</button>`:`<button class="r" data-trv="${esc(a.uid)}" data-al="${a.id}">Travar</button>`}<button data-ok="${a.id}" data-u="${esc(a.uid)}">Visto</button></div></div>`).join(''):'<p class="mu">Nenhum alerta aberto. 👍</p>';
+ else if(segAba==='consultas')corpo=`<input class="srch" id="sq" placeholder="Filtrar por celular" inputmode="tel">`+(C.length?C.slice(0,120).map(c=>`<div class="ln"><span>${esc(fone(String(c.tel||'').replace(/^55/,'')))||esc(c.rua||'rua')}<br><span class="mu sm">${esc(nomeU(c.uid))} · ${c.tipo||''} · ${new Date(c.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></span><span class="tag ${c.comLoc?'ok':c.achou?'pe':''}">${c.comLoc?'achou local':c.achou?'sem bater':'não achou'}${c.fechada?' ✓':''}</span></div>`).join(''):'<p class="mu">Sem consultas registradas.</p>');
+ else corpo=`<div class="ig">${SEGL.map(([k,n,u])=>`<div class="ln"><span>${n}</span><span style="display:flex;align-items:center;gap:6px"><input class="in" data-sg="${k}" value="${k==='taxaMin'?Math.round(cfg[k]*100):cfg[k]}" inputmode="numeric" style="width:76px;margin:0;padding:8px;text-align:right"><span class="mu sm">${u}</span></span></div>`).join('')}<button class="bt" id="sgS">Salvar limites</button></div>`;
+ app.innerHTML=topo('Segurança')+`<div class="g2" style="margin-top:0"><div class="c"><div class="l">Consultas hoje</div><div class="v">${num(segA.consultasHoje||0)}</div><div class="n">${pct!=null?pct+'% fechadas (entregue ou não entregue)':'—'}</div></div><div class="c"><div class="l">Alertas abertos</div><div class="v" style="${A.length?'color:var(--bad)':''}">${num(A.length)}</div><div class="n">${(n=>n+(n===1?' conta travada':' contas travadas'))(A.filter(a=>a.travou).length)}</div></div></div>
+ <div class="chips" style="margin-top:12px">${[['alertas','Alertas'],['consultas','Consultas'],['limites','Limites']].map(([k,n])=>`<button data-sa="${k}" class="${segAba===k?'on':''}">${n}</button>`).join('')}</div>${corpo}`;
+ ligaSair();document.querySelectorAll('[data-sa]').forEach(x=>x.onclick=()=>{segAba=x.dataset.sa;pintaSeg()});
+ const acao=async(uid,ac,al)=>{try{await fn('adminBusca')({uid,acao:ac,alerta:al});toast(ac==='liberar'?'Busca liberada':ac==='travar'?'Busca travada':'Marcado como visto');segA=null;telaSeg()}catch(e){toast(e.message)}};
+ document.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>acao(b.dataset.lib,'liberar',b.dataset.al));document.querySelectorAll('[data-trv]').forEach(b=>b.onclick=()=>acao(b.dataset.trv,'travar',b.dataset.al));document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>acao(b.dataset.u,'visto',b.dataset.ok));
+ document.querySelectorAll('[data-vc]').forEach(b=>b.onclick=async()=>{try{segA.consultas=(await fn('adminConsultas')({uid:b.dataset.vc})).data.consultas;segAba='consultas';pintaSeg()}catch(e){toast(e.message)}});
+ const sq=$('#sq');if(sq)sq.onchange=async()=>{try{segA.consultas=(await fn('adminConsultas')(sq.value?{tel:sq.value}:{})).data.consultas;pintaSeg()}catch(e){toast(e.message)}};
+ const sg=$('#sgS');if(sg)sg.onclick=async()=>{const o={};document.querySelectorAll('[data-sg]').forEach(i=>{const v=Number(i.value);if(isFinite(v))o[i.dataset.sg]=i.dataset.sg==='taxaMin'?v/100:v});try{const r=(await fn('adminSeguranca')({salvar:o})).data;segA.config=r.config;toast('✓ Limites salvos');pintaSeg()}catch(e){toast(e.message)}}}
+
+/* ---------- clientes ---------- */
+let clientes=null,cTag='todos',cBusca='';
+const kTag=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+async function telaCli(){app.innerHTML=topo('Clientes')+'<div class="sk"></div><div class="sk"></div>';ligaSair();if(clientes)pintaCli();
+ try{clientes=(await fn('clientesAdmin')({})).data.clientes;pintaCli()}catch(e){app.innerHTML=topo('Clientes')+`<p class="err">${esc(e.message)}</p>`;ligaSair()}}
+function pintaCli(){if(view!=='cli')return;const L=clientes||[],mes=new Date().toISOString().slice(0,7);
+ const cont={};L.forEach(c=>{if(!c.tags.length)cont['sem tag']=(cont['sem tag']||0)+1;c.tags.forEach(t=>{const k=kTag(t.nome);cont[k]=cont[k]||{n:0,nome:t.nome};cont[k].n++})});
+ const tags=Object.entries(cont).filter(([k])=>k!=='sem tag').sort((a,b)=>b[1].n-a[1].n);
+ const q=kTag(cBusca),dig=cBusca.replace(/\D/g,'');
+ const F=L.filter(c=>(cTag==='todos'||(cTag==='sem tag'?!c.tags.length:cTag==='sem tel'?!c.tel:c.tags.some(t=>kTag(t.nome)===cTag)))
+  &&(!q||kTag(c.nome).includes(q)||kTag(c.end).includes(q)||(dig.length>=3&&c.tel.includes(dig))));
+ const comLoc=L.filter(c=>c.loc).length,noMes=L.filter(c=>c.ultima&&new Date(c.ultima-3*3600e3).toISOString().slice(0,7)===mes).length;
+ const chip=(k,t,n)=>`<button data-t="${esc(k)}" class="${cTag===k?'on':''}">${esc(t)} · ${num(n)}</button>`;
+ app.innerHTML=topo('Clientes')+`<div class="g2" style="grid-template-columns:1fr 1fr 1fr;margin-top:0">
+ <div class="c"><div class="l">Clientes</div><div class="v">${num(L.length)}</div></div>
+ <div class="c"><div class="l">Com localização</div><div class="v up">${num(comLoc)}</div></div>
+ <div class="c"><div class="l">Compraram no mês</div><div class="v">${num(noMes)}</div></div></div>
+ <input class="srch" id="cb" placeholder="Buscar nome, telefone ou rua" value="${esc(cBusca)}" style="margin-top:12px">
+ <div class="chips">${chip('todos','Todos',L.length)}${tags.map(([k,v])=>chip(k,v.nome,v.n)).join('')}${cont['sem tag']?chip('sem tag','Sem tag',cont['sem tag']):''}${chip('sem tel','Sem telefone',L.filter(c=>!c.tel).length)}</div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="mu sm">${num(F.length)} cliente${F.length===1?'':'s'}</span><button class="lk" id="csv">⬇ Baixar planilha (CSV)</button></div>
+ ${F.slice(0,300).map((c,i)=>`<div class="u"><div class="nm"><span>${esc(c.nome||'Sem nome')}</span>${c.loc?`<span class="tag ok">📍 ${c.loc==='cliente'?'do cliente':'do entregador'}</span>`:'<span class="tag pe">sem localização</span>'}</div>
+  <div class="d">${c.tel?fone(c.tel)+' · ':''}${esc(c.end||'sem endereço')}</div>
+  ${(c.ends||[]).length>1?`<div style="margin-top:8px;background:var(--pn2);border-radius:12px;padding:8px 10px"><div class="mu sm" style="font-weight:800;margin-bottom:3px">🏠 ${c.ends.length} endereços</div>${c.ends.map(e=>`<div class="sm" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span style="color:var(--ink2)">${esc(e.end||'—')}</span><span style="white-space:nowrap;color:${e.loc?'var(--ok)':'var(--ac)'}">${e.loc==='cliente'?'📍 cliente':e.loc==='motoboy'?'📍 entregador':'sem local'}</span></div>`).join('')}</div>`:''}
+  ${c.tags.length?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">${c.tags.map(t=>`<span class="tag" style="background:var(--ln2);color:var(--ink2)">${esc(t.nome)} · ${t.total}</span>`).join('')}</div>`:''}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="mu sm">Última compra: ${c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'—'} · ${num(c.compras)} pedido${c.compras===1?'':'s'}</span><button class="lk" data-ed="${i}">✏️ Editar</button></div>${c.tel?`<div class="acts"><a class="p" style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;background:var(--ac);color:#111;font-weight:800;font-size:13px" href="tel:+55${c.tel}">📞 Ligar</a><a style="flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:12px;border:1px solid #1f5a40;color:var(--ok);font-weight:800;font-size:13px" href="https://wa.me/55${c.tel}">WhatsApp</a></div>`:''}</div>`).join('')}
+ ${F.length>300?`<p class="mu sm" style="text-align:center">Mostrando 300 de ${num(F.length)}. Use a busca ou baixe a planilha.</p>`:''}`;
+ ligaSair();
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cTag=b.dataset.t;pintaCli()});
+ app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editaCli(F[+b.dataset.ed]));
+ const cb=$('#cb');let tm;cb.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{cBusca=cb.value;pintaCli();const n=$('#cb');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+ $('#csv').onclick=()=>{const l=[['Nome','Telefone','Endereço','Tags','Pedidos','Última compra','Localização']].concat(F.map(c=>[c.nome,c.tel?fone(c.tel):'',c.end,c.tags.map(t=>t.nome+' ('+t.total+')').join(' | '),c.compras,c.ultima?new Date(c.ultima).toLocaleDateString('pt-BR'):'',c.loc==='cliente'?'do cliente':c.loc==='motoboy'?'do entregador':'']));
+  const csv='\ufeff'+l.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  const nome='clientes-motool-'+(cTag==='todos'?'todos':cTag.replace(/\s+/g,'-'))+'.csv';
+  if(window.AndroidTTS&&AndroidTTS.salvarArquivo){try{AndroidTTS.salvarArquivo(nome,csv);toast('Escolha onde salvar a planilha');return}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=nome;a.click()}}
+
+const TIPOS_CLI=['Restaurante','Pizzaria','Hamburgueria','Japonês','Lanchonete','Farmácia','Mercado','Outro'];
+function editaCli(c){if(!c)return;const sel=new Set(c.tags.map(t=>t.nome));TIPOS_CLI.forEach(t=>{});
+ const ends=c.tel?(c.ends&&c.ends.length?c.ends:[{end:c.end,loc:c.loc}]):[];
+ abreSheet(`<h3 style="margin:0 0 4px">Editar cliente</h3><p class="mu sm" style="margin:0 0 12px">${c.tel?fone(c.tel):'Sem telefone · '+esc(c.end)}</p>
+ <label class="mu sm">Nome</label><input class="srch" id="eN" value="${esc(c.nome)}" style="margin:6px 0 12px">
+ <label class="mu sm">${c.tel?'Tags (onde pediu)':'Tag (onde pediu)'}</label><div class="chips" id="eT" style="margin:6px 0 12px;flex-wrap:wrap">${TIPOS_CLI.map(t=>`<button data-tg="${t}" class="${sel.has(t)?'on':''}">${t}</button>`).join('')}</div>
+ ${ends.length?`<label class="mu sm">Endereços</label>${ends.map((e,k)=>`<div class="sm" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln2)"><span>${esc(e.end||'—')} <span class="mu">${e.loc==='cliente'?'· 📍 cliente':e.loc==='motoboy'?'· 📍 entregador':''}</span></span><button class="lk" data-re="${k}" style="color:var(--bad,#ef4444)">Remover</button></div>`).join('')}`:''}
+ <button class="p" id="eS" style="width:100%;margin-top:14px;padding:13px;border-radius:14px;background:var(--ac);color:#111;font-weight:800;border:0">Salvar</button>
+ <button class="lk" id="eX" style="width:100%;margin-top:10px;color:var(--bad,#ef4444)">Excluir cliente</button>`);
+ const um=!c.tel;$('#eT').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const t=b.dataset.tg;if(um){sel.clear();$('#eT').querySelectorAll('[data-tg]').forEach(x=>x.classList.remove('on'))}if(sel.has(t))sel.delete(t);else sel.add(t);b.classList.toggle('on',sel.has(t))});
+ const call=async(d,msg)=>{try{await fn('clienteEditar')(c.tel?{ids:c.ids||[c.tel],...d}:{ruaId:c.ruaId,chave:c.chave,...d});toast(msg);fechaSheet();clientes=null;telaCli()}catch(e){toast(e.message||'Não deu para salvar')}};
+ $('#sheet').querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const e=ends[+b.dataset.re];if(b.dataset.ok){call({rmEnd:e.end||''},'Endereço removido');return}b.dataset.ok=1;b.textContent='Confirmar?'});
+ $('#eS').onclick=()=>call(c.tel?{nome:$('#eN').value.trim(),tags:[...sel]}:{nome:$('#eN').value.trim(),tipo:[...sel][0]||''},'✓ Cliente salvo');
+ $('#eX').onclick=()=>{const b=$('#eX');if(b.dataset.ok){call({apagar:true},'Cliente excluído');return}b.dataset.ok=1;b.textContent='Toque de novo para excluir de vez (não tem como desfazer)'}}
 
 /* ---------- integrações ---------- */
 const IC={upd:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',bot:'<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg>',

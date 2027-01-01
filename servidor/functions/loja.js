@@ -17,6 +17,7 @@ const STATUS_MOTOBOY = ['aceito', 'em_rota', 'entregue'];
 
 module.exports = (db, FV, W, admins = () => []) => {
   const ehAdmin = (uid) => admins().includes(uid);
+  let aoPedido = null; // gancho do CRM da loja (lojacrm.js)
   const login = (req) => { if (!req.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta.'); return req.auth.uid; };
   async function membro(uid, lojaId) {
     const ref = db.doc(`lojas/${txt(lojaId, 40) || '-'}`);
@@ -369,7 +370,8 @@ module.exports = (db, FV, W, admins = () => []) => {
   // Pedido novo (manual no painel ou vindo de integração)
   const lojaPedido = onCall(async (req) => {
     const uid = login(req);
-    const { ref } = await membro(uid, req.data && req.data.lojaId);
+    const { ref, loja } = await membro(uid, req.data && req.data.lojaId);
+    if (loja.bloqueada && !ehAdmin(uid)) throw new HttpsError('permission-denied', 'Loja bloqueada. Fale com o Motool pelo Instagram @motool.app.');
     const p = (req.data && req.data.pedido) || {};
     const tel = W.normTel(p.tel) || '';
     let lat = num(p.lat), lng = num(p.lng), locVerificada = false, locEm = null;
@@ -394,6 +396,7 @@ module.exports = (db, FV, W, admins = () => []) => {
     };
     const r = await ref.collection('pedidos').add(doc);
     if (tel) await lembrar(tel, { nome: doc.cliente, end }).catch(() => {});
+    if (aoPedido && tel) await aoPedido(ref, { ...doc, tel }).catch((e) => console.warn('crm', e.message));
     return { id: r.id, locVerificada, lat, lng };
   });
 
@@ -781,7 +784,7 @@ module.exports = (db, FV, W, admins = () => []) => {
 
   return {
     fns: { clienteBuscar, clienteLembrar, consultaFechar, adminConsultas, adminBusca, lojaCriar, lojaQr, lojaEntrar, lojaSair, lojaPedido, lojaEnviar, lojaDevolver, pedidoStatus, motoboyNaLoja, lojaTeste, souAdmin, salvarPush, demandaMapa, velocidadeRegistrar, velocidadeRuas, velocidadeTrechos, velocidadeMapa, ruaBuscar, ruaLembrar, clientesAdmin, anuncioAssistido, clienteEditar },
-    lembrar, lembrarRua, apagarCliente, naoQuerMensagem, marcarOptout, limpeza,
+    setAoPedido: (f) => { aoPedido = f; }, lembrar, lembrarRua, apagarCliente, naoQuerMensagem, marcarOptout, limpeza,
   };
 };
 module.exports.puras = { hojeBR, chaveEnd, distKm };

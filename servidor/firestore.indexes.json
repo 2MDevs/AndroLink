@@ -91,6 +91,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "consultas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "fechada",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "em",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

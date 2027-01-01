@@ -16,6 +16,9 @@ const REGIAO = 'southamerica-east1';
 setGlobalOptions({ region: REGIAO, maxInstances: 5 });
 const L = require('./loja')(db, FV, W, () => String(ADMIN_UIDS.value() || '').split(',').map((x) => x.trim()).filter(Boolean));
 Object.assign(exports, L.fns);
+const CRM = require('./lojacrm')(db, FV, W, () => String(ADMIN_UIDS.value() || '').split(',').map((x) => x.trim()).filter(Boolean));
+Object.assign(exports, CRM.fns);
+L.setAoPedido(CRM.crmPedido);
 
 // Segredos (ficam no Secret Manager, nunca no app)
 const WA_TOKEN = defineSecret('WA_TOKEN');
